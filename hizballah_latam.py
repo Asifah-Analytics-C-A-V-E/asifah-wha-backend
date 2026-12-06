@@ -1,6 +1,13 @@
 """
 hizballah_latam.py -- Asifah Analytics -- WHA backend SHARED MODULE
-v1.0.0 -- Nov 4 2026
+v1.1.0 -- Dec 6 2026  (v1.0.0 Nov 4 2026)
+
+v1.1.0 THE HIZBALLAH WHEEL. Since spoke_wheel_reader 1.7.0 (Dec 5 2026)
+Hizballah is a real hub -- a SUB-HUB of Iran with its own rim. This module now
+also writes spoke:hizballah:<country> for the four Latin American nodes it
+reads (Paraguay, Argentina, Brazil, Venezuela), so the Hizballah wheel shows
+the Tri-Border Area and Margarita with this module's plain reading instead of
+a bare fingerprint. Same levels, same two lanes, same honesty rule.
 
 One read of Hizballah (and Iran-linked) activity in Latin America, for every
 page that needs it: Paraguay and Argentina stability (Tri-Border Area),
@@ -40,8 +47,9 @@ SOURCES
 OUTPUT
   Redis  hizballah_latam:summary         full payload (TTL 30h)
   Redis  hizballah_latam:read:<country>  one country's read (TTL 30h) --
-         deliberately NOT spoke:* (Hizballah is not a hub wheel) and NOT
-         hizballah_latam:<country> (that is the Venezuela tracker's key).
+         NOT hizballah_latam:<country> (that is the Venezuela tracker's key).
+  Redis  spoke:hizballah:<country>       v1.1.0 -- the Hizballah wheel's spoke
+         for paraguay / argentina / brazil / venezuela (TTL 30h).
   GET    /api/wha/hizballah-latam              cached payload
   GET    /api/wha/hizballah-latam?force=true   rescan (public force gate)
   GET    /api/wha/hizballah-latam/<country>    one country
@@ -77,7 +85,7 @@ except ImportError:
     def drop_stale(a, max_age_days=10):
         return list(a), 0
 
-__version__ = '1.0.0'
+__version__ = '1.1.0'   # Dec 6 2026: writes spoke:hizballah:<country> for the Hizballah wheel (spoke_wheel_reader 1.7.0). 1.0.0 Nov 4 2026
 
 UPSTASH_REDIS_URL = os.environ.get('UPSTASH_REDIS_URL') or os.environ.get('UPSTASH_REDIS_REST_URL')
 UPSTASH_REDIS_TOKEN = os.environ.get('UPSTASH_REDIS_TOKEN') or os.environ.get('UPSTASH_REDIS_REST_TOKEN')
@@ -382,9 +390,54 @@ def scan():
     _redis_set(SUMMARY_KEY, payload)
     for c, r in countries.items():
         _redis_set(READ_KEY % c, dict(r, scanned_at=payload['scanned_at'], source='hizballah_latam ' + __version__))
+    try:
+        payload['spokes_written'] = _write_spokes(countries, payload['scanned_at'])
+    except Exception as e:
+        print(f'[Hizballah LatAm] spoke write failed: {str(e)[:120]}')
     print(f'[Hizballah LatAm] scan: {len(arts)} articles ({stale} stale), searches {feeds_ok}/{len(QUERIES)}, '
           f'TBA L{tba_level}, lit={lit}')
     return payload
+
+
+# ── v1.1.0: the Hizballah wheel's Latin American spokes ──────────────────
+SPOKE_KEY = 'spoke:hizballah:%s'
+SPOKE_COUNTRIES = {
+    # country: (relationship class in spoke_wheel_reader, why it is on the wheel)
+    'paraguay':  ('tri_border_finance', 'Ciudad del Este, the Tri-Border Area\'s trade and money hub, is the '
+                                        'hemisphere\'s best-known reported Hizballah finance node.'),
+    'argentina': ('tri_border_finance', 'Argentina\'s courts attribute the 1992 and 1994 Buenos Aires bombings to '
+                                        'Iran and Hizballah; Puerto Iguazú is the Argentine side of the Tri-Border Area.'),
+    'brazil':    ('tri_border_finance', 'Foz do Iguaçu is the Brazilian side of the Tri-Border Area; Brazil does not '
+                                        'list Hizballah, so cases there are usually framed as crime or fraud.'),
+    'venezuela': ('reported_finance', 'Margarita Island has long been reported as a Hizballah finance and logistics '
+                                      'node; the interim government has promised Washington to end that activity.'),
+}
+_LANE_CONF = {'corroborated': 'corroborated', 'single_source': 'single_source', 'rumint': 'rumour',
+              'background': 'reported', 'none': 'no_evidence'}
+
+
+def _write_spokes(countries, scanned_at):
+    written = []
+    for c, (rel, why) in SPOKE_COUNTRIES.items():
+        r = countries.get(c)
+        if not r:
+            continue
+        lvl = int(r.get('level') or 0)
+        prev = _redis_get(SPOKE_KEY % c) or {}
+        try:
+            p = int(prev.get('level'))
+            direction = 'expanding' if lvl > p else ('contracting' if lvl < p else 'holding')
+        except (TypeError, ValueError):
+            direction = 'holding'
+        if _redis_set(SPOKE_KEY % c, {
+                'ts': scanned_at, 'hub': 'hizballah', 'country': c, 'level': lvl,
+                'top_signal': r.get('sentence', ''), 'why': why, 'relationship': rel,
+                'items': len(r.get('items') or []), 'lane': r.get('lane'),
+                'trajectory': {'direction': direction, 'level': lvl,
+                               'confidence': _LANE_CONF.get(r.get('lane'), 'reported')},
+                'source': 'hizballah_latam %s' % __version__}):
+            written.append(c)
+    return written
 
 
 def get_payload(force=False):

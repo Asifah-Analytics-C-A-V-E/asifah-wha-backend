@@ -1,6 +1,16 @@
 """
 wha_rhetoric_engine.py -- Asifah Analytics -- SHARED MODULE (WHA backend)
-v1.0.1 -- Nov 4 2026 (night)  (v1.0.0 Nov 4 2026 evening)
+v1.1.0 -- Dec 6 2026  (v1.0.1 Nov 4 2026 night; v1.0.0 Nov 4 2026 evening)
+
+v1.1.0 THE NEW PLUMBING (via wha_discipline.py)
+  * VOICE-OF: Russian, Chinese and Iranian state media are listed in a
+    voice_of_lane, weight 0, never scored, never an outlet.
+  * HISTORY: a story naming 2024 or earlier cannot fire a warning trigger of
+    severity 3+ (an anniversary is not an attack).
+  * RIPPLES: CONFIG['ripples'] = {actor: {country, region, continent, globe,
+    questions}} -> ripple_map / ripples_lit (actors at high or above).
+  * UNASKED: CONFIG['unasked_question'] -> payload unasked_question, the
+    standing question the plain-language voice sharpens each week.
 
 ONE ENGINE, MANY COUNTRIES
 The Chile and Peru trackers are ~1,600 lines each, and ~1,300 of those lines
@@ -47,7 +57,7 @@ from urllib.parse import quote_plus
 
 import requests
 
-__version__ = '1.0.2'   # Nov 11 2026: the theatre read names what happened instead of 'X reads level N this cycle' | v1.0.1 Nov 4 2026 night: no duplicate So What when an event bullet already covers its vector
+__version__ = '1.1.0'   # Dec 6 2026: voice-of lane, historical-year guard, ripple chains, unasked question (wha_discipline) | v1.0.2 Nov 11 2026: the theatre read names what happened instead of 'X reads level N this cycle' | v1.0.1 Nov 4 2026 night: no duplicate So What when an event bullet already covers its vector
 
 try:
     import feedparser
@@ -73,6 +83,19 @@ except ImportError:                                   # pragma: no cover
             o = sorted(self._h.get(tw, ()))
             return {'grade': 'corroborated' if len(o) >= 2 else ('single_source' if o else 'none'),
                     'grade_text': '', 'outlets': o, 'rumint_outlets': [], 'items': []}
+
+try:
+    from wha_discipline import (split_voice, voice_lane, historical, lit_ripples, RIPPLE_LABELS,
+                                __version__ as DISCIPLINE_VERSION)
+    DISCIPLINE_AVAILABLE = True
+except ImportError:                                   # pragma: no cover
+    DISCIPLINE_AVAILABLE = False
+    DISCIPLINE_VERSION = None
+    def split_voice(a): return list(a), []
+    def voice_lane(items): return {'label': 'Voice of', 'items': [], 'note': 'wha_discipline not installed'}
+    def historical(t): return False
+    def lit_ripples(r, a, lit_level=3): return []
+    RIPPLE_LABELS = {}
 
 try:
     from gdelt_gateway import gdelt_fetch as _gw_fetch
@@ -558,16 +581,23 @@ class CountryRhetoricTracker:
                 kept.append(a)
             else:
                 off += 1
-        self.log('%d fetched, %d stale, %d not about %s, %d kept'
-                 % (len(dedup), stale, off, self.name, len(kept)))
+        # v1.1.0: foreign state media is listed, never scored
+        kept, voice_items = split_voice(kept)
+        self.log('%d fetched, %d stale, %d not about %s, %d kept, %d voice-of listed'
+                 % (len(dedup), stale, off, self.name, len(kept), len(voice_items)))
 
         by_actor = {a: [] for a in self.actors}
         ledgers = {a: TripwireLedger() for a in self.actors}
         sev_of = {}
+        hist_held = 0
         for art in kept:
             for aid in self.classify(art['_text']):
                 by_actor[aid].append(art)
+            is_hist = historical(art['_text'])
             for aid, tw_id, sev in self.tripwires(art['_text']):
+                if sev >= 3 and is_hist:          # v1.1.0: an anniversary is not an attack
+                    hist_held += 1
+                    continue
                 ledgers[aid].add(tw_id, art, art['_text'])
                 sev_of[(aid, tw_id)] = sev
 
@@ -690,12 +720,22 @@ class CountryRhetoricTracker:
             'top_signals': top_signals[:14], 'top_indicator': top_indicator, 'bluf': top_indicator,
             'executive_summary': executive_summary, 'so_what': so_what, 'alignment_drift': drift,
             'extras': extras, 'spokes_written': spokes,
+            'unasked_question': self.c.get('unasked_question', ''),
+            'ripple_map': self.c.get('ripples') or None,
+            'ripples_lit': lit_ripples(self.c.get('ripples') or {}, summaries),
+            'ripples_as_of': self.c.get('ripples_as_of', ''),
+            'ripple_labels': RIPPLE_LABELS,
+            'voice_of_lane': voice_lane(voice_items),
             'evidence_rules': {
                 'stale_dropped': stale, 'not_about_country': off, 'articles_kept': len(kept),
                 'corroborated_tripwires': len(corro), 'gate_available': EVIDENCE_GATE_AVAILABLE,
+                'historical_held': hist_held, 'voice_of_listed': len(voice_items),
+                'discipline_version': DISCIPLINE_VERSION,
                 'note': ('Only articles about %s count. Busier-than-usual reporting tops out at elevated; '
                          'a high-impact event needs two separate outlets to count in full; one outlet reads '
-                         'as approaching; rumour, social posts and hedged wording never lift the level.'
+                         'as approaching; rumour, social posts and hedged wording never lift the level. '
+                         'A story naming a past year (2024 or earlier) cannot fire a serious warning trigger, '
+                         'and Russian, Chinese and Iranian state media are listed, never scored.'
                          % self.name)},
             'source_counts': counts, 'total_articles_scanned': len(kept),
             'total_articles': len(kept), 'red_lines_count': breached,     # names the WHA landing banner reads

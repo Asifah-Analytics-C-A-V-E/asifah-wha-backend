@@ -1,8 +1,14 @@
 """
 rhetoric_tracker_chile.py
 =========================================================
-Chile Rhetoric Tracker v1.2.0 — Asifah Analytics
-Built: May 9, 2026 · v1.2.0 Nov 4, 2026
+Chile Rhetoric Tracker v1.3.0 — Asifah Analytics
+Built: May 9, 2026 · v1.2.0 Nov 4, 2026 · v1.3.0 Dec 6, 2026
+
+v1.3.0 (Dec 6 2026) -- the new plumbing (wha_discipline + wha_ripples):
+  * VOICE-OF: Russian, Chinese and Iranian state media are listed in
+    voice_of_lane, never scored.
+  * HISTORY: a story naming 2024 or earlier cannot fire a severity 3+ trigger.
+  * RIPPLES + UNASKED: ripple_map / ripples_lit / unasked_question on the payload.
 
 v1.2.0 (Nov 4 2026) -- WHA Phase 2 refresh (same pass as Peru 1.1.0 / Cuba 1.4.0)
   * GEOGRAPHY FILTER. An article counts for Chile only if it is about Chile:
@@ -93,6 +99,21 @@ except ImportError:
     print("[Chile Rhetoric] ⚠️  feedparser unavailable — RSS disabled")
 
 print("[Chile Rhetoric] Module loading...")
+
+
+# v1.3.0 (Dec 6 2026): the new plumbing -- foreign state media listed, never scored;
+# a story naming 2024 or earlier cannot fire a serious trigger; ripple chains and
+# the standing unasked question ride on the payload.
+try:
+    from wha_discipline import split_voice, historical, attach as _attach_discipline
+    from wha_ripples import RIPPLES as _RIPPLES, UNASKED as _UNASKED, RIPPLES_AS_OF as _RIPPLES_AS_OF
+    _DISCIPLINE = True
+except ImportError:                                   # pragma: no cover
+    _DISCIPLINE = False
+    def split_voice(a): return list(a), []
+    def historical(t): return False
+    def _attach_discipline(result, **kw): return result
+    _RIPPLES, _UNASKED, _RIPPLES_AS_OF = {}, {}, ''
 
 # Shared evidence rules (v1.2.0). Fallbacks keep the tracker running if the
 # module is missing -- but without the filters, so deploy it.
@@ -1260,6 +1281,7 @@ def scan_chile_rhetoric(force=False, days=7):
             _seen.add(u)
             _dedup.append(a)
     all_articles, stale_dropped = drop_stale(_dedup, MAX_ARTICLE_AGE_DAYS)
+    all_articles, _voice_items = split_voice(all_articles)      # v1.3.0
     _chile, off_country = [], 0
     for a in all_articles:
         a['_text'] = _article_text(a)
@@ -1279,7 +1301,10 @@ def scan_chile_rhetoric(force=False, days=7):
         text = art['_text']
         for actor_id in _classify_article_actor(art, text):
             articles_by_actor[actor_id].append(art)
+        _hist = historical(text)
         for actor_id, tw_id, sev in _check_tripwires(text):
+            if sev >= 3 and _hist:          # v1.3.0: an anniversary is not an event
+                continue
             ledgers[actor_id].add(tw_id, art, text)
             tw_severity[(actor_id, tw_id)] = sev
 
@@ -1499,8 +1524,11 @@ def scan_chile_rhetoric(force=False, days=7):
         'scanned_at':               datetime.now(timezone.utc).isoformat(),
         'last_updated':             datetime.now(timezone.utc).isoformat(),
         'cached':                   False,
-        'version':                  '1.2.0',
+        'version':                  '1.3.0',
     }
+    _attach_discipline(result, ripples=_RIPPLES.get('chile'), actors=actor_summaries,
+                       unasked_question=_UNASKED.get('chile'), voice_items=_voice_items,
+                       ripples_as_of=_RIPPLES_AS_OF)
 
     save_cache(result)
 

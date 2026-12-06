@@ -1,7 +1,14 @@
 """
 Asifah Analytics -- Cuba Rhetoric & Pressure Tracker
 WHA Backend Module
-v1.5.0 -- Nov 4 2026   (v1.4.0 earlier today; v1.3.0 Jul 23 2026)
+v1.6.0 -- Dec 6 2026   (v1.5.0 Nov 4 2026; v1.4.0 earlier that day; v1.3.0 Jul 23 2026)
+
+v1.6.0 (Dec 6 2026) -- THE NEW PLUMBING (wha_discipline + wha_ripples)
+  * VOICE-OF: Russian, Chinese and Iranian state media are listed in
+    voice_of_lane, never scored. Granma / Cubadebate / Prensa Latina stay in
+    the pool: the regime's own voice is what the cuban_government actor reads.
+  * RIPPLES + UNASKED: ripple_map / ripples_lit / unasked_question on the payload.
+  (The historical-year guard was already here, in the ladders.)
 
 v1.5.0 (Nov 4 2026, pm) -- "IS CUBA NEXT?" + SPOKES
   * venezuela_pattern: checklist of the steps that preceded the Jan 3 Maduro
@@ -196,6 +203,19 @@ try:
 except ImportError:
     print("[Cuba Rhetoric] gdelt_gateway not available -- using direct GDELT calls")
     _GDELT_GATEWAY = False
+
+
+# v1.6.0 (Dec 6 2026): the new plumbing -- Russian, Chinese and Iranian state media
+# are listed, never scored (Cuba's own state media is untouched: it IS the
+# government's rhetoric this tracker reads); ripple chains and the standing
+# unasked question ride on the payload.
+try:
+    from wha_discipline import split_voice, attach as _attach_discipline
+    from wha_ripples import RIPPLES as _RIPPLES, UNASKED as _UNASKED, RIPPLES_AS_OF as _RIPPLES_AS_OF
+except ImportError:                                   # pragma: no cover
+    def split_voice(a): return list(a), []
+    def _attach_discipline(result, **kw): return result
+    _RIPPLES, _UNASKED, _RIPPLES_AS_OF = {}, {}, ''
 
 # Shared evidence rules (v1.4.0). Fallbacks keep the tracker running if the
 # module is missing -- but with the filters off, so deploy it.
@@ -2393,6 +2413,7 @@ def run_cuba_rhetoric_scan(force=False):
         articles = _fetch_all_articles()
         # v1.4.0: stale evidence out before anything is scored
         articles, stale_dropped = drop_stale(articles, MAX_ARTICLE_AGE_DAYS)
+        articles, _voice_items = split_voice(articles)      # v1.6.0
         if stale_dropped:
             print(f"[Cuba Rhetoric] Dropped {stale_dropped} items older than {MAX_ARTICLE_AGE_DAYS} days")
 
@@ -2760,7 +2781,7 @@ def run_cuba_rhetoric_scan(force=False):
             'timestamp':             datetime.now(timezone.utc).isoformat(),
             'from_cache':            False,
             'refresh_triggered':     True,
-            'version':               '1.5.0',
+            'version':               '1.6.0',
             'meanings':              CUBA_MEANINGS if _INTERPRETER_AVAILABLE else {},
             'evidence_rules': {
                 'max_article_age_days': MAX_ARTICLE_AGE_DAYS,
@@ -2801,6 +2822,10 @@ def run_cuba_rhetoric_scan(force=False):
             except Exception as e:
                 print(f"[Cuba Rhetoric] top indicator error: {str(e)[:120]}")
         result['bluf'] = result['top_indicator']
+
+        _attach_discipline(result, ripples=_RIPPLES.get('cuba'), actors=actor_results,
+                           unasked_question=_UNASKED.get('cuba'), voice_items=_voice_items,
+                           ripples_as_of=_RIPPLES_AS_OF)
 
         # Write cache + history + fingerprint
         _redis_set(RHETORIC_CACHE_KEY, result)

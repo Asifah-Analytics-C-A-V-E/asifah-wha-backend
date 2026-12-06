@@ -51,8 +51,9 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 """
 
 from wha_rhetoric_engine import CountryRhetoricTracker
+from wha_ripples import RIPPLES, UNASKED, RIPPLES_AS_OF   # Dec 6 2026: ripple chains + unasked question
 
-VERSION = '1.2.0'
+VERSION = '1.3.0'   # Dec 6 2026: Israel spoke (the Jerusalem embassy across a change of president), engine 1.1.0 plumbing | 1.2.0
 
 ACTORS = {
     'pena_government': {
@@ -196,6 +197,29 @@ ACTORS = {
             ('us_troop_presence', 2, ['tropas estadounidenses en paraguay', 'us troops in paraguay']),
         ],
     },
+    'israel_paraguay': {
+        'name': 'Israel-Paraguay', 'flag': '🇮🇱', 'icon': '🤝', 'vector': 'israel',
+        'role': 'The Jerusalem embassy (reopened Dec 2024 by Peña), terrorist listings of Hizballah, Hamas and the IRGC, and whether the new government keeps them',
+        'baseline': 3,
+        'keywords': ['israel paraguay', 'paraguay israel', 'embajada en jerusalen', 'embassy in jerusalem',
+                     'embajada paraguaya en israel', 'netanyahu', 'gideon saar', 'saar', 'acuerdos de isaac',
+                     'isaac accords', 'embajada de israel en asuncion'],
+        'requires_any': ['israel', 'israeli', 'israelí', 'netanyahu', 'jerusalen', 'jerusalem', 'isaac', 'saar'],
+        # MOVES, NOT MENTIONS. Paraguay moved its embassy to Jerusalem in 2018 and a new
+        # president reversed it months later -- the precedent for this transition.
+        'tripwires': [
+            ('jerusalem_embassy_reversal', 2, ['traslada la embajada a tel aviv', 'vuelve a tel aviv',
+                                               'regresa la embajada a tel aviv', 'moves embassy back to tel aviv',
+                                               'embassy back to tel aviv', 'revierte el traslado de la embajada']),
+            ('jerusalem_embassy_reaffirmed', 2, ['ratifica la embajada en jerusalen', 'mantendra la embajada en jerusalen',
+                                                 'mantiene la embajada en jerusalen', 'reaffirms embassy in jerusalem',
+                                                 'will keep its embassy in jerusalem']),
+            ('isaac_accords_step', 2, ['se suma a los acuerdos de isaac', 'joins the isaac accords',
+                                       'firma los acuerdos de isaac']),
+            ('israel_defence_deal', 2, ['acuerdo de defensa con israel', 'defence agreement with israel',
+                                        'defense agreement with israel', 'cooperacion en seguridad con israel']),
+        ],
+    },
 }
 
 VECTORS = {
@@ -207,6 +231,7 @@ VECTORS = {
     'energy': {'name': 'Itaipú & the River', 'plain': 'Itaipú and the Paraná', 'actors': ['itaipu_brazil']},
     'us': {'name': 'US Alignment', 'plain': 'US-Paraguay relations', 'actors': ['us_paraguay']},
     'finance': {'name': 'Banks & the Guaraní', 'plain': 'the banks and the currency', 'actors': ['financial_system']},
+    'israel': {'name': 'Israel & Jerusalem', 'plain': 'Israel-Paraguay relations', 'actors': ['israel_paraguay']},
 }
 
 RED_LINES = [
@@ -239,6 +264,14 @@ GREEN_LINES = [
 ]
 
 MEANINGS = {
+    'israel': {
+        'plain': ('Paraguay reopened its embassy in Jerusalem in December 2024 under Peña and lists Hizballah, Hamas and '
+                  'the IRGC as terrorist groups. It first moved the embassy in 2018, and a new president moved it back '
+                  'months later.'),
+        'global': ('Paraguay is one of a handful of countries with an embassy in Jerusalem; keeping or reversing it '
+                   'under a new president is a small but clear signal of where Israel stands with Latin America.'),
+        'not_implied': 'Friendly words are the baseline. Only a move -- a reversal, a reaffirmation, a deal -- counts.',
+    },
     'tba': {
         'plain': ('Ciudad del Este is the commercial hub of the Tri-Border Area with Brazil and Argentina -- long '
                   'reported as a centre for smuggling, money laundering and Hizballah-linked finance. Paraguay listed '
@@ -288,6 +321,10 @@ MEANINGS = {
 }
 
 TRIPWIRE_PLAIN = {
+    'jerusalem_embassy_reversal': ('Paraguay moving its embassy back from Jerusalem', 'diplomatic'),
+    'jerusalem_embassy_reaffirmed': ('the new government reaffirming the Jerusalem embassy', 'diplomatic'),
+    'isaac_accords_step': ('Paraguay joining or acting under the Isaac Accords', 'diplomatic'),
+    'israel_defence_deal': ('an Israel-Paraguay defence or security deal', 'diplomatic'),
     'impeachment_move': ('an impeachment move against Peña', 'governance'),
     'president_resigns': ('the president resigning under pressure', 'governance'),
     'president_removed': ('the president removed from office', 'governance'),
@@ -319,6 +356,8 @@ TRIPWIRE_PLAIN = {
     'depositors_paid': ('depositors being repaid', 'economic'),
 }
 TRIPWIRE_MEANING = {
+    'jerusalem_embassy_reversal': 'israel', 'jerusalem_embassy_reaffirmed': 'israel',
+    'isaac_accords_step': 'israel', 'israel_defence_deal': 'israel',
     'impeachment_move': 'politics', 'president_resigns': 'politics', 'president_removed': 'politics',
     'cabinet_crisis': 'politics', 'new_us_sanctions': 'politics',
     'cartes_charged': 'politics', 'terror_plot': 'tba', 'hizballah_arrest': 'tba', 'laundering_bust': 'tba',
@@ -403,6 +442,7 @@ def _hizballah_signal(t, ctx):
 
 
 CONFIG = {
+    'unasked_question': UNASKED['paraguay'], 'ripples': RIPPLES['paraguay'], 'ripples_as_of': RIPPLES_AS_OF,
     'slug': 'paraguay', 'name': 'Paraguay', 'flag': '🇵🇾', 'version': VERSION, 'facts_as_of': '2026-11-11',
     'actors': ACTORS, 'vectors': VECTORS,
     'rss_feeds': {
@@ -445,9 +485,9 @@ CONFIG = {
     'meanings': MEANINGS, 'tripwire_plain': TRIPWIRE_PLAIN, 'tripwire_meaning': TRIPWIRE_MEANING,
     'actor_meaning': {'pena_government': 'politics', 'cartes_colorado': 'politics', 'tba_hizballah': 'tba',
                       'pcc_crime': 'crime', 'taiwan_china': 'taiwan', 'itaipu_brazil': 'itaipu', 'us_paraguay': 'us',
-                      'financial_system': 'banks'},
+                      'financial_system': 'banks', 'israel_paraguay': 'israel'},
     'vector_pressure': {'governance': 'governance', 'security': 'kinetic', 'alignment': 'diplomatic',
-                        'energy': 'economic', 'us': 'diplomatic', 'finance': 'economic'},
+                        'energy': 'economic', 'us': 'diplomatic', 'finance': 'economic', 'israel': 'diplomatic'},
     'so_what_rules': SO_WHAT_RULES, 'vector_so_what': VECTOR_SO_WHAT, 'standing_so_what': STANDING_SO_WHAT,
     'quiet_so_what': ('Paraguay reads quiet this cycle. What would change that: the ueno failure spreading to other banks, '
                       'a switch to Beijing, a terror plot '
@@ -461,8 +501,11 @@ CONFIG = {
          'Ciudad del Este is the hemisphere\'s best-known Hizballah finance hub (Tri-Border Area).'),
         ('us', 'us_paraguay', 'hemispheric_partner',
          'Security partner on counter-narcotics and the Tri-Border; the US sanctioned ex-president Cartes in 2023.'),
+        ('israel', 'israel_paraguay', 'aligned_partner',
+         'Paraguay reopened its Jerusalem embassy in December 2024; the 2018 move was reversed by the next president. '
+         'This spoke reads moves, not mentions.'),
     ],
-    'hub_names': {'us': 'US', 'china': 'China', 'iran': 'Iran'},
+    'hub_names': {'us': 'US', 'china': 'China', 'iran': 'Iran', 'israel': 'Israel'},
     'fingerprints': {'paraguay_taiwan_switch': ['switch_to_beijing', 'switch_motion'],
                      'paraguay_tba_signal': ['terror_plot', 'hizballah_arrest', 'laundering_bust'],
                      'paraguay_bank_crisis': ['deposit_freeze', 'public_funds_hit', 'bank_run_contagion', 'capital_controls']},

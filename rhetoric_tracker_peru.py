@@ -1,8 +1,14 @@
 """
 rhetoric_tracker_peru.py
 =========================================================
-Peru Rhetoric Tracker v1.1.0 — Asifah Analytics
-Built: May 9, 2026 · v1.1.0 Nov 4, 2026
+Peru Rhetoric Tracker v1.2.0 — Asifah Analytics
+Built: May 9, 2026 · v1.1.0 Nov 4, 2026 · v1.2.0 Dec 6, 2026
+
+v1.2.0 (Dec 6 2026) -- the new plumbing (wha_discipline + wha_ripples):
+  * VOICE-OF: Russian, Chinese and Iranian state media are listed in
+    voice_of_lane, never scored.
+  * HISTORY: a story naming 2024 or earlier cannot fire a high/surge trigger.
+  * RIPPLES + UNASKED: ripple_map / ripples_lit / unasked_question on the payload.
 
 v1.1.0 (Nov 4 2026) -- WHA Phase 2 refresh: EVIDENCE + PLAIN LANGUAGE
   * Peru was reading far too hot. An actor reached 'surge' purely on article
@@ -98,6 +104,21 @@ WHA_BACKEND_SELF_URL = os.environ.get(
 COMMODITY_FINGERPRINT_AVAILABLE = True  # always — we use HTTP proxy, not import
 
 print("[Peru Rhetoric] Module loading...")
+
+
+# v1.2.0 (Dec 6 2026): the new plumbing -- foreign state media listed, never scored;
+# a story naming 2024 or earlier cannot fire a serious trigger; ripple chains and
+# the standing unasked question ride on the payload.
+try:
+    from wha_discipline import split_voice, historical, attach as _attach_discipline
+    from wha_ripples import RIPPLES as _RIPPLES, UNASKED as _UNASKED, RIPPLES_AS_OF as _RIPPLES_AS_OF
+    _DISCIPLINE = True
+except ImportError:                                   # pragma: no cover
+    _DISCIPLINE = False
+    def split_voice(a): return list(a), []
+    def historical(t): return False
+    def _attach_discipline(result, **kw): return result
+    _RIPPLES, _UNASKED, _RIPPLES_AS_OF = {}, {}, ''
 
 # Shared evidence rules (v1.1.0). Fallbacks keep the tracker running if the
 # module is missing -- but without the filters, so deploy it.
@@ -1191,7 +1212,10 @@ def _score_actor_articles(articles_for_actor, actor_id):
 
         # Tripwire check -- graded by outlet count, hedged text = rumour lane
         full_text = f"{art.get('title', '')} {art.get('description', '')}"
+        _hist = historical(full_text)
         for tw_id, severity in _check_tripwires(full_text):
+            if severity in ('high', 'surge') and _hist:     # v1.2.0: an anniversary is not an event
+                continue
             ledger.add(tw_id, art, full_text.lower())
 
     # Sort articles by article_score descending
@@ -1562,6 +1586,7 @@ def scan_peru_rhetoric(force=False, days=7):
     print(f"[Peru Rhetoric] Articles after dedup: {len(all_articles)}")
     # v1.1.0: stale evidence out before anything is scored
     all_articles, stale_dropped = drop_stale(all_articles, MAX_ARTICLE_AGE_DAYS)
+    all_articles, _voice_items = split_voice(all_articles)      # v1.2.0
     if stale_dropped:
         print(f"[Peru Rhetoric] Dropped {stale_dropped} items older than {MAX_ARTICLE_AGE_DAYS} days")
 
@@ -1781,8 +1806,11 @@ def scan_peru_rhetoric(force=False, days=7):
         'days_analyzed':          days,
         'last_updated':           datetime.now(timezone.utc).isoformat(),
         'cached':                 False,
-        'version':                '1.1.0',
+        'version':                '1.2.0',
     }
+    _attach_discipline(result, ripples=_RIPPLES.get('peru'), actors=actor_summaries,
+                       unasked_question=_UNASKED.get('peru'), voice_items=_voice_items,
+                       ripples_as_of=_RIPPLES_AS_OF)
 
     save_cache(result)
 

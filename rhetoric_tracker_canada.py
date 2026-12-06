@@ -26,8 +26,9 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 """
 
 from wha_rhetoric_engine import CountryRhetoricTracker
+from wha_ripples import RIPPLES, UNASKED, RIPPLES_AS_OF   # Dec 6 2026: ripple chains + unasked question
 
-VERSION = '1.0.0'
+VERSION = '1.1.0'   # Dec 6 2026: engine 1.1.0 plumbing -- voice-of lane, historical guard, ripple chains, unasked question
 
 ACTORS = {
     'carney_government': {
@@ -274,6 +275,7 @@ STANDING_SO_WHAT = [
 ]
 
 CONFIG = {
+    'unasked_question': UNASKED['canada'], 'ripples': RIPPLES['canada'], 'ripples_as_of': RIPPLES_AS_OF,
     'slug': 'canada', 'name': 'Canada', 'flag': '🇨🇦', 'version': VERSION, 'facts_as_of': '2026-11-04',
     'actors': ACTORS, 'vectors': VECTORS,
     'rss_feeds': {},          # Canadian outlet feeds could not be verified from here; Google News carries them by name.

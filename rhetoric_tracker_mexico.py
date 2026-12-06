@@ -51,8 +51,9 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 """
 
 from wha_rhetoric_engine import CountryRhetoricTracker
+from wha_ripples import RIPPLES, UNASKED, RIPPLES_AS_OF   # Dec 6 2026: ripple chains + unasked question
 
-VERSION = '1.0.0'
+VERSION = '1.1.0'   # Dec 6 2026: engine 1.1.0 plumbing -- voice-of lane, historical guard, ripple chains, unasked question
 
 ACTORS = {
     'presidency': {
@@ -390,6 +391,7 @@ def _pulse_signal(t, ctx):
 
 
 CONFIG = {
+    'unasked_question': UNASKED['mexico'], 'ripples': RIPPLES['mexico'], 'ripples_as_of': RIPPLES_AS_OF,
     'slug': 'mexico', 'name': 'Mexico', 'flag': '🇲🇽', 'version': VERSION, 'facts_as_of': '2026-11-04',
     'actors': ACTORS, 'vectors': VECTORS,
     'rss_feeds': {

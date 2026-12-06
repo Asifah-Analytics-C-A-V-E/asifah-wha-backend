@@ -38,8 +38,9 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 """
 
 from wha_rhetoric_engine import CountryRhetoricTracker
+from wha_ripples import RIPPLES, UNASKED, RIPPLES_AS_OF   # Dec 6 2026: ripple chains + unasked question
 
-VERSION = '1.0.0'
+VERSION = '1.1.0'   # Dec 6 2026: Israel spoke (moves, not mentions), squid fleet and Chinese hydro keywords, engine 1.1.0 plumbing
 
 ACTORS = {
     'presidency': {
@@ -124,9 +125,11 @@ ACTORS = {
                      'space station', 'neuquen', 'xi jinping', 'beijing', 'pekin', 'inversion china',
                      'chinese investment', 'milla 201', 'pesca ilegal', 'buques chinos', 'chinese fishing',
                      'ganfeng', 'zijin', 'tsingshan', 'huawei', 'ruta de la seda', 'belt and road', 'brics',
-                     'embajada china', 'chinese embassy'],
+                     'embajada china', 'chinese embassy', 'calamar', 'squid fleet', 'flota calamarera', 'poteros',
+                     'represas chinas', 'kirchner-cepernic', 'condor cliff', 'gezhouba', 'belgrano cargas'],
         'requires_any': ['china', 'chino', 'china', 'chinese', 'yuan', 'yuanes', 'xi jinping', 'beijing', 'pekin',
-                         'espacio lejano', 'ganfeng', 'zijin', 'tsingshan', 'huawei', 'brics', 'milla 201'],
+                         'espacio lejano', 'ganfeng', 'zijin', 'tsingshan', 'huawei', 'brics', 'milla 201',
+                         'gezhouba'],
         'tripwires': [
             ('space_station_row', 2, ['estacion espacial china', 'espacio lejano', 'chinese space station',
                                       'deep space station']),
@@ -182,6 +185,35 @@ ACTORS = {
                                    'causa amia']),
         ],
     },
+    'israel_argentina': {
+        'name': 'Israel-Argentina', 'flag': '🇮🇱', 'icon': '🤝', 'vector': 'israel_alignment',
+        'role': 'The Jerusalem embassy pledge, the Isaac Accords (Apr 2026), Milei-Netanyahu ties -- and friction over Israeli money in Falklands oil (Navitas)',
+        'baseline': 4,
+        'keywords': ['israel argentina', 'argentina israel', 'milei netanyahu', 'netanyahu milei', 'embajada en jerusalen',
+                     'embassy in jerusalem', 'embajada argentina en israel', 'acuerdos de isaac', 'isaac accords',
+                     'gideon saar', 'saar', 'navitas', 'knesset', 'vuelo directo a israel', 'direct flights israel'],
+        'requires_any': ['israel', 'israeli', 'israelí', 'netanyahu', 'jerusalen', 'jerusalem', 'isaac', 'knesset',
+                         'navitas', 'saar'],
+        # MOVES, NOT MENTIONS: only steps in the relationship fire a trigger. Diplomatic
+        # moves are severity 2 at most -- they are signals, not threats.
+        'tripwires': [
+            ('jerusalem_embassy_opens', 2, ['inaugura la embajada en jerusalen', 'inauguro la embajada en jerusalen',
+                                            'abre la embajada en jerusalen', 'abrio la embajada en jerusalen',
+                                            'opens embassy in jerusalem', 'opened its embassy in jerusalem',
+                                            'inaugurates embassy in jerusalem', 'inaugurated the embassy in jerusalem']),
+            ('embassy_move_frozen', 2, ['suspende el traslado de la embajada', 'posterga el traslado de la embajada',
+                                        'congela el traslado de la embajada', 'frena el traslado de la embajada',
+                                        'embassy move suspended', 'embassy move delayed', 'embassy move frozen',
+                                        'freeze in planned embassy move']),
+            ('isaac_accords_step', 2, ['firma de los acuerdos de isaac', 'se suma a los acuerdos de isaac',
+                                       'joins the isaac accords', 'signed the isaac accords', 'isaac accords summit']),
+            ('navitas_friction', 2, ['navitas malvinas', 'navitas falklands', 'navitas sea lion',
+                                     'petrolera israeli en malvinas', 'israeli company falklands', 'israeli firm falklands']),
+            ('israel_defence_deal', 2, ['acuerdo de defensa con israel', 'defence agreement with israel',
+                                        'defense agreement with israel', 'compra de armamento israeli',
+                                        'israeli arms deal with argentina']),
+        ],
+    },
 }
 
 VECTORS = {
@@ -194,6 +226,8 @@ VECTORS = {
                        'actors': ['uk_falklands']},
     'security': {'name': 'Security: Iran & Hizballah', 'plain': 'terrorism and the Tri-Border Area',
                  'actors': ['security_iran']},
+    'israel_alignment': {'name': 'Israel Alignment', 'plain': 'Israel-Argentina relations',
+                         'actors': ['israel_argentina']},
 }
 
 RED_LINES = [
@@ -216,6 +250,15 @@ GREEN_LINES = [
 ]
 
 MEANINGS = {
+    'israel_argentina': {
+        'plain': ('Milei is the region\'s most pro-Israel president. He pledged to move Argentina\'s embassy to '
+                  'Jerusalem and signed the Isaac Accords with Netanyahu in April 2026; the opening slipped in early '
+                  '2026 amid friction over an Israeli company (Navitas) drilling for Falklands oil.'),
+        'global': ('Each step toward Israel is also a vote on Jerusalem\'s status and raises Argentina\'s profile in '
+                   'the Iran-Israel conflict -- the conflict that struck Buenos Aires in 1992 and 1994.'),
+        'not_implied': ('Warm words between Milei and Netanyahu are the baseline. Only a move -- an embassy opening, '
+                        'a freeze, an accord, a deal -- changes the read.'),
+    },
     'economy': {
         'plain': ('Milei\'s shock programme cut monthly inflation from about 25% (Dec 2023) to around 2%. The '
                   'peso trades in a managed band; reserves are thin and about US$25bn of debt falls due in 2027.'),
@@ -291,6 +334,11 @@ TRIPWIRE_PLAIN = {
     'hizballah_arrest': ('an arrest linked to Hizballah', 'kinetic'),
     'terror_designation': ('a new terrorist designation', 'diplomatic'),
     'amia_case_move': ('a step in the AMIA case', 'diplomatic'),
+    'jerusalem_embassy_opens': ('Argentina opening its embassy in Jerusalem', 'diplomatic'),
+    'embassy_move_frozen': ('the Jerusalem embassy move frozen or delayed', 'diplomatic'),
+    'isaac_accords_step': ('a step under the Isaac Accords', 'diplomatic'),
+    'navitas_friction': ('friction over Israeli money in Falklands oil (Navitas)', 'diplomatic'),
+    'israel_defence_deal': ('an Israel-Argentina defence deal', 'diplomatic'),
 }
 
 TRIPWIRE_MEANING = {k: v for k, v in (
@@ -304,7 +352,10 @@ TRIPWIRE_MEANING = {k: v for k, v in (
     ('china_swap_move', 'china_argentina'), ('south_atlantic_incident', 'falklands'),
     ('sovereignty_push', 'falklands'), ('us_falklands_shift', 'falklands'), ('sea_lion_milestone', 'falklands'),
     ('terror_attack', 'security'), ('terror_plot', 'security'), ('hizballah_arrest', 'security'),
-    ('terror_designation', 'security'), ('amia_case_move', 'security'))}
+    ('terror_designation', 'security'), ('amia_case_move', 'security'),
+    ('jerusalem_embassy_opens', 'israel_argentina'), ('embassy_move_frozen', 'israel_argentina'),
+    ('isaac_accords_step', 'israel_argentina'), ('navitas_friction', 'israel_argentina'),
+    ('israel_defence_deal', 'israel_argentina'))}
 
 SO_WHAT_RULES = [
     {'tripwires': ['terror_attack', 'terror_plot'], 'weight': 7.0,
@@ -333,6 +384,11 @@ SO_WHAT_RULES = [
     {'tripwires': ['general_strike', 'deadly_protest'], 'weight': 4.4,
      'confirmed': ('Street pressure is confirmed: a general strike or a deadly protest. Strikes are routine '
                    'under Milei; deaths are not.')},
+    {'tripwires': ['jerusalem_embassy_opens', 'embassy_move_frozen', 'navitas_friction'], 'weight': 4.0,
+     'confirmed': ('An Israel-Argentina move is confirmed by 2+ outlets. Two threads to read together: the Jerusalem '
+                   'embassy (a vote on the city\'s status that also raises Argentina\'s profile with Iran) and the '
+                   'Falklands, where Israeli money in Sea Lion oil is the one thing that has cooled Milei on Israel.'),
+     'single': 'One outlet reports an Israel-Argentina move; not yet corroborated.'},
     {'tripwires': ['hizballah_arrest'], 'weight': 4.4,
      'confirmed': ('A Hizballah-linked arrest is confirmed. The local effect is crime and money; the So What '
                    'is money flowing to Lebanon.')},
@@ -394,6 +450,7 @@ def _hizballah_signal(t, ctx):
 
 
 CONFIG = {
+    'unasked_question': UNASKED['argentina'], 'ripples': RIPPLES['argentina'], 'ripples_as_of': RIPPLES_AS_OF,
     'slug': 'argentina', 'name': 'Argentina', 'flag': '🇦🇷', 'version': VERSION, 'facts_as_of': '2026-11-04',
     'actors': ACTORS, 'vectors': VECTORS,
     'rss_feeds': {
@@ -442,9 +499,11 @@ CONFIG = {
     'meanings': MEANINGS, 'tripwire_plain': TRIPWIRE_PLAIN, 'tripwire_meaning': TRIPWIRE_MEANING,
     'actor_meaning': {'presidency': 'politics', 'congress_street': 'politics', 'economy': 'economy',
                       'us_argentina': 'us_argentina', 'china_argentina': 'china_argentina',
-                      'uk_falklands': 'falklands', 'security_iran': 'security'},
+                      'uk_falklands': 'falklands', 'security_iran': 'security',
+                      'israel_argentina': 'israel_argentina'},
     'vector_pressure': {'governance': 'governance', 'economy': 'economic', 'us_alignment': 'diplomatic',
-                        'china_alignment': 'diplomatic', 'south_atlantic': 'diplomatic', 'security': 'kinetic'},
+                        'china_alignment': 'diplomatic', 'south_atlantic': 'diplomatic', 'security': 'kinetic',
+                        'israel_alignment': 'diplomatic'},
     'so_what_rules': SO_WHAT_RULES, 'vector_so_what': VECTOR_SO_WHAT, 'standing_so_what': STANDING_SO_WHAT,
     'quiet_so_what': ('Argentina reads quiet this cycle. What would change that: capital controls reimposed or a '
                       'missed payment, a run on the peso, a terror plot confirmed by 2+ outlets, or a military '
@@ -461,8 +520,11 @@ CONFIG = {
         ('iran', 'security_iran', 'target',
          'Argentina\'s courts hold Iran responsible for the 1994 AMIA bombing; Hizballah finance runs through the '
          'Tri-Border Area; Milei is the region\'s most pro-Israel president.'),
+        ('israel', 'israel_argentina', 'aligned_partner',
+         'Milei pledged a Jerusalem embassy and signed the Isaac Accords (April 2026); Israeli money in Falklands oil '
+         '(Navitas) is the friction. This spoke reads moves, not mentions.'),
     ],
-    'hub_names': {'us': 'US', 'china': 'China', 'iran': 'Iran'},
+    'hub_names': {'us': 'US', 'china': 'China', 'iran': 'Iran', 'israel': 'Israel'},
     'fingerprints': {'argentina_financial_stress': ['capital_controls_return', 'default', 'peso_run'],
                      'argentina_terror_signal': ['terror_attack', 'terror_plot', 'hizballah_arrest'],
                      'argentina_south_atlantic': ['south_atlantic_incident', 'us_falklands_shift']},

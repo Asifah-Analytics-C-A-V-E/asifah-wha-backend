@@ -1,5 +1,13 @@
 """
-Venezuela Rhetoric Tracker — v1.1.0 (Nov 4 2026)   [v1.0.0 May 21 2026]
+Venezuela Rhetoric Tracker — v1.2.0 (Dec 6 2026)   [v1.1.0 Nov 4 2026; v1.0.0 May 21 2026]
+
+v1.2.0 (Dec 6 2026) -- THE NEW PLUMBING (wha_discipline + wha_ripples)
+  * VOICE-OF: Russian, Chinese and Iranian state media are listed in
+    voice_of_lane, never scored. teleSUR stays in the pool (Venezuela's own
+    state voice is part of what the tracker reads).
+  * RIPPLES + UNASKED: ripple_map / ripples_lit / unasked_question.
+  * The Hizballah wheel spoke (spoke:hizballah:venezuela) is now written by
+    hizballah_latam 1.1.0, which folds in this tracker's Margarita node.
 
 Hybrid command-node + absorber tracker for Venezuela.
 First tracker built CONTRACT-NATIVE — L5 Reservation Contract baked in
@@ -2367,6 +2375,19 @@ SPOKE_TTL = 30 * 3600         # outlasts the 12h scan; the reader's 24h freshnes
 _TRAJ_MAP = {'rising': 'expanding', 'receding': 'contracting', 'steady': 'holding'}
 
 
+
+# v1.2.0 (Dec 6 2026): the new plumbing -- Russian, Chinese and Iranian state media
+# are listed, never scored (Venezuela's own state media is untouched: it IS the
+# government's rhetoric this tracker reads); ripple chains and the standing
+# unasked question ride on the payload.
+try:
+    from wha_discipline import split_voice, attach as _attach_discipline
+    from wha_ripples import RIPPLES as _RIPPLES, UNASKED as _UNASKED, RIPPLES_AS_OF as _RIPPLES_AS_OF
+except ImportError:                                   # pragma: no cover
+    def split_voice(a): return list(a), []
+    def _attach_discipline(result, **kw): return result
+    _RIPPLES, _UNASKED, _RIPPLES_AS_OF = {}, {}, ''
+
 def _write_hub_spokes(hub_presence, us_level, us_sentence):
     written = []
     now = datetime.now(timezone.utc).isoformat()
@@ -3014,6 +3035,7 @@ def run_venezuela_rhetoric_scan(force=False):
         feed_counts = source_counts.get('feeds', {}) if isinstance(source_counts, dict) else {}
         # v1.1.0: stale evidence out before anything is scored
         articles, stale_dropped = _drop_stale(articles)
+        articles, _voice_items = split_voice(articles)      # v1.2.0
         if stale_dropped:
             print(f'[VZ Rhetoric] Dropped {stale_dropped} items older than {MAX_ARTICLE_AGE_DAYS} days')
 
@@ -3313,8 +3335,11 @@ def run_venezuela_rhetoric_scan(force=False):
             'source_counts':            _compute_source_counts(articles),
             'scanned_at':               datetime.now(timezone.utc).isoformat(),
             'timestamp':                datetime.now(timezone.utc).isoformat(),
-            'version':                  '1.1.1 - Nov 4 2026 (evidence layer + transition track; single source = L2)',
+            'version':                  '1.2.0 - Dec 6 2026 (voice-of lane, ripple chains, unasked question)',
         }
+        _attach_discipline(result, ripples=_RIPPLES.get('venezuela'), actors=actor_results,
+                           unasked_question=_UNASKED.get('venezuela'), voice_items=_voice_items,
+                           ripples_as_of=_RIPPLES_AS_OF)
 
         # Phase 12: cache writes
         _redis_set(RHETORIC_CACHE_KEY, result, ttl=CACHE_TTL)
