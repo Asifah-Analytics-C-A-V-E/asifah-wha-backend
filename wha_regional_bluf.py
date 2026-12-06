@@ -1,7 +1,7 @@
 """
 wha_regional_bluf.py
 Asifah Analytics -- Western Hemisphere Backend Module
-v2.9.0 -- Nov 4 2026  (v2.9.0: polar gateway signals (gateway:arctic / gateway:antarctic) join the pool at L2+; v2.8.1 night: Canada + Paraguay join TRACKER_KEYS; v2.8.0 evening; v2.7.1 / v2.7.0 earlier today; v2.6.0 Nov 1 2026; v1.0.0 April 2026)
+v2.9.1 -- Dec 6 2026  (v2.9.1: Panama joins TRACKER_KEYS; v2.9.0 Nov 4 2026: polar gateway signals (gateway:arctic / gateway:antarctic) join the pool at L2+; v2.8.1 night: Canada + Paraguay join TRACKER_KEYS; v2.8.0 evening; v2.7.1 / v2.7.0 earlier today; v2.6.0 Nov 1 2026; v1.0.0 April 2026)
 
 v2.8.0 (Nov 4 2026, evening): Mexico and Argentina join TRACKER_KEYS. Both run
   on the shared engine (wha_rhetoric_engine.py) and emit the canonical contract
@@ -98,9 +98,9 @@ TRACKER_KEYS = {
     'argentina': 'rhetoric:argentina:latest',   # v2.8.0 Nov 4 2026 — shared engine (wha_rhetoric_engine)
     'canada':    'rhetoric:canada:latest',      # v2.8.1 Nov 4 2026
     'paraguay':  'rhetoric:paraguay:latest',    # v2.8.1 Nov 4 2026
+    'panama':    'rhetoric:panama:latest',      # Dec 6 2026 — shared engine (rhetoric_tracker_panama 1.0.0)
     # Future WHA trackers slot in here:
     # 'haiti':      'rhetoric:haiti:latest',
-    # 'panama':     'rhetoric:panama:latest',
     # 'colombia':   'rhetoric:colombia:latest',
     # 'brazil':     'rhetoric:brazil:latest',
 }

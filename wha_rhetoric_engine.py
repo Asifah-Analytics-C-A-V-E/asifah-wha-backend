@@ -57,7 +57,7 @@ from urllib.parse import quote_plus
 
 import requests
 
-__version__ = '1.1.0'   # Dec 6 2026: voice-of lane, historical-year guard, ripple chains, unasked question (wha_discipline) | v1.0.2 Nov 11 2026: the theatre read names what happened instead of 'X reads level N this cycle' | v1.0.1 Nov 4 2026 night: no duplicate So What when an event bullet already covers its vector
+__version__ = '1.1.1'   # Dec 6 2026 (b): optional 4th item on a Google query = edition code (Chinese-language search for Panama) | 1.1.0 Dec 6 2026: voice-of lane, historical-year guard, ripple chains, unasked question (wha_discipline) | v1.0.2 Nov 11 2026: the theatre read names what happened instead of 'X reads level N this cycle' | v1.0.1 Nov 4 2026 night: no duplicate So What when an event bullet already covers its vector
 
 try:
     import feedparser
@@ -260,8 +260,11 @@ class CountryRhetoricTracker:
         out = []
         if not FEEDPARSER_AVAILABLE:
             return out
-        for q, hl, gl in self.c.get('google_queries', []):
-            ceid = '%s:%s' % (gl, hl.split('-')[0] if hl.startswith('en') else hl)
+        for gq in self.c.get('google_queries', []):
+            q, hl, gl = gq[:3]
+            # v1.1.1: an optional 4th item is Google's own edition code (e.g. 'HK:zh-Hant' for
+            # Chinese, which the hl/gl guess gets wrong). Three-item queries work as before.
+            ceid = gq[3] if len(gq) > 3 else '%s:%s' % (gl, hl.split('-')[0] if hl.startswith('en') else hl)
             url = ('https://news.google.com/rss/search?q=%s+when:7d&hl=%s&gl=%s&ceid=%s'
                    % (quote_plus(q), hl, gl, ceid))
             try:

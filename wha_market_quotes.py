@@ -46,7 +46,7 @@ from datetime import datetime, timezone, timedelta
 from urllib.parse import quote as urlquote
 from flask import jsonify, request
 
-__version__ = '1.0.0'
+__version__ = '1.1.0'   # Dec 6 2026: Panama pulse (dollarised -- no currency tile; three listed proxies + copper)
 
 CACHE_TTL = 6 * 3600
 TIMEOUT = 12
@@ -141,6 +141,21 @@ COUNTRIES = {
         _fx('CAD', 'Canadian dollar', extra='US tariffs and oil both move it.'),
         _cm('wti', 'WTI Crude', 'CL=F', 'USD/bbl',
             'US oil benchmark. Canada is the largest foreign supplier of US crude; a rising price is export revenue.')]},
+    # Dec 6 2026: Panama uses the US dollar, so there is no currency tile. Panama's own stock market is too
+    # thin for free feeds; three listed companies whose fortunes run through Panama stand in for it.
+    # PROXIES, labelled as such -- exposure, not advice.
+    'panama': {'code': 'PA', 'card_label': 'Panama Financial Pulse', 'instruments': [
+        _eq('copa', 'Copa Holdings (CPA)', 'CPA', 'USD', 'nyse',
+            'PROXY: Panama\'s flag airline, run from its Tocumen hub; a read on Panama as the hemisphere\'s connector.',
+            tile='COPA', substitute=True),
+        _eq('bladex', 'Bladex (BLX)', 'BLX', 'USD', 'nyse',
+            'PROXY: the Panama-based regional trade-finance bank; a read on trade credit across Latin America.',
+            tile='BLADEX', substitute=True),
+        _eq('fqm', 'First Quantum (FM)', 'FM.TO', 'CAD', 'nyse',
+            'PROXY: owner of the idle Cobre Panamá mine (Toronto-listed, in Canadian dollars). Restart news moves it.',
+            tile='FIRST_QUANTUM', substitute=True),
+        _cm('copper', 'Copper', 'HG=F', 'USD/lb',
+            'COMEX copper: what a restarted Cobre Panamá would sell into. Rising = a bigger prize for a restart.')]},
 }
 
 

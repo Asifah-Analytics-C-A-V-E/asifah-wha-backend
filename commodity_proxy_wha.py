@@ -348,7 +348,7 @@ def get_commodity_fingerprint_pair(country, commodity, force=False):
 # WHA-active stability/rhetoric pages get their commodity pressure +
 # fingerprints proactively refreshed so users don't see slow first-loads.
 # Add new countries here as their pages ship.
-PROACTIVE_REFRESH_TARGETS = ['peru', 'cuba', 'chile', 'venezuela', 'argentina', 'mexico', 'paraguay', 'canada']  # v1.0.1 Nov 4 2026: new WHA stability pages
+PROACTIVE_REFRESH_TARGETS = ['peru', 'cuba', 'chile', 'venezuela', 'argentina', 'mexico', 'paraguay', 'canada', 'panama']  # v1.0.2 Dec 6 2026: Panama | v1.0.1 Nov 4 2026: new WHA stability pages
 
 _refresh_lock = threading.Lock()
 _last_pressure_refresh    = {}   # target -> ts

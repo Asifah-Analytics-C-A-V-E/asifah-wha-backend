@@ -24,7 +24,7 @@ claims are attributed. '--' means the scale genuinely does not apply.
 COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 """
 
-__version__ = '1.0.0'
+__version__ = '1.1.0'   # Dec 6 2026 (b): Panama
 RIPPLES_AS_OF = '2026-12-06'
 
 
@@ -54,6 +54,8 @@ UNASKED = {
     'cuba': ('Is Cuba\'s crisis heading toward a managed opening, a migration wave or a harder regime -- and which '
              'outside power (the US, Russia or China) is actually positioned to shape the outcome ninety miles '
              'from Florida?'),
+    'panama': ('If El Niño squeezes the canal while Washington and Beijing fight over its ports, who does Panama keep happy '
+               '-- and who pays more to ship: US farmers and LNG exporters, Asian buyers, or Panama itself?'),
     'venezuela': ('Is the US-backed transition consolidating or fraying -- and does Venezuelan oil, the Russian, '
                   'Chinese and Iranian footholds and the Essequibo claim settle into Washington\'s orbit or become '
                   'the hemisphere\'s next contested ground?'),
@@ -229,6 +231,46 @@ RIPPLES = {
                            'A Canada-China thaw would break with US policy.',
                            'Canada\'s critical minerals matter to both US and Chinese supply chains.',
                            'Does Ottawa ease its EV tariffs as a hedge against Washington?'),
+    },
+    # ═══════════════════════════════════════════════════════════════════
+    'panama': {
+        'mulino_government': _r('Mulino governs a dollarised trade-and-banking state with pension, water and mining fights at home.',
+                                'Panama is Central America\'s richest economy and its logistics hub.',
+                                'Mulino took Panama out of the Belt and Road -- the first in the hemisphere to leave.',
+                                '--',
+                                'Can Mulino carry the street on the mine and the US presence at the same time?'),
+        'canal_operations': _r('The canal runs on Gatun Lake, which also supplies drinking water to half the country.',
+                               'Canal limits push traffic to the Strait of Magellan -- Chile and Argentina feel it.',
+                               'The main route for US Gulf grain and LNG to Asia.',
+                               'About 5% of world seaborne trade; a cut raises freight and Asian LNG prices.',
+                               'Is the lake falling faster than the canal authority projects?',
+                               'Do draft limits turn into transit cuts?'),
+        'china_panama': _r('Hutchison lost Balboa and Cristóbal; interim operators run them while a new tender is prepared.',
+                           'China is Latin America\'s top or second trading partner -- neighbours watch what Panama pays.',
+                           'The clearest US win against China\'s footprint in the Americas.',
+                           'A test of whether Beijing\'s "heavy price" threats are real -- read by every small state.',
+                           'Does Beijing retaliate with trade, or wait for the arbitration?',
+                           'Who wins the long-term port concessions?'),
+        'us_panama': _r('US troops rotate through canal-area facilities under the 2025 MOU; Panama refused permanent bases.',
+                        'Central American governments read Panama as the template for dealing with this Washington.',
+                        'The test of "influence without occupation" in the hemisphere.',
+                        'The canal is where US power projection and global trade meet.',
+                        'Does Washington ask for more than the MOU gives?'),
+        'cobre_mining': _r('Cobre Panamá was the economy\'s biggest private project; its closure in 2023 followed weeks of protest.',
+                           '--',
+                           'One of the hemisphere\'s largest copper mines, idle since 2023.',
+                           'About 1.5% of world copper at peak -- a restart matters to a tight market.',
+                           'Does a restart deal hold up on the street and in court?'),
+        'darien_migration': _r('The Darién emptied after 2025; migrants now go south by boat.',
+                               'Colombia and Costa Rica share the route.',
+                               'A rise in crossings would be the first sign northbound migration is restarting.',
+                               '--',
+                               'Are Darién numbers rising month on month?'),
+        'crime_security': _r('Cocaine through ports and the Pacific, Colón gangs, illicit money.',
+                             'Colombia\'s Clan del Golfo runs the routes next door.',
+                             'Panama is a hub on the cocaine route to North America and Europe.',
+                             'Money laundering through Panama has drawn FATF and EU listings before.',
+                             'Is violence in Colón spreading?'),
     },
     # ═══════════════════════════════════════════════════════════════════
     'chile': {
