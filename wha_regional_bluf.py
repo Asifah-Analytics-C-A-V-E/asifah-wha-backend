@@ -1,7 +1,7 @@
 """
 wha_regional_bluf.py
 Asifah Analytics -- Western Hemisphere Backend Module
-v2.9.1 -- Dec 6 2026  (v2.9.1: Panama joins TRACKER_KEYS; v2.9.0 Nov 4 2026: polar gateway signals (gateway:arctic / gateway:antarctic) join the pool at L2+; v2.8.1 night: Canada + Paraguay join TRACKER_KEYS; v2.8.0 evening; v2.7.1 / v2.7.0 earlier today; v2.6.0 Nov 1 2026; v1.0.0 April 2026)
+v2.9.2 -- Dec 6 2026  (v2.9.2: Honduras + Bolivia names and flags, ready for their trackers; v2.9.1: Panama joins TRACKER_KEYS; v2.9.0 Nov 4 2026: polar gateway signals (gateway:arctic / gateway:antarctic) join the pool at L2+; v2.8.1 night: Canada + Paraguay join TRACKER_KEYS; v2.8.0 evening; v2.7.1 / v2.7.0 earlier today; v2.6.0 Nov 1 2026; v1.0.0 April 2026)
 
 v2.8.0 (Nov 4 2026, evening): Mexico and Argentina join TRACKER_KEYS. Both run
   on the shared engine (wha_rhetoric_engine.py) and emit the canonical contract
@@ -119,6 +119,8 @@ THEATRE_FLAGS = {
     'colombia':  '\U0001f1e8\U0001f1f4',  # 🇨🇴
     'brazil':    '\U0001f1e7\U0001f1f7',  # 🇧🇷
     'us':        '\U0001f1fa\U0001f1f8',  # 🇺🇸
+    'honduras':  '\U0001f1ed\U0001f1f3',  # 🇭🇳 (v2.9.2: ready for its tracker)
+    'bolivia':   '\U0001f1e7\U0001f1f4',  # 🇧🇴
 }
 
 THEATRE_DISPLAY = {
@@ -135,6 +137,8 @@ THEATRE_DISPLAY = {
     'colombia':  'COLOMBIA',
     'brazil':    'BRAZIL',
     'us':        'UNITED STATES',
+    'honduras':  'HONDURAS',
+    'bolivia':   'BOLIVIA',
 }
 
 # Top-N signals emitted to GPI (matches ME / Asia pattern)
@@ -1011,6 +1015,8 @@ THEATRE_DISPLAY_NAMES = {
     'colombia':  'Colombia',
     'brazil':    'Brazil',
     'us':        'the United States',
+    'honduras':  'Honduras',
+    'bolivia':   'Bolivia',
 }
 
 

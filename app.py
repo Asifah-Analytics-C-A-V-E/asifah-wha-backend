@@ -239,7 +239,7 @@ CORS(app, resources={r"/*": {"origins": "*"}})
 # CONFIGURATION
 # ========================================
 
-VERSION = '1.6.9'   # Dec 6 2026: Panama -- rhetoric tracker (shared engine) + canal watch (Gatun Lake, draft limits, PortWatch ship counts) | 1.6.8 Nov 6 2026: card scores kept 36h, page loads never scan, no made-up % for unscanned cards, /api/wha/cache-status | 1.6.7 Nov 4 2026 (late night): polar gateways | 1.6.6 Canada + Paraguay rhetoric trackers | 1.6.5 Nov 4 2026 (eve): Mexico + Argentina rhetoric trackers (shared engine) | 1.6.4 Nov 4 2026 (late): Hizballah LatAm module | 1.6.3 Nov 4 2026: regional sweep drops stale items (>10d) and counts real outlets behind Google News (evidence_gate) | 1.6.2 Nov 3 2026: WHA market quotes (6 pulses) | advisories from the State Dept JSON feed (matches ME) | Argentina/Paraguay/Canada, NOTAM route, military key, advisories | Nov 1 2026: Flight Watch (first flight sensor) | Oct 3 2026 -- one derived User-Agent (was hardcoded 1.0)
+VERSION = '1.7.0'   # Dec 6 2026 (b): Honduras + Bolivia landing cards (threat scan, travel advisory, military pressure) | 1.6.9 Dec 6 2026: Panama -- rhetoric tracker (shared engine) + canal watch (Gatun Lake, draft limits, PortWatch ship counts) | 1.6.8 Nov 6 2026: card scores kept 36h, page loads never scan, no made-up % for unscanned cards, /api/wha/cache-status | 1.6.7 Nov 4 2026 (late night): polar gateways | 1.6.6 Canada + Paraguay rhetoric trackers | 1.6.5 Nov 4 2026 (eve): Mexico + Argentina rhetoric trackers (shared engine) | 1.6.4 Nov 4 2026 (late): Hizballah LatAm module | 1.6.3 Nov 4 2026: regional sweep drops stale items (>10d) and counts real outlets behind Google News (evidence_gate) | 1.6.2 Nov 3 2026: WHA market quotes (6 pulses) | advisories from the State Dept JSON feed (matches ME) | Argentina/Paraguay/Canada, NOTAM route, military key, advisories | Nov 1 2026: Flight Watch (first flight sensor) | Oct 3 2026 -- one derived User-Agent (was hardcoded 1.0)
 
 # v1.3.1 (Oct 3 2026) -- the UA now derives from VERSION above.
 # WHA was already the cleanest backend on the platform: two call sites, both
@@ -286,6 +286,7 @@ WHA_COUNTRIES = [
     'colombia', 'mexico', 'brazil', 'us',
     'chile', 'peru',  # v1.2.0 (May 2026) -- copper convergence anchors
     'argentina', 'paraguay', 'canada',  # v1.6.0 (Nov 2026) -- China/BRI, Tri-Border, US-Canada rupture
+    'honduras', 'bolivia',              # v1.7.0 (Dec 2026) -- Taiwan/China review + gangs; lithium, fuel and dollars
 ]
 
 # ========================================
@@ -340,6 +341,9 @@ WHA_PRESSURE_SOURCES = {
     'argentina': {'external': None,     'internal': None},
     'paraguay':  {'external': None,     'internal': None},
     'canada':    {'external': None,     'internal': None},
+    # v1.7.0: ME military tracker 3.19.2 adds both actors (internal pressure: security forces on the streets)
+    'honduras':  {'external': None,     'internal': 'honduras'},  # Soto Cano is partnership, not pressure
+    'bolivia':   {'external': None,     'internal': 'bolivia'},   # 2024 failed coup; army in fuel/protest crises
     # haiti: handled separately via gang-control signals (future work)
 }
 
@@ -1298,6 +1302,104 @@ COUNTRY_CONFIG = {
         'keywords_stability': [
             'paraguay taiwan reaffirm', 'paraguay us cooperation', 'paraguay investment',
             'paraguay extradition', 'paraguay arrests traffickers',
+        ],
+        'score_modifiers': {},
+    },
+
+    # ── v1.7.0 (Dec 6 2026): HONDURAS ──────────────────────────────────
+    'honduras': {
+        'name': 'Honduras',
+        'flag': '🇭🇳',
+        'base_conflict_pct': 30,
+        'context': ('Asfura government (since Jan 27 2026) reviewing the China agreements signed after Honduras dropped '
+                    'Taiwan in 2023 -- no recognition decision yet. Gang violence (MS-13, Barrio 18) under the anti-gang '
+                    'state of exception begun in 2022; cocaine routes through La Mosquitia; Soto Cano hosts the main US air '
+                    'hub in Central America. Remittances and US trade drive the economy.'),
+        'labels': {'low': 'Stable', 'medium': 'Stressed', 'high': 'Unstable', 'surge': 'Crisis'},
+        'gdelt_queries_en': [
+            'honduras asfura government',
+            'honduras taiwan china recognition',
+            'honduras gang violence ms-13',
+            'honduras state of exception',
+            'honduras drug trafficking cocaine',
+            'honduras migration deportation',
+        ],
+        'gdelt_queries_es': [
+            'honduras asfura gobierno',
+            'honduras taiwan china relaciones',
+            'honduras maras pandillas violencia',
+            'honduras estado de excepcion',
+            'honduras narcotrafico',
+        ],
+        'newsapi_queries': [
+            'Honduras Asfura Taiwan China',
+            'Honduras gang violence state of exception',
+        ],
+        'rss_feeds': [
+            'https://news.google.com/rss/search?q=honduras+OR+tegucigalpa+OR+%22san+pedro+sula%22&hl=en&gl=US&ceid=US:en',
+            'https://news.google.com/rss/search?q=honduras+OR+tegucigalpa+OR+%22san+pedro+sula%22&hl=es-419&gl=HN&ceid=HN:es-419',
+            'https://news.google.com/rss/search?q=site:elheraldo.hn+OR+site:laprensa.hn+OR+site:proceso.hn&hl=es-419&gl=HN&ceid=HN:es-419',
+        ],
+        'keywords_escalation': [
+            'honduras massacre', 'masacre honduras', 'honduras prison riot', 'motin carcel honduras',
+            'honduras state of exception extended', 'estado de excepcion', 'ms-13 honduras', 'barrio 18',
+            'honduras protests', 'protestas honduras', 'honduras political crisis', 'crisis politica honduras',
+            'honduras drops china', 'honduras restores taiwan', 'restablece relaciones con taiwan',
+            'honduras cocaine seizure', 'narcoavioneta', 'honduras extradition', 'honduras deportations',
+            'honduras coup', 'golpe de estado honduras', 'honduras curfew', 'toque de queda honduras',
+        ],
+        'keywords_stability': [
+            'honduras investment', 'honduras us cooperation', 'honduras homicide rate falls',
+            'honduras arrests gang leaders', 'honduras imf agreement',
+        ],
+        'score_modifiers': {},
+    },
+
+    # ── v1.7.0 (Dec 6 2026): BOLIVIA ───────────────────────────────────
+    'bolivia': {
+        'name': 'Bolivia',
+        'flag': '🇧🇴',
+        'base_conflict_pct': 28,
+        'context': ('Paz government (since Nov 8 2025) facing the dollar shortage, fuel queues and protests over subsidy '
+                    'cuts; reviewing the unapproved lithium contracts with China\'s CATL consortium and Russia\'s Uranium One '
+                    'while courting US and Western investors. The June 2024 failed coup and Evo Morales\'s Chapare base are '
+                    'the political fault lines.'),
+        'labels': {'low': 'Stable', 'medium': 'Stressed', 'high': 'Unstable', 'surge': 'Crisis'},
+        'gdelt_queries_en': [
+            'bolivia paz government',
+            'bolivia lithium contracts china russia',
+            'bolivia fuel shortage protests',
+            'bolivia dollar shortage inflation',
+            'bolivia evo morales chapare',
+            'bolivia blockades',
+        ],
+        'gdelt_queries_es': [
+            'bolivia rodrigo paz gobierno',
+            'bolivia litio contratos',
+            'bolivia escasez combustible protestas',
+            'bolivia bloqueos',
+            'bolivia evo morales',
+        ],
+        'newsapi_queries': [
+            'Bolivia Paz lithium fuel',
+            'Bolivia protests blockades Morales',
+        ],
+        'rss_feeds': [
+            'https://news.google.com/rss/search?q=bolivia+OR+%22la+paz%22+bolivia+OR+%22santa+cruz%22+bolivia&hl=en&gl=US&ceid=US:en',
+            'https://news.google.com/rss/search?q=bolivia+OR+%22rodrigo+paz%22+OR+bloqueos&hl=es-419&gl=BO&ceid=BO:es-419',
+            'https://news.google.com/rss/search?q=site:eldeber.com.bo+OR+site:lostiempos.com+OR+site:erbol.com.bo&hl=es-419&gl=BO&ceid=BO:es-419',
+        ],
+        'keywords_escalation': [
+            'bolivia blockades', 'bloqueos', 'bolivia general strike', 'paro general', 'cob huelga',
+            'bolivia fuel shortage', 'escasez de combustible', 'filas de combustible', 'bolivia dollar shortage',
+            'escasez de dolares', 'bolivia default', 'bolivia protests', 'protestas bolivia', 'bolivia coup',
+            'golpe de estado', 'bolivia state of emergency', 'estado de excepcion', 'evo morales arrest',
+            'orden de aprehension morales', 'chapare clashes', 'enfrentamientos chapare', 'bolivia lithium contract cancelled',
+            'bolivia deaths protests', 'muertos en bloqueos',
+        ],
+        'keywords_stability': [
+            'bolivia imf agreement', 'bolivia fuel supply restored', 'bolivia investment', 'bolivia us relations',
+            'bolivia lithium law', 'bolivia bond sale',
         ],
         'score_modifiers': {},
     },
@@ -2627,6 +2729,8 @@ WHA_TRAVEL_ADVISORY_CODES = {
     'argentina': (['AR'], 'argentina'),
     'paraguay':  (['PA'], 'paraguay'),
     'canada':    (['CA'], 'canada'),
+    'honduras':  (['HO'], 'honduras'),   # v1.7.0 -- FIPS: Honduras = HO
+    'bolivia':   (['BL'], 'bolivia'),    # v1.7.0 -- FIPS: Bolivia = BL
 }
 
 # Fallback link per country (used when the feed has no Link field).
