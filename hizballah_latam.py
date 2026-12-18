@@ -85,7 +85,7 @@ except ImportError:
     def drop_stale(a, max_age_days=10):
         return list(a), 0
 
-__version__ = '1.1.0'   # Dec 6 2026: writes spoke:hizballah:<country> for the Hizballah wheel (spoke_wheel_reader 1.7.0). 1.0.0 Nov 4 2026
+__version__ = '1.1.1'   # Dec 18 2026: spokes_written now reaches the cached summary. 1.1.0 Dec 6 2026: writes spoke:hizballah:<country> for the Hizballah wheel (spoke_wheel_reader 1.7.0). 1.0.0 Nov 4 2026
 
 UPSTASH_REDIS_URL = os.environ.get('UPSTASH_REDIS_URL') or os.environ.get('UPSTASH_REDIS_REST_URL')
 UPSTASH_REDIS_TOKEN = os.environ.get('UPSTASH_REDIS_TOKEN') or os.environ.get('UPSTASH_REDIS_REST_TOKEN')
@@ -387,13 +387,14 @@ def scan():
                   'to Lebanon.'),
         'scan_seconds': round(time.time() - t0, 1),
     }
-    _redis_set(SUMMARY_KEY, payload)
-    for c, r in countries.items():
-        _redis_set(READ_KEY % c, dict(r, scanned_at=payload['scanned_at'], source='hizballah_latam ' + __version__))
+    # v1.1.1: write the spokes first so spokes_written is in the cached summary.
     try:
         payload['spokes_written'] = _write_spokes(countries, payload['scanned_at'])
     except Exception as e:
         print(f'[Hizballah LatAm] spoke write failed: {str(e)[:120]}')
+    _redis_set(SUMMARY_KEY, payload)
+    for c, r in countries.items():
+        _redis_set(READ_KEY % c, dict(r, scanned_at=payload['scanned_at'], source='hizballah_latam ' + __version__))
     print(f'[Hizballah LatAm] scan: {len(arts)} articles ({stale} stale), searches {feeds_ok}/{len(QUERIES)}, '
           f'TBA L{tba_level}, lit={lit}')
     return payload
