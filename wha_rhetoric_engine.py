@@ -338,6 +338,18 @@ class CountryRhetoricTracker:
         if not BRAVE_API_KEY or not weak:
             return []
         out = []
+        try:
+            from brave_gateway import brave_fetch as _gw_brave
+            for q in self.c.get('brave_queries', []):
+                out.extend({'title': (a.get('title') or '')[:300], 'url': a.get('url', ''),
+                            'source': (a.get('source') or {}).get('name', 'Brave'),
+                            'language': 'en', 'published': a.get('published') or '',
+                            'feed_type': 'brave'}
+                           for a in (_gw_brave(q, count=20, freshness='pw',
+                                               label='wha/%s_rhetoric' % self.slug) or []))
+            return out
+        except ImportError:
+            pass
         for q in self.c.get('brave_queries', []):
             try:
                 r = requests.get('https://api.search.brave.com/res/v1/news/search',

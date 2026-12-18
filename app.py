@@ -1466,7 +1466,7 @@ except ImportError:
     print('[WHA] evidence_gate not available -- sweep keeps stale items and aggregator source names')
 
 try:
-    from gdelt_gateway import gdelt_fetch as _gw_gdelt
+    from gdelt_gateway import gdelt_fetch as _gw_gdelt, gdelt_fetch_probed as _gw_gdelt_probed
     _GDELT_GATEWAY = True
     print('[WHA GDELT] Shared GDELT gateway loaded (paced + circuit-broken)')
 except ImportError:
@@ -1529,8 +1529,11 @@ def fetch_gdelt(query, days=7, language='eng', max_records=50):
     # other caller in the platform; the per-scan flag below stays as the
     # fallback for a deploy without the module.
     if _GDELT_GATEWAY and _gw_gdelt:
-        raw = _gw_gdelt(query, language=language, timespan=f'{days}d',
-                        maxrecords=max_records, label=f'wha/{language}') or []
+        raw, _probe = _gw_gdelt_probed(query, language=language, timespan=f'{days}d',
+                                       maxrecords=max_records, label=f'wha/{language}')
+        raw = raw or []
+        if not _probe.get('sensed'):
+            print(f"[WHA GDELT] not asked ({_probe.get('reason')}): {query[:40]}")
         return [{
             'title':     a.get('title', '') or '',
             'url':       a.get('url', '') or '',
@@ -1880,10 +1883,18 @@ def scan_country(country_id, days=7):
         newsapi_count += len(articles)
         time.sleep(0.3)
 
-    # v2.2: Brave Search fallback — multi-language, fires when GDELT+NewsAPI underperform
+    # RSS feeds (moved ahead of Brave, Dec 18 2026: RSS counts toward the fallback test)
+    rss_count = 0
+    for feed_url in config['rss_feeds']:
+        articles = fetch_rss(feed_url)
+        all_articles.extend(articles)
+        rss_count += len(articles)
+        time.sleep(0.5)
+
+    # v2.2: Brave Search fallback — fires only when GDELT+NewsAPI+RSS are ALL thin
     brave_count = 0
-    if (gdelt_count + newsapi_count) < 10 and BRAVE_API_KEY:
-        print(f'[WHA Scan] {country_id}: GDELT+NewsAPI returned {gdelt_count + newsapi_count} -- triggering Brave fallback')
+    if (gdelt_count + newsapi_count + rss_count) < 10 and BRAVE_API_KEY:
+        print(f'[WHA Scan] {country_id}: GDELT+NewsAPI+RSS returned {gdelt_count + newsapi_count + rss_count} -- triggering Brave fallback')
         # English queries: reuse first 2 newsapi queries (already country-tuned)
         for query in config['newsapi_queries'][:2]:
             articles = fetch_brave_news(query, count=20, freshness='pw',
@@ -1900,10 +1911,10 @@ def scan_country(country_id, days=7):
             # v1.2.0 fix: map full WHA country_id names to Brave 2-letter codes.
             brave_country_map = {
                 'mexico':    'mx',
-                'venezuela': 've',
-                'colombia':  'co',
+                'venezuela': 'ALL',   # Brave has no 've' -> HTTP 422
+                'colombia':  'ALL',   # no 'co'
                 'chile':     'cl',
-                'peru':      'pe',
+                'peru':      'ALL',   # no 'pe'
                 'brazil':    'br',
                 'cuba':      'us',  # Brave's CU coverage is too limited; US bias surfaces miami/dissident press
             }
@@ -1921,14 +1932,6 @@ def scan_country(country_id, days=7):
                 all_articles.extend(articles)
                 brave_count += len(articles)
                 time.sleep(1.1)
-
-    # RSS feeds
-    rss_count = 0
-    for feed_url in config['rss_feeds']:
-        articles = fetch_rss(feed_url)
-        all_articles.extend(articles)
-        rss_count += len(articles)
-        time.sleep(0.5)
 
     print(f'[WHA Scan] {country_id} sources: '
           f'GDELT={gdelt_count} · NewsAPI={newsapi_count} · '
