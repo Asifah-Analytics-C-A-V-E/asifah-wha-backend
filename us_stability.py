@@ -930,6 +930,20 @@ def _fetch_brave(query, max_records=20):
     if not BRAVE_API_KEY:
         return []
     try:
+        from brave_gateway import brave_fetch as _gw_brave
+        return [{
+            'title':       a.get('title', '') or '',
+            'description': a.get('description', '') or '',
+            'link':        a.get('url', ''),
+            'published':   a.get('published', '') or '',
+            'source':      f"Brave/{(a.get('source') or {}).get('name', 'unknown')}",
+            'source_type': 'brave',
+        } for a in (_gw_brave(query, count=max_records, label='wha/us_stability',
+                              freshness='pw', search_lang='en', country='us') or [])
+          if a.get('title')]
+    except ImportError:
+        pass
+    try:
         url = "https://api.search.brave.com/res/v1/news/search"
         params = {
             'q':           query,
@@ -1935,7 +1949,7 @@ def run_stability_scan():
     # ── Brave Search fallback (v1.0.0 May 27 2026) ──
     # Fires when GDELT + NewsAPI under-deliver. Free tier: 2000/month, 1 req/sec.
     # Use 4 broad stability queries matching the 4 dimensions.
-    if BRAVE_API_KEY:
+    if BRAVE_API_KEY and len(all_articles) < 30:
         try:
             pre_brave_count = len(all_articles)
             brave_queries = [

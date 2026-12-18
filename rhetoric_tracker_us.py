@@ -1374,6 +1374,23 @@ def _fetch_brave(query, max_records=15, weight=0.85):
         return []
     _t0 = time.time()
     try:
+        from brave_gateway import brave_fetch as _gw_brave
+        raw = _gw_brave(query, count=max_records, label='wha/us_rhetoric') or []
+        _health_note('brave', http_status=200 if raw else None, articles=len(raw),
+                     duration_ms=(time.time() - _t0) * 1000)
+        return [{
+            'title':       a.get('title', '') or '',
+            'description': a.get('description', '') or '',
+            'link':        a.get('url', '') or '',
+            'published':   a.get('published', '') or '',
+            'source':      f"brave/{(a.get('source') or {}).get('name', 'unknown')}",
+            'source_type': 'brave',
+            'language':    'eng',
+            'weight':      weight,
+        } for a in raw]
+    except ImportError:
+        pass
+    try:
         url = 'https://api.search.brave.com/res/v1/news/search'
         params = {'q': query, 'count': max_records}
         resp = requests.get(url, params=params, timeout=8, headers={
