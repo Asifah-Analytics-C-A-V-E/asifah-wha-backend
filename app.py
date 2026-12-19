@@ -1080,9 +1080,8 @@ COUNTRY_CONFIG = {
         'rss_feeds': [
             'https://news.google.com/rss/search?q=chile+copper+OR+codelco+OR+mining+strike&hl=en&gl=US&ceid=US:en',
             'https://news.google.com/rss/search?q=chile+mapuche+OR+araucania+OR+state+of+emergency&hl=en&gl=US&ceid=US:en',
-            # Reddit RSS feeds (subreddits expose .rss endpoints)
-            'https://www.reddit.com/r/chile/.rss',
-            'https://www.reddit.com/r/copper/.rss',
+            # Dec 19, 2026: r/chile and r/copper RSS removed -- Reddit ended
+            # RSS on Nov 13, 2026 (see reddit_status.py).
         ],
         'keywords_escalation': [
             # Mapuche conflict
@@ -1170,9 +1169,8 @@ COUNTRY_CONFIG = {
             'https://news.google.com/rss/search?q=peru+boluarte+OR+impeachment+OR+crisis&hl=en&gl=US&ceid=US:en',
             'https://news.google.com/rss/search?q=peru+las+bambas+OR+copper+strike+OR+mining+blockade&hl=en&gl=US&ceid=US:en',
             'https://news.google.com/rss/search?q=peru+vraem+OR+shining+path+OR+sendero&hl=en&gl=US&ceid=US:en',
-            # Reddit RSS feeds
-            'https://www.reddit.com/r/peru/.rss',
-            'https://www.reddit.com/r/copper/.rss',
+            # Dec 19, 2026: r/peru and r/copper RSS removed -- Reddit ended
+            # RSS on Nov 13, 2026 (see reddit_status.py).
         ],
         'keywords_escalation': [
             # Mining disruption (commodity-critical)
