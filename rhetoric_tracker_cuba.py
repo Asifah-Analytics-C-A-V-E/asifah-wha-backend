@@ -42,10 +42,15 @@ v1.4.0 (Nov 4 2026) -- WHA Phase 2 refresh: EVIDENCE + PLAIN LANGUAGE
     ('apagón nacional'), so accented rungs never matched. Ladders are folded too.
   * Plain top_indicator + signal text; force gate; /history reads the list
     correctly (it used GET on a Redis LIST and always returned []).
-  * Dated context (Nov 4 2026): US fuel blockade since Jan 2026 (EO 14380);
-    grid deficit around two-thirds of peak demand, 20+ hour outages; talks
-    confirmed in March, 2,000+ prisoners released from April; Rubio aid offer
-    in May; US "regime change" goal stated; Raul Castro indicted.
+  * Dated context (Dec 19 2026; re-verify ~Feb 2 2027): US fuel blockade
+    since Jan 2026 (EO 14380) still in force; grid covers ~38% of evening
+    demand (UNE Dec 14: 1,075 MW of 2,800 MW), outages of 24-30+ hours;
+    talks confirmed in March but stalled -- Havana said Dec 16 there is "no
+    dialogue of any kind"; prisoner releases ~50 (Mar), 2,000+ (Apr), 709
+    pardons announced Dec 15; one confirmed Russian crude cargo all year
+    (Mar 31); Rubio aid offer in May; US "regime change" goal stated; Raul
+    Castro indicted (May 20 2026); US troops to Guantanamo for exercises
+    reported Dec 16.
 
 Cuba Rhetoric Tracker -- Inverted Pressure Model
 

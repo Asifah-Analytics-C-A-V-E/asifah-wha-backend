@@ -25,7 +25,7 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 """
 
 __version__ = '1.1.0'   # Dec 6 2026 (b): Panama
-RIPPLES_AS_OF = '2026-12-06'
+RIPPLES_AS_OF = '2026-12-19'
 
 
 def _r(country, region, continent, globe, *questions):
@@ -80,11 +80,11 @@ RIPPLES = {
                       'Argentina is the IMF\'s largest debtor; two swaps (US and China) are two patrons.',
                       'Which swap Argentina draws on is a test of US versus Chinese financial reach.',
                       'Which swap is drawn first when the peso is under pressure?'),
-        'us_argentina': _r('The US$20bn Treasury swap and a planned US-backed naval base at Ushuaia.',
+        'us_argentina': _r('The US$20bn Treasury swap (renewed to Oct 2027) and the Ushuaia naval base (pitched with US backing, now billed as all-Argentine).',
                            'A US base at the Antarctic gateway changes the South Atlantic balance.',
                            'Argentina is Washington\'s test case for pulling South America away from China.',
                            'Ushuaia is a gateway to Antarctica, whose mining ban can be reviewed from 2048.',
-                           'Does the Ushuaia base move from announcement to construction?'),
+                           'Do pier works at Ushuaia start on time (Jan 2027), and does a US role return?'),
         'china_argentina': _r('The yuan swap, the Neuquén deep-space station, lithium and soy.',
                               'China is the Southern Cone\'s customer; Argentina hedges like its neighbours.',
                               'The Neuquén station and Chinese squid fleets at Mile 201 are China\'s farthest-south footprint.',
@@ -115,11 +115,11 @@ RIPPLES = {
                               'A steady Colorado hand keeps Paraguay in the US camp.',
                               '--',
                               'Does Alliana keep Peña\'s US-Israel-Taiwan line?'),
-        'cartes_colorado': _r('Horacio Cartes, US-sanctioned in 2023 (he denies the charges), still runs the Colorado machine.',
+        'cartes_colorado': _r('Horacio Cartes, US-sanctioned in 2023 (lifted Oct 2025; he denied the charges), still runs the Colorado machine.',
                               'Cartes\' tobacco and money networks reach across the Tri-Border Area.',
-                              'US sanctions on a former president are rare; they test how far Washington polices allies.',
+                              'The US lifted its 2023 sanctions on him in Oct 2025 -- a test of how far Washington polices allies.',
                               '--',
-                              'Do US sanctions on Cartes widen, ease or get ignored by the new government?'),
+                              'Does Cartes keep his grip on the party now that President Alliana has broken with him?'),
         'tba_hizballah': _r('Ciudad del Este is the Tri-Border Area\'s trade and money hub.',
                             'Argentina and Brazil share the border and the networks.',
                             'The hemisphere\'s main reported Hizballah finance node.',
@@ -215,7 +215,7 @@ RIPPLES = {
                       'Alberta\'s oil runs to US refineries.',
                       '--',
                       'Canadian oil exports to Asia depend on pipeline politics here.',
-                      'Is a separation referendum moving from talk to a date?'),
+                      'After the October 2026 "stay" vote, do separatists push for a new one?'),
         'quebec': _r('The PQ minority government and referendum talk.',
                      '--',
                      '--',
@@ -226,11 +226,11 @@ RIPPLES = {
                      'The Arctic is North America\'s new strategic frontier.',
                      'Melting routes are becoming global shipping lanes; Russia and China want access.',
                      'Are Russian or Chinese vessels reported in Canadian Arctic waters?'),
-        'china_canada': _r('Canola and EV tariffs, interference inquiries, critical minerals.',
+        'china_canada': _r('The January 2026 EV-and-canola tariff truce, interference inquiries, critical minerals.',
                            '--',
-                           'A Canada-China thaw would break with US policy.',
+                           'Canada\'s 2026 thaw with China breaks with US policy.',
                            'Canada\'s critical minerals matter to both US and Chinese supply chains.',
-                           'Does Ottawa ease its EV tariffs as a hedge against Washington?'),
+                           'Does Ottawa widen the Chinese EV quota as a hedge against Washington, or pull back under US pressure?'),
     },
     # ═══════════════════════════════════════════════════════════════════
     'panama': {

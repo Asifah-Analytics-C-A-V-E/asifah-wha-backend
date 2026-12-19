@@ -159,7 +159,7 @@ COUNTRY_DISPLAY = {'paraguay': 'Paraguay', 'argentina': 'Argentina', 'brazil': '
 STANDING = {
     'paraguay': ('Ciudad del Este is the Tri-Border Area\'s commercial hub. Paraguay listed Hizballah as a '
                  'terrorist organisation in 2019, and in 2023 the US sanctioned former president Horacio Cartes '
-                 'for corruption, citing ties to Hizballah members (he denies it).'),
+                 'for corruption, citing ties to Hizballah members (he denies it); the Treasury lifted those sanctions in October 2025.'),
     'argentina': ('Argentina suffered the 1992 Israeli embassy and 1994 AMIA bombings, which its courts attribute '
                   'to Iran and Hizballah; it listed Hizballah as a terrorist organisation in 2019.'),
     'brazil':    ('Foz do Iguacu is the Brazilian side of the Tri-Border Area. Brazil does not list Hizballah as a '

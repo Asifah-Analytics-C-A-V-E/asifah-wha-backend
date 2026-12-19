@@ -12,8 +12,8 @@ THE SO WHAT (why Mexico matters)
             CJNG fights for Michoacán, Jalisco and Guanajuato.
   Regional: the front door for migration and drugs into the US, and the
             US's largest trading partner.
-  Global:   the US designated six Mexican cartels as foreign terrorist
-            organisations (Feb 2025) -- a legal hook for US military action on
+  Global:   the US designated eight Mexican cartels as foreign terrorist
+            organisations (six in Feb 2025, two in Jul 2026) -- a legal hook for US military action on
             Mexican soil. Whether that hook is ever used is THE unasked
             question, and Mexico's answer (cooperate / resist / suspend) sets
             the tone for the hemisphere.
@@ -34,8 +34,11 @@ RED LINES (BREACHED only when 2+ outlets report it as fact)
 GREEN LINES (cooperation; never raise the level)
   cartel prisoners sent to the US · new security / trade arrangements.
 
-Dated facts (re-verify on the 45-day cycle, next ~Dec 19 2026):
-  * FTO designations: Feb 2025 (Sinaloa, CJNG + four others).
+Dated facts (Dated Dec 19 2026; re-verify ~Feb 2 2027):
+  * FTO designations: eight Mexican groups -- Feb 2025 (Sinaloa, CJNG + four
+    others) and Jul 2026 (Cártel de Juárez, Los Viagras).
+  * US boat strikes: 72 at sea (Caribbean, Pacific) by Dec 1 2026; no US strike
+    on Mexican soil confirmed (CNN's May 2026 CIA report denied by Mexico and the CIA).
   * CIA officers in a Chihuahua drug-lab raid (Apr 2026); ex-state prosecutor
     charged with treason Oct 21 2026.
   * ~500 US troops sent to the Tamaulipas border after an alleged shooting
@@ -45,7 +48,9 @@ Dated facts (re-verify on the 45-day cycle, next ~Dec 19 2026):
     Mexican law.
   * USMCA joint review July 1 2026; not extended -> the pact stays in force
     to 2036 with yearly reviews. US tariffs on Mexican steel, aluminium and
-    vehicles remain the main irritant.
+    vehicles remain the main irritant; no deal at the Dec 14-15 2026 G20.
+    USTR found Mexico's industrial policies actionable under Section 301
+    (Dec 11 2026; no tariffs yet). 2027 review comments due Jan 12 2027.
 
 COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 """
@@ -230,7 +235,7 @@ RED_LINES = [
 ]
 GREEN_LINES = [
     {'id': 'transfers', 'label': 'Cartel prisoners sent to the US', 'tripwires': ['prisoner_transfer'],
-     'why': 'Mexico sent 29 cartel figures to the US in Feb 2025 and 26 in Aug 2025: cooperation that buys room '
+     'why': 'Mexico sent 29 cartel figures to the US in Feb 2025, 26 in Aug 2025 and 37 in Jan 2026: cooperation that buys room '
             'against unilateral US action.'},
     {'id': 'arrangement', 'label': 'A new security or trade arrangement',
      'tripwires': ['security_arrangement', 'trade_relief'],
@@ -239,8 +244,9 @@ GREEN_LINES = [
 
 MEANINGS = {
     'us_strike': {
-        'plain': ('The US designated six Mexican cartels, including Sinaloa and CJNG, as foreign terrorist '
-                  'organisations in February 2025, and has struck alleged drug boats at sea.'),
+        'plain': ('The US has designated eight Mexican cartels, including Sinaloa and CJNG, as foreign terrorist '
+                  'organisations (six in February 2025, two in July 2026), and has struck alleged drug boats at sea; '
+                  'no US strike on Mexican soil has been confirmed (Dec 2026).'),
         'global': ('A strike on Mexican soil would test the US-Mexico relationship -- the US\'s largest trade '
                    'partnership -- and set a precedent for US force in the hemisphere.'),
         'not_implied': 'Threats, plans and leaks are not strikes; only a strike reported as fact by 2+ outlets is.',
@@ -392,7 +398,7 @@ def _pulse_signal(t, ctx):
 
 CONFIG = {
     'unasked_question': UNASKED['mexico'], 'ripples': RIPPLES['mexico'], 'ripples_as_of': RIPPLES_AS_OF,
-    'slug': 'mexico', 'name': 'Mexico', 'flag': '🇲🇽', 'version': VERSION, 'facts_as_of': '2026-11-04',
+    'slug': 'mexico', 'name': 'Mexico', 'flag': '🇲🇽', 'version': VERSION, 'facts_as_of': '2026-12-19',
     'actors': ACTORS, 'vectors': VECTORS,
     'rss_feeds': {
         'el_financiero': {'url': 'https://www.elfinanciero.com.mx/arc/outboundfeeds/rss/?outputType=xml',
@@ -453,7 +459,7 @@ CONFIG = {
     'background': MEANINGS['politics']['plain'],
     'spokes': [
         ('us', 'us_security', 'inbound_target',
-         'Cartel terrorist designations (Feb 2025) give Washington a legal hook for force; Mexico answers with '
+         'Cartel terrorist designations (Feb 2025, Jul 2026) give Washington a legal hook for force; Mexico answers with '
          'cooperation it controls -- intelligence sharing and prisoner transfers -- and refuses US troops.'),
         ('china', 'china_mexico', 'trade_conduit',
          'Washington\'s concern is Chinese goods routed through Mexico; Mexico raised tariffs on Asian imports in 2026.'),

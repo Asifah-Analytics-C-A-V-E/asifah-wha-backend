@@ -23,14 +23,15 @@ v1.1.0 (Nov 4 2026)
 - Stale May-2026 claims removed (90-day cap, the Hague trip, the James
   Story quote, USS Nimitz).
 
-KEY PATTERNS (as of Nov 4 2026 -- re-verify)
-1. A US-backed transition toward 2027 elections: Machado back in the
-   country (Oct 25), Rodríguez promising elections (Oct 29), Rubio-Blanco
-   talks (Nov 3).
-2. Cabello remains the wild card: indicted, and positioned to spoil.
-3. Essequibo: an ICJ ruling is expected soon.
-4. Earthquake aftermath (Jun 24) strains state capacity.
-5. Chavismo residual: Maduro's New York case (new charges Oct 15).
+KEY PATTERNS (as of Dec 19 2026 -- re-verify ~Feb 2 2027)
+1. A US-backed transition with NO election date: new Supreme Tribunal ->
+   new CNE -> vacancy -> six-month window. Fifth round of talks opened
+   Dec 10; Dec 14 pardon of 1,000+ people; Machado (back since Oct 25)
+   wants a vote by mid-2027, Rubio has not committed to 2027.
+2. Cabello remains the wild card: indicted, still Interior Minister.
+3. Essequibo: no ICJ ruling yet; Guyana expects one early in 2027.
+4. Earthquake aftermath (Jun 24; 6,000+ dead) strains state capacity.
+5. Chavismo residual: Maduro's New York case (trial Jun 14 2027).
 
 Author: Asifah Analytics
 """

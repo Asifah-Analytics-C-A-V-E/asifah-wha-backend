@@ -18,10 +18,11 @@ v1.2.0 (Nov 4 2026)
     "russia" -- the May 2026 drone story could breach it forever.
   * PLAIN LANGUAGE: no L-codes in reader text; each red line says what
     crossing it would MEAN. Signals carry `what_it_means`.
-  * Context (Nov 4 2026, re-verify): US fuel blockade since Jan 2026;
-    grid deficit about two-thirds of peak demand; 20+ hour outages; talks
-    confirmed Mar 2026; 2,000+ prisoners released from Apr; Raul Castro
-    indicted; US says regime change is the goal.
+  * Context (Dec 19 2026, re-verify ~Feb 2 2027): US fuel blockade since
+    Jan 2026; grid covers ~38% of evening demand; 24-30+ hour outages;
+    talks confirmed Mar 2026 but stalled (Havana, Dec 16: "no dialogue");
+    2,000+ prisoners released from Apr, 709 pardons announced Dec 15;
+    Raul Castro indicted (May 2026); US says regime change is the goal.
 
 The 1962 historical analog stays: it is structural pattern recognition,
 offered only when two adversaries' weapons transfers are each confirmed.
@@ -58,23 +59,26 @@ def _atext(a):
 
 
 # ============================================================
-# WHAT IT MEANS  (dated Nov 4 2026 -- re-verify on the 45-day cycle)
+# WHAT IT MEANS  (dated Dec 19 2026 -- re-verify ~Feb 2 2027)
 # ============================================================
 MEANINGS = {
     'blackouts': {
-        'plain':    ('Cuba\'s grid has been covering only about a third of peak demand, with outages '
-                     'of 20 hours or more a day in many areas (UNE reports, Oct-Nov 2026).'),
+        'plain':    ('Cuba\'s grid has been covering only about a third of evening peak demand '
+                     '(UNE, Dec 14 2026: 1,075 MW available for 2,800 MW), with outages of a day '
+                     'or more in many areas.'),
         'local':    ('No power means no water pumping, spoiled food, hospitals on generators and '
                      'schools closing -- the daily experience of most Cubans.'),
         'regional': ('Hardship is the main driver of emigration; Florida, Mexico and the Caribbean '
                      'feel it first.'),
         'global':   ('The US fuel blockade (since January 2026) and the loss of Venezuelan oil are '
-                     'the cause; Russia and China have sent some oil, rice and aid.'),
+                     'the cause; Russia delivered one confirmed crude cargo (March 2026) and China '
+                     'rice and aid.'),
         'not_implied': 'More blackout reporting is not the same as protest or regime collapse.',
     },
     'us_pressure': {
         'plain':    ('Washington has blocked oil shipments to Cuba since January 2026, says regime '
-                     'change is its goal, and has indicted Raul Castro; talks have also been held.'),
+                     'change is its goal, and has indicted Raul Castro; talks held earlier in 2026 '
+                     'have stalled (Havana said on Dec 16 there is no dialogue).'),
         'regional': ('Mexico stopped oil shipments under US tariff threat; other Caribbean and Latin '
                      'governments are being pushed to pick a side.'),
         'global':   ('It is a test of whether economic siege alone can force a political transition '
@@ -711,29 +715,29 @@ def _score_rumint(scan_data):
 #                   drawdown, an ultimatum
 #
 # Pressure and preparation steps that are already true are carried as STANDING
-# facts, dated and sourced (re-verify on the 45-day cycle, next ~Dec 19). The
+# facts, dated and sourced (re-verify on the 45-day cycle, next ~Feb 2 2027). The
 # FINAL steps are never standing: they must appear in this cycle's news, and
 # each is graded by outlet count (2+ outlets = confirmed; one = reported once;
 # hedged = rumour). A keyword is not a war.
 # ============================================================
-VZ_PATTERN_ASOF = 'Nov 4 2026'
+VZ_PATTERN_ASOF = 'Dec 19 2026'
 
 VZ_PATTERN = [
     # ── pressure ──
     {'id': 'regime_change_goal', 'phase': 'pressure',
      'label': 'Regime change stated as the goal',
      'precedent': 'Months of "Maduro must go" from Washington before the raid.',
-     'standing': 'The President said after the Maduro raid that Cuba "is next", and told the UN General Assembly (Sep 2026) that he seeks "fundamental change" in Cuba.',
+     'standing': 'The President said after the Maduro raid that Cuba "is next", told the UN General Assembly (Sep 2026) that he seeks "fundamental change" in Cuba, and said on Dec 15 2026 that "something\'s going to happen with Cuba over the next two years".',
      'terms': []},
     {'id': 'leader_indictment', 'phase': 'pressure',
      'label': 'Leadership indicted in US courts',
      'precedent': 'Maduro indicted (2020); the reward for his capture raised to $50m (Aug 2025).',
-     'standing': 'Raúl Castro has been indicted on US federal charges (2026).',
+     'standing': 'Raúl Castro was indicted on US federal charges over the 1996 Brothers to the Rescue shootdown (unsealed May 20 2026).',
      'terms': []},
     {'id': 'economic_strangulation', 'phase': 'pressure',
      'label': 'Economy strangled (oil cut off)',
      'precedent': 'US blockade and seizure of Venezuelan oil tankers (Dec 2025).',
-     'standing': 'US oil blockade since January 2026 (Executive Order 14380, tariffs on any supplier); the grid covers about a third of demand.',
+     'standing': 'US oil blockade since January 2026 (Executive Order 14380, tariffs on any supplier), still in force in Dec 2026; one confirmed Russian crude cargo all year; the grid covers about a third of evening demand.',
      'terms': []},
     {'id': 'threat_framing', 'phase': 'pressure',
      'label': 'Cuba framed as a security threat',
@@ -749,7 +753,7 @@ VZ_PATTERN = [
     {'id': 'contingency_planning', 'phase': 'preparation',
      'label': 'Military contingency planning reported',
      'precedent': 'Reported planning and a covert-action authorisation (Oct 2025).',
-     'standing': 'The Army Reserve is reviewing which support units could serve Southern Command for 90-120 days (CBS, Sep 25 2026). No deployment orders reported.',
+     'standing': 'The Army Reserve is reviewing which support units could serve Southern Command for 90-120 days (CBS, Sep 25 2026). Dec 16 2026: NBC/ABC report plans to send possibly hundreds of extra troops to Guantanamo for exercises in the coming weeks (not confirmed; the Pentagon calls it routine readiness). No operational deployment orders reported.',
      'terms': []},
     # ── final (live only) ──
     {'id': 'force_massing', 'phase': 'final',
@@ -903,7 +907,7 @@ def build_venezuela_pattern(articles):
         'if_it_happens': VZ_IF_IT_HAPPENS,
         'not_implied': ('A checklist against one precedent, not a forecast. Cuba is 90 miles from '
                         'Florida, so an operation might need less visible build-up than Venezuela did; '
-                        'equally, Washington is holding talks with Havana and US forces are committed to '
+                        'equally, talks held earlier in 2026 have stalled (Havana, Dec 16: no dialogue) and US forces are committed to '
                         'the Iran theatre. The final steps are the ones that would change this read.'),
     }
 
