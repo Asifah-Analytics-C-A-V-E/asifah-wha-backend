@@ -8,7 +8,7 @@ THE SO WHAT (why Argentina matters)
   Local:    can Milei's shock programme survive to the October 2027
             presidential election? The test is the peso, reserves and the street.
   Regional: South America's swing state in the US-China contest -- a US
-            Treasury swap (US$20bn, Oct 2025) AND a renewed Chinese swap
+            Treasury swap (US$20bn, Oct 2025; renewed Oct 2026 to Oct 2027) AND a renewed Chinese swap
             (~US$18-19bn framework, five more years from Aug 2026). Argentina
             declined BRICS membership in 2024 but never left the 2022 Belt and
             Road agreement.
@@ -28,11 +28,14 @@ ACTORS (7) -> VECTORS (6)
   south_atlantic    uk_falklands
   security          security_iran   (+ the shared Hizballah LatAm module)
 
-Dated facts (re-verify ~Dec 19 2026): Milei since Dec 2023; La Libertad
-Avanza won the Oct 2025 midterms but lacks a majority; ~US$25bn of debt
-payments due in 2027 (Milei, Oct 12 2026); Trump's Falklands comments
-Aug 31 - Sep 3 2026; Ushuaia integrated naval base announced with US backing
-(Apr 2024); China's Espacio Lejano station in Neuquén (since 2015, 50-year lease).
+Dated facts (Dated Dec 19 2026; re-verify ~Feb 2 2027): Milei since Dec 2023;
+La Libertad Avanza won the Oct 2025 midterms but lacks a majority; ~US$25bn of
+debt payments due in 2027 (Milei, Oct 12 2026; US$4.4bn in Jan); US Treasury
+swap renewed for one year to Oct 2027 (disclosed Dec 15 2026); annual inflation
+31.9% (Nov 2026); Trump's Falklands comments Aug 31 - Sep 3 2026 (US envoy:
+neutrality unchanged); Ushuaia integrated naval base announced with US backing
+(Apr 2024), later called "100% Argentine"; pier contract awarded Dec 2026, works
+from Jan 2027; China's Espacio Lejano station in Neuquén (since 2015, 50-year lease).
 
 COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 """
@@ -47,7 +50,7 @@ ACTORS = {
         'name': 'Presidency (Milei)', 'flag': '🇦🇷', 'icon': '🏛️', 'vector': 'governance',
         'role': 'Javier Milei (since Dec 2023), Karina Milei, the cabinet, La Libertad Avanza',
         'baseline': 16,
-        'keywords': ['milei', 'javier milei', 'karina milei', 'casa rosada', 'adorni', 'jefe de gabinete',
+        'keywords': ['milei', 'javier milei', 'karina milei', 'casa rosada', 'adorni', 'santilli', 'jefe de gabinete',
                      'la libertad avanza', 'libertad avanza', 'gobierno nacional', 'argentine president',
                      'argentine government', 'presidente milei', 'gabinete nacional', 'decreto de necesidad',
                      'dnu'],
@@ -187,12 +190,13 @@ ACTORS = {
     },
     'israel_argentina': {
         'name': 'Israel-Argentina', 'flag': '🇮🇱', 'icon': '🤝', 'vector': 'israel_alignment',
-        'role': 'The Jerusalem embassy pledge, the Isaac Accords (Apr 2026), Milei-Netanyahu ties -- and friction over Israeli money in Falklands oil (Navitas)',
+        'role': 'The Jerusalem embassy pledge, the Isaac Accords (Apr 2026), Milei\'s ties to Israel\'s government (PM Eisenkot since Dec 10 2026) -- and friction over Israeli money in Falklands oil (Navitas)',
         'baseline': 4,
-        'keywords': ['israel argentina', 'argentina israel', 'milei netanyahu', 'netanyahu milei', 'embajada en jerusalen',
+        'keywords': ['israel argentina', 'argentina israel', 'milei netanyahu', 'netanyahu milei', 'milei eisenkot',
+                     'eisenkot milei', 'embajada en jerusalen',
                      'embassy in jerusalem', 'embajada argentina en israel', 'acuerdos de isaac', 'isaac accords',
                      'gideon saar', 'saar', 'navitas', 'knesset', 'vuelo directo a israel', 'direct flights israel'],
-        'requires_any': ['israel', 'israeli', 'israelí', 'netanyahu', 'jerusalen', 'jerusalem', 'isaac', 'knesset',
+        'requires_any': ['israel', 'israeli', 'israelí', 'netanyahu', 'eisenkot', 'jerusalen', 'jerusalem', 'isaac', 'knesset',
                          'navitas', 'saar'],
         # MOVES, NOT MENTIONS: only steps in the relationship fire a trigger. Diplomatic
         # moves are severity 2 at most -- they are signals, not threats.
@@ -253,16 +257,18 @@ MEANINGS = {
     'israel_argentina': {
         'plain': ('Milei is the region\'s most pro-Israel president. He pledged to move Argentina\'s embassy to '
                   'Jerusalem and signed the Isaac Accords with Netanyahu in April 2026; the opening slipped in early '
-                  '2026 amid friction over an Israeli company (Navitas) drilling for Falklands oil.'),
+                  '2026 amid friction over an Israeli company (Navitas) drilling for Falklands oil, and still had no '
+                  'date in December 2026, when Gadi Eisenkot replaced Netanyahu as prime minister.'),
         'global': ('Each step toward Israel is also a vote on Jerusalem\'s status and raises Argentina\'s profile in '
                    'the Iran-Israel conflict -- the conflict that struck Buenos Aires in 1992 and 1994.'),
-        'not_implied': ('Warm words between Milei and Netanyahu are the baseline. Only a move -- an embassy opening, '
+        'not_implied': ('Warm words between Milei and Israel\'s leaders are the baseline. Only a move -- an embassy opening, '
                         'a freeze, an accord, a deal -- changes the read.'),
     },
     'economy': {
-        'plain': ('Milei\'s shock programme cut monthly inflation from about 25% (Dec 2023) to around 2%. The '
+        'plain': ('Milei\'s shock programme cut monthly inflation from about 25% (Dec 2023) to 1.5% (Nov 2026; '
+                  '31.9% over the year). The '
                   'peso trades in a managed band; reserves are thin and about US$25bn of debt falls due in 2027.'),
-        'regional': ('Argentina is the IMF\'s largest debtor and has two backstops: a US$20bn US Treasury swap and '
+        'regional': ('Argentina is the IMF\'s largest debtor and has two backstops: a US$20bn US Treasury swap (renewed to Oct 2027) and '
                      'a Chinese yuan swap. Which one it draws on is a political choice.'),
         'economy': 'A peso run shows up first in the "blue" dollar and bond prices, then in prices in shops.',
         'not_implied': 'Economic news volume in Argentina is the baseline, not a crisis.',
@@ -274,7 +280,8 @@ MEANINGS = {
     },
     'us_argentina': {
         'plain': ('Milei is Washington\'s closest ally in South America. The US Treasury\'s US$20bn swap (Oct 2025) '
-                  'steadied the peso before the midterms; a US-backed naval base is planned at Ushuaia.'),
+                  'steadied the peso before the midterms and was renewed for a year in Oct 2026. A naval base at '
+                  'Ushuaia, first pitched with US backing, is now billed as all-Argentine; pier works start Jan 2027.'),
         'global': ('Washington wants Argentina to limit China\'s footprint -- the space station, ports, lithium and the swap.'),
         'not_implied': 'Warm words from Washington are not a change in who buys Argentina\'s exports.',
     },
@@ -290,7 +297,8 @@ MEANINGS = {
                   '1982 war. About 3,500 islanders; a British garrison at Mount Pleasant; the Sea Lion oil field planned for ~2028.'),
         'global': ('The islands and South Georgia anchor Britain\'s Antarctic claim, and Ushuaia is the closest port to '
                    'Antarctica -- the dispute is about the South Atlantic gateway and the minerals of the 2040s, not '
-                   'just 3,500 islanders. In Aug-Sep 2026 President Trump declined to say whether the US would back the UK.'),
+                   'just 3,500 islanders. In Aug-Sep 2026 President Trump declined to say whether the US would back the UK; '
+                   'the US ambassador then said US neutrality on the islands had not changed.'),
         'not_implied': 'Sovereignty speeches happen every year (April 2, June 10); they are not escalation.',
     },
     'security': {
@@ -451,7 +459,7 @@ def _hizballah_signal(t, ctx):
 
 CONFIG = {
     'unasked_question': UNASKED['argentina'], 'ripples': RIPPLES['argentina'], 'ripples_as_of': RIPPLES_AS_OF,
-    'slug': 'argentina', 'name': 'Argentina', 'flag': '🇦🇷', 'version': VERSION, 'facts_as_of': '2026-11-04',
+    'slug': 'argentina', 'name': 'Argentina', 'flag': '🇦🇷', 'version': VERSION, 'facts_as_of': '2026-12-19',
     'actors': ACTORS, 'vectors': VECTORS,
     'rss_feeds': {
         'la_nacion': {'url': 'https://www.lanacion.com.ar/arc/outboundfeeds/rss/?outputType=xml',
@@ -512,8 +520,8 @@ CONFIG = {
     'drift_profile': DRIFT_PROFILE, 'drift_meaning': 'china_argentina',
     'spokes': [
         ('us', 'us_argentina', 'hemispheric_partner',
-         'Milei is Washington\'s closest South American ally: a US$20bn Treasury swap (Oct 2025), a planned '
-         'US-backed naval base at Ushuaia, and US pressure to limit China.'),
+         'Milei is Washington\'s closest South American ally: a US$20bn Treasury swap (Oct 2025, renewed to '
+         'Oct 2027), US interest in the Ushuaia naval base (officially all-Argentine), and US pressure to limit China.'),
         ('china', 'china_argentina', 'commodity_customer',
          'China holds a yuan swap with Argentina\'s central bank, runs a deep-space station in Neuquén and buys most '
          'of its unprocessed soybeans.'),

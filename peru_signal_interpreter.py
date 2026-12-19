@@ -94,11 +94,14 @@ DEESCALATION_PATTERNS = [
 
 
 # ============================================
-# WHAT IT MEANS  (dated Nov 4 2026 -- re-verify on the 45-day cycle)
+# WHAT IT MEANS  (dated Nov 4 2026; re-verified Dec 19 2026 -- next ~Feb 2 2027)
 # ============================================
 # Sources for the figures: Peru MINEM via Mysteel (Las Bambas 410,829 t
 # copper in 2025, ~2% of world mined supply); SMM (Peru ~2.77 Mt copper in
 # concentrate in 2025); Mysteel spot TC index negative through 2026.
+# Dec 19 2026 check: MMG 4Q25 report 410,834 t (2026 guidance 380-400 kt);
+# SMM imported-concentrate TC index -$188.36/t on Dec 11 2026 (Crux, Dec 17).
+# Fujimori approval 37% (Datum, Dec 13 2026); Congress bicameral since Jul 2026.
 MEANINGS = {
     'copper': {
         'plain':    ('Peru mines roughly a tenth of the world\'s copper (about 2.8 million tonnes '
