@@ -1590,6 +1590,10 @@ def _fetch_reddit_cuba(limit=25):
     Absence-honest: a failed sub yields nothing rather than a fabricated zero,
     and the caller reports the real count.
     """
+    # v-Dec19-2026: Reddit closed its public feeds (see reddit_status.py).
+    from reddit_status import reddit_off
+    if reddit_off('Cuba Rhetoric'):
+        return []
     out = []
     for sub in REDDIT_SUBS:
         try:

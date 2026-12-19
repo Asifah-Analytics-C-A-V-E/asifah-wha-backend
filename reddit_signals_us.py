@@ -311,6 +311,10 @@ def _fetch_subreddit(subreddit, mode='hot', weight=1.0, limit=25, timeout=REDDIT
 
 def fetch_reddit_signals_us(days=7, max_per_sub=25):
     """Fetch US stability signals from configured subreddits."""
+    # v-Dec19-2026: Reddit closed its public feeds (see reddit_status.py).
+    from reddit_status import reddit_off
+    if reddit_off('Reddit US'):
+        return []
     global _consecutive_429s
     _consecutive_429s = 0   # reset state at start of each scan
 
