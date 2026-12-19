@@ -41,9 +41,12 @@ a depositors-repaid green line, Alliana keywords, and a So What that asks the
 unasked question: WHO LENDS PARAGUAY THE MONEY to make depositors whole --
 and does Taipei's tie survive if Beijing can lend more?
 
-Dated facts (re-verify ~Dec 19 2026): Santiago Peña (Colorado) took office Aug 2023
-for a single term to 2028 and RESIGNED Nov 5 2026 ahead of impeachment; Peña reaffirmed Taiwan ties in Taipei May 7 2026;
-Hizballah listed as terrorist 2019; US sanctions on Cartes 2023; 2020 Pedro Juan
+Dated facts (re-verified Dec 19 2026; re-verify ~Feb 2 2027): Santiago Peña (Colorado) took office Aug 2023
+for a single term to 2028, offered his resignation Nov 5 2026 (Congress never accepted it) and was REMOVED by the
+Senate on Nov 6 2026 (44 of 45 votes); he is in preventive detention, charged over ueno. Pedro Alliana (Colorado)
+is president from Nov 6 2026 to Aug 2028. Peña reaffirmed Taiwan ties in Taipei May 2026;
+Hizballah listed as terrorist 2019 (Hamas and IRGC added Apr 2025); US Treasury sanctions on Cartes Jan 2023,
+lifted Oct 6 2025; 2020 Pedro Juan
 Caballero prison escape (75 inmates, mostly PCC); Itaipú debt paid off 2023,
 Annex C renegotiation open.
 
@@ -53,7 +56,7 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 from wha_rhetoric_engine import CountryRhetoricTracker
 from wha_ripples import RIPPLES, UNASKED, RIPPLES_AS_OF   # Dec 6 2026: ripple chains + unasked question
 
-VERSION = '1.3.0'   # Dec 6 2026: Israel spoke (the Jerusalem embassy across a change of president), engine 1.1.0 plumbing | 1.2.0
+VERSION = '1.3.1'   # Dec 19 2026: 45-day fact re-check (Peña removed + detained, Cartes sanctions lifted 2025, ueno payouts) | 1.3.0 Dec 6 2026: Israel spoke (the Jerusalem embassy across a change of president), engine 1.1.0 plumbing | 1.2.0
 
 ACTORS = {
     'pena_government': {
@@ -82,7 +85,7 @@ ACTORS = {
     },
     'cartes_colorado': {
         'name': 'Cartes & the Colorado Party', 'flag': '🇵🇾', 'icon': '🎩', 'vector': 'governance',
-        'role': 'Ex-president Horacio Cartes (US-sanctioned 2023), Honor Colorado faction, corruption cases',
+        'role': 'Ex-president Horacio Cartes (US Treasury sanctions 2023, lifted Oct 2025), Honor Colorado faction, corruption cases',
         'baseline': 6,
         'keywords': ['horacio cartes', 'cartes', 'honor colorado', 'partido colorado', 'anr', 'tabacalera del este',
                      'tabesa', 'ofac paraguay', 'sanciones a cartes', 'corrupcion', 'lavado de dinero'],
@@ -297,25 +300,31 @@ MEANINGS = {
         'not_implied': 'Tariff talks are routine; a suspension would not be.',
     },
     'politics': {
-        'plain': ('Santiago Peña (Colorado Party, in office from Aug 2023) offered his resignation on Nov 5 2026 and was '
-                  'removed after the ueno bank collapse. Vice President Pedro Alliana -- Colorado Party chair and a long-'
-                  'time ally of ex-president Horacio Cartes (sanctioned by the US in 2023) -- serves the rest of the term '
-                  'to Aug 2028. Taipei said on Nov 6 the tie is unaffected; Alliana backs Taiwan. (Dated Nov 11 2026.)'),
+        'plain': ('Santiago Peña (Colorado Party, in office from Aug 2023) offered his resignation on Nov 5 2026 after the '
+                  'ueno bank collapse; Congress did not accept it and the Senate removed him on Nov 6. He is in preventive '
+                  'detention, charged over ueno. Vice President Pedro Alliana -- a former Colorado Party chair who rose with '
+                  'the backing of ex-president Horacio Cartes but declared his independence from him in October 2026 -- '
+                  'serves the rest of the term to Aug 2028. Taipei said on Nov 6 the tie is unaffected; Alliana calls Taiwan '
+                  'an important strategic ally. (Dated Dec 19 2026.)'),
         'not_implied': 'Political news volume is not instability.',
     },
     'banks': {
         'plain': ('On Nov 2 2026 Paraguay\'s central bank took over the digital lender ueno bank after its solvency fell '
                   'below half the legal minimum. Nearly 3 million customers lost access to their money, with about '
-                  'US$850M of public-sector deposits (pension and health funds) reported inside. The guaraní slid from '
-                  'about 5,900 to 6,500 per dollar (Oct 30 to Nov 5) and stablecoins traded at a premium as people looked '
-                  'for an exit. Deposit-guarantee payments began with small accounts. (Dated Nov 11 2026.)'),
+                  'US$855M of public-sector deposits inside (about US$516M of it from the IPS pension and health fund). '
+                  'The guaraní slid from about 5,940 to 6,480 per dollar (Oct 30 to Nov 6) and has since eased to about '
+                  '6,240 (Dec 18); stablecoins traded at a premium as people looked for an exit. A first deposit-guarantee '
+                  'payout (up to 120 million guaraníes each) reached about 1.8 million depositors in November; a second '
+                  'phase from Dec 4, funded by banks taking over ueno\'s sound assets, raises the cap to 370 million. The new '
+                  'central bank chief, Jorge Schreiner, will not promise there are no losses. (Dated Dec 19 2026.)'),
         'global': ('The unasked question is who lends Paraguay the money to make depositors whole. Taipei is a loyal ally '
                    'with a small chequebook; Beijing has a large one and wants Taiwan\'s last South American ally.'),
         'not_implied': ('A crypto premium shows distrust of the banks; it does not measure the losses. One bank failing is '
                         'not yet a systemic crisis.'),
     },
     'us': {
-        'plain': 'Washington works with Asunción on counter-narcotics and the Tri-Border while sanctioning Cartes.',
+        'plain': ('Washington works with Asunción on counter-narcotics and the Tri-Border (two security agreements signed '
+                  'Oct 2026); the US Treasury lifted its 2023 sanctions on Cartes in October 2025.'),
         'not_implied': 'Embassy statements are not policy changes.',
     },
 }
@@ -404,7 +413,7 @@ SO_WHAT_RULES = [
                    'money flowing to Lebanon.')},
     {'tripwires': ['new_us_sanctions', 'cartes_charged'], 'weight': 4.6,
      'confirmed': ('The Cartes file moved this cycle. Washington\'s pressure on the Colorado Party\'s most powerful '
-                   'figure is pressure on Peña\'s coalition.')},
+                   'figure is pressure on the ruling party and the Alliana government.')},
     {'tripwires': ['switch_motion'], 'weight': 4.4,
      'confirmed': 'A motion to recognise Beijing is in Congress. ' + MEANINGS['taiwan']['global']},
     {'tripwires': ['itaipu_dispute', 'river_crisis'], 'weight': 3.8,
@@ -443,7 +452,7 @@ def _hizballah_signal(t, ctx):
 
 CONFIG = {
     'unasked_question': UNASKED['paraguay'], 'ripples': RIPPLES['paraguay'], 'ripples_as_of': RIPPLES_AS_OF,
-    'slug': 'paraguay', 'name': 'Paraguay', 'flag': '🇵🇾', 'version': VERSION, 'facts_as_of': '2026-11-11',
+    'slug': 'paraguay', 'name': 'Paraguay', 'flag': '🇵🇾', 'version': VERSION, 'facts_as_of': '2026-12-19',
     'actors': ACTORS, 'vectors': VECTORS,
     'rss_feeds': {
         'abc_color': {'url': 'https://www.abc.com.py/arc/outboundfeeds/rss/?outputType=xml', 'name': 'ABC Color',
@@ -500,7 +509,7 @@ CONFIG = {
         ('iran', 'tba_hizballah', 'finance_node',
          'Ciudad del Este is the hemisphere\'s best-known Hizballah finance hub (Tri-Border Area).'),
         ('us', 'us_paraguay', 'hemispheric_partner',
-         'Security partner on counter-narcotics and the Tri-Border; the US sanctioned ex-president Cartes in 2023.'),
+         'Security partner on counter-narcotics and the Tri-Border; the US sanctioned ex-president Cartes in 2023 and lifted it in Oct 2025.'),
         ('israel', 'israel_paraguay', 'aligned_partner',
          'Paraguay reopened its Jerusalem embassy in December 2024; the 2018 move was reversed by the next president. '
          'This spoke reads moves, not mentions.'),

@@ -16,11 +16,15 @@ THE SO WHAT (why Canada matters)
   Unasked question: can an ally be coerced into concessions -- and if Canada
             holds, what does that teach Europe, Japan and Korea?
 
-Dated facts (re-verify ~Dec 19 2026): PM Mark Carney (Liberal, since Mar 2025);
-US tariffs incl. USMCA-compliant goods from Aug 22 2026; 50% auto/truck/parts/
-steel tariff announced for Jan 1 2027; Canadian counter-tariffs on C$27.6bn
-from Sep 8 2026; USMCA not renewed at the Jul 1 2026 review; Alberta referendum
-Oct 19 2026 (~75% remain); PQ minority Oct 5 2026 (59 of 127 seats).
+Dated facts (Dated Dec 19 2026; re-verify ~Feb 2 2027): PM Mark Carney (Liberal,
+since Mar 2025; Commons majority since the Apr 13 2026 by-elections); 50% US
+Section 338 tariffs incl. USMCA-compliant goods from Aug 22 2026; Trump has
+THREATENED (Aug 24 post; no executive order as of Dec 18) 50% on autos/trucks/
+parts/steel from Jan 1 2027 -- the US ambassador says it could slip if talks
+progress; Canadian counter-tariffs on C$27.6bn from Sep 8 2026; USMCA not renewed
+at the Jul 1 2026 review (annual reviews now); Alberta referendum Oct 19 2026
+(~75% remain); PQ minority Oct 5 2026 (59 of 127 seats); Canada-China tariff
+truce Jan 16 2026 (49,000-EV quota at 6.1%; canola relief), widened late 2026.
 
 COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 """
@@ -131,7 +135,7 @@ ACTORS = {
     },
     'china_canada': {
         'name': 'China-Canada', 'flag': '🇨🇳', 'icon': '🐉', 'vector': 'china',
-        'role': 'Canola and EV tariffs, interference inquiries, critical minerals, a possible thaw',
+        'role': 'The January 2026 tariff truce (Chinese EV quota, canola relief), interference inquiries, critical minerals',
         'baseline': 5,
         'keywords': ['china canada', 'chine canada', 'canola', 'colza', 'chinese ev', 'vehicules electriques chinois',
                      'foreign interference', 'ingerence etrangere', 'beijing', 'pekin', 'xi jinping',
@@ -168,7 +172,7 @@ RED_LINES = [
      'tripwires': ['unauthorized_transit'],
      'why': 'Canada calls the passage internal waters; the US calls it an international strait. A deliberate transit tests the claim.'},
     {'id': 'gov_falls', 'label': 'The federal government falls', 'tripwires': ['government_falls'],
-     'why': 'Carney governs without a guaranteed majority; a fall mid-trade-war would freeze Ottawa\'s response.'},
+     'why': 'Carney has held a slim Commons majority since April 2026 (floor-crossings and by-elections); losing it mid-trade-war would freeze Ottawa\'s response.'},
 ]
 GREEN_LINES = [
     {'id': 'trade_deal', 'label': 'A trade deal or tariff relief', 'tripwires': ['trade_deal'],
@@ -180,8 +184,9 @@ GREEN_LINES = [
 MEANINGS = {
     'trade': {
         'plain': ('About three-quarters of Canada\'s exports go to the US. US tariffs have covered a broad range of '
-                  'Canadian goods since August 22, 2026, and a 50% tariff on cars, trucks, parts and steel is '
-                  'announced for January 1, 2027.'),
+                  'Canadian goods since August 22, 2026. President Trump has threatened to raise tariffs on cars, '
+                  'trucks, parts and steel to 50% from January 1, 2027; as of December 18 no order had been signed, '
+                  'and the US ambassador said the date could slip if talks progress.'),
         'global': ('Canada is the largest foreign supplier of US crude and electricity and half of the North American '
                    'auto industry, so tariffs show up in US gas, car and building prices too.'),
         'economy': 'Ontario\'s auto belt and Alberta\'s oil feel it first; the loonie moves before politics does.',
@@ -206,8 +211,10 @@ MEANINGS = {
         'not_implied': 'Routine NORAD intercepts of Russian aircraft happen several times a year.',
     },
     'china': {
-        'plain': ('Canada and China have traded tariffs (Chinese EVs; Canadian canola). A US trade war gives Ottawa a '
-                  'reason to look for other customers -- and Washington a reason to watch.'),
+        'plain': ('Canada and China traded tariffs (Chinese EVs; Canadian canola) until a January 2026 truce: up to '
+                  '49,000 Chinese EVs a year at a 6.1% tariff, and lower Chinese duties on canola, with some relief '
+                  'extended to 2028 in late 2026. A US trade war gives Ottawa a reason to look for other customers -- '
+                  'and Washington a reason to watch.'),
         'not_implied': 'Trade talk with Beijing is not a political realignment.',
     },
     'politics': {
@@ -276,7 +283,7 @@ STANDING_SO_WHAT = [
 
 CONFIG = {
     'unasked_question': UNASKED['canada'], 'ripples': RIPPLES['canada'], 'ripples_as_of': RIPPLES_AS_OF,
-    'slug': 'canada', 'name': 'Canada', 'flag': '🇨🇦', 'version': VERSION, 'facts_as_of': '2026-11-04',
+    'slug': 'canada', 'name': 'Canada', 'flag': '🇨🇦', 'version': VERSION, 'facts_as_of': '2026-12-19',
     'actors': ACTORS, 'vectors': VECTORS,
     'rss_feeds': {},          # Canadian outlet feeds could not be verified from here; Google News carries them by name.
     'google_queries': [
@@ -320,7 +327,7 @@ CONFIG = {
     'spokes': [
         ('us', 'us_trade', 'pressure_target',
          'US tariffs on Canada since August 2026 and "51st state" rhetoric turned the closest ally into a pressure target.'),
-        ('china', 'china_canada', 'trade_rival', 'Canada and China have traded tariffs on EVs and canola.'),
+        ('china', 'china_canada', 'trade_rival', 'Canada and China traded tariffs on EVs and canola, then struck a tariff truce in January 2026.'),
     ],
     'hub_names': {'us': 'US', 'china': 'China'},
     'fingerprints': {'canada_trade_rupture': ['usmca_termination', 'new_us_tariffs', 'auto_tariff_in_force'],

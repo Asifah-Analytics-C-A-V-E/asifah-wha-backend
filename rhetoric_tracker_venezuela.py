@@ -40,32 +40,42 @@ v1.1.0 (Nov 4 2026) -- WHA Phase 2 refresh
 - Dated facts refreshed (below). Stale May claims removed.
 
 ═══════════════════════════════════════════════════════════════════
-REALITY CONTEXT (as of Nov 4 2026 -- re-verify before relying on it)
+REALITY CONTEXT (as of Dec 19 2026 -- re-verify ~Feb 2 2027)
 ═══════════════════════════════════════════════════════════════════
-- Maduro: US federal custody since the Jan 3 2026 operation; arraigned in
-  New York. Oct 15 2026: he and Cilia Flores pleaded not guilty to new
-  charges (conspiracy to torture opponents).
+- Maduro: US federal custody since the Jan 3 2026 operation. Oct 15 2026:
+  he and Cilia Flores pleaded not guilty to new charges (conspiracy to
+  torture opponents); trial moved to Jun 14 2027 (SDNY, Judge Hellerstein).
 - Delcy Rodríguez: interim president since Jan 5 2026. The US restored
-  relations and recognised her government (Mar 2026).
-- Oct 25 2026: María Corina Machado returned to Venezuela after ~1 year
-  in exile; Oct 29 she endorsed the US plan for presidential elections
-  in 2027. Oct 29 Rodríguez promised constitutional elections under a
-  renewed electoral authority, no date set.
-- US plan as briefed (early Nov): Rodríguez declares the presidency
-  vacant, opening a six-month window to call elections.
-- Foreign Minister: Oliver Blanco (from Nov 2 2026; replaced Félix
-  Plasencia, who moves to the presidency's international affairs office
-  -- first task, the gold held at the Bank of England). Nov 3: Rubio met
-  Blanco on election infrastructure and political prisoners.
+  relations and recognised her government (Mar 2026). Dec 14 2026: she
+  pardoned 1,000+ people (~300 in custody); Foro Penal verified 141
+  releases by Dec 15 and counted 321 political prisoners beforehand.
+- Elections: NO DATE. US sequence (Rubio): new Supreme Tribunal (32 seats;
+  appointments slipping to late Dec or Jan 2027) -> new CNE -> vacancy
+  declaration -> six-month election window. Rubio has not committed to
+  2027; CRS says officials floated late 2027 or early 2028.
+- Machado: back in Venezuela since Oct 25 2026, touring the country, wants
+  a vote by mid-2027; Dec 5 her convoy was stoned in Portuguesa (no
+  injuries). She and Edmundo González are excluded from the US-backed
+  talks, whose fifth round opened Dec 10 (government side led by Jorge
+  Rodríguez; opposition side = 2015 National Assembly members).
+- Foreign Minister: Oliver Blanco (named Oct 29 2026; replaced Félix
+  Plasencia, who moved to the presidency's international affairs office
+  -- first task, the gold held at the Bank of England). Rubio met Blanco
+  in Washington in early Nov (reported Nov 2).
 - Defense Minister: Gen. Gustavo González López (since Mar 18 2026,
-  replacing Padrino López).
-- Diosdado Cabello: still the wild card (indicted; Interior portfolio).
-- Oil: US-controlled export marketing since Jan 2026, waivers for US
-  firms; Machado has attacked the new US-linked oil partner.
-- Jun 24 2026 twin earthquakes near Caracas (5,000+ dead); recovery and
-  relief politics continue.
-- Essequibo: ICJ heard the merits in May 2026; Guyana expects a ruling
-  as early as Nov 2026 -- a live date, not a background fact.
+  replacing Padrino López). Nov 18 2026: Hegseth in Caracas announced a
+  deal re-establishing US-Venezuela military ties (training, intelligence).
+- Diosdado Cabello: still Interior Minister (Dec 15 2026) and still the
+  wild card (indicted; US reward up to $25m).
+- Oil: output ~1.22m bpd (Oct, report to OPEC); Nov exports ~969k bpd.
+  Marketing is US-licensed: Chevron (record ~325k bpd Nov), traders
+  Vitol/Trafigura, and North American Blue Energy Partners (NABEP), the
+  US-linked partner Machado has attacked.
+- Jun 24 2026 twin earthquakes (M7.5, M7.2) near Caracas: 6,125 dead
+  (Aug 3 count); recovery and relief politics continue.
+- Essequibo: ICJ heard the merits in May 2026; no ruling yet. Guyana now
+  expects one "very early" in 2027 (Ali, Dec 2026); Caracas rejects ICJ
+  jurisdiction -- a live date, not a background fact.
 
 ═══════════════════════════════════════════════════════════════════
 L5 RESERVATION CONTRACT (v1.0.0 — May 21 2026)
@@ -256,13 +266,13 @@ ACTORS = {
         'role':  'WH / State / Treasury — Political Rhetoric Toward Venezuela',
         'butterfly_boost': 'Phase 6 upstream signal (+1)',
         'description': (
-            'US executive branch political rhetoric toward Venezuela. As of Nov '
-            '2026 Washington recognises the Rodríguez government and is pushing a '
-            'transition plan: Rodríguez declares the presidency vacant and a '
-            'six-month window opens for elections (2027). Rubio met FM Oliver '
-            'Blanco Nov 3. Watch for: deadlines or ultimatums attached to the '
-            'plan, praise or threats aimed at Rodríguez, sanctions easing or '
-            're-tightening, and whether the pace holds after the US midterms.'
+            'US executive branch political rhetoric toward Venezuela. As of Dec '
+            '2026 Washington recognises the Rodríguez government and backs a '
+            'sequence: new Supreme Tribunal, then a new CNE, then a vacancy '
+            'declaration that opens a six-month election window. Rubio has not '
+            'committed to a 2027 vote and welcomed the Dec 14 pardon. Watch for: '
+            'deadlines or ultimatums attached to the plan, praise or threats aimed '
+            'at Rodríguez, sanctions easing or re-tightening, and any vote date.'
         ),
         'keywords': [
             'trump venezuela', 'trump maduro', 'trump caracas',
@@ -296,7 +306,8 @@ ACTORS = {
         'description': (
             'Named sanctions, designations, regulatory actions. Easing cycle since '
             'early 2026: temporary waivers let US firms work in oil, mining and '
-            'finance, and US-controlled marketing handles most crude exports. '
+            'finance; exports go via Chevron, licensed traders and the US-linked '
+            'NABEP (Nov 2026). '
             'Watch for: OFAC SDN additions/removals, '
             'Chevron license renewals or revocations, PDVSA-related licenses, '
             'secondary sanctions threats, oil services waivers, gold sanctions.'
@@ -338,7 +349,9 @@ ACTORS = {
         'role':  'SOUTHCOM / Navy / Joint Forces — Kinetic Posture Toward Venezuela',
         'description': (
             'US military posture toward Venezuela. The Jan 3 2026 operation '
-            'captured Maduro; a second wave was called off. Watch for: SOUTHCOM '
+            'captured Maduro; a second wave was called off. Nov 18 2026: Hegseth '
+            'announced a deal re-establishing military ties (training, intelligence '
+            'sharing). Watch for: SOUTHCOM '
             'exercises or deployments in the Caribbean, carrier or amphibious '
             'group movements, renewed strike threats, troop posture '
             'announcements, and any security role tied to the election plan.'
@@ -407,8 +420,10 @@ ACTORS = {
             'sister of NA head Jorge Rodríguez. Oct 29 2026 she promised '
             'constitutional elections under a renewed electoral authority but '
             'set no date; she also ordered no detentions without a court order. '
-            'Under the US plan she is expected to declare the presidency vacant. '
-            'Watch for: an election date or vacancy declaration, CNE renewal, '
+            'Dec 14 2026 she pardoned 1,000+ people (~300 in custody). Under the '
+            'US sequence she declares the presidency vacant only after a new '
+            'Supreme Tribunal and CNE. Watch for: TSJ and CNE appointments, an '
+            'election date or vacancy declaration, '
             'cabinet changes, US-cooperation language, and any slippage.'
         ),
         'keywords': [
@@ -449,9 +464,11 @@ ACTORS = {
         'description': (
             'Head of the National Assembly; brother of Delcy Rodríguez; swore '
             'her in Jan 5. The Assembly matters again because the transition '
-            'runs through it: a vacancy declaration, electoral law reform and '
-            'naming a new electoral council (CNE). Watch for: votes on the '
-            'CNE and electoral calendar, sibling coordination or splits.'
+            'runs through it: appointing the new 32-seat Supreme Tribunal, naming '
+            'a new electoral council (CNE) and electoral law reform. He also leads '
+            'the government side of the US-backed talks (fifth round opened Dec '
+            '10 2026). Watch for: TSJ and CNE votes, the electoral calendar, '
+            'sibling coordination or splits.'
         ),
         'keywords': [
             'jorge rodriguez', 'jorge rodríguez',
@@ -481,8 +498,8 @@ ACTORS = {
         'color': '#991b1b',
         'role':  'Foreign Minister — Diplomatic Operations',
         'description': (
-            'Venezuela\'s foreign ministry. Oliver Blanco, 34, became foreign '
-            'minister Nov 2 2026, replacing Félix Plasencia (moved to the '
+            'Venezuela\'s foreign ministry. Oliver Blanco, 34, was named foreign '
+            'minister Oct 29 2026, replacing Félix Plasencia (moved to the '
             'presidency\'s international affairs office, tasked first with '
             'the gold held at the Bank of England). Watch for: Rubio-Blanco '
             'readouts, UN positioning, the Essequibo ruling response, '
@@ -588,8 +605,10 @@ ACTORS = {
             'INVERSE INDICATOR: opposition strength = government weakness. '
             'María Corina Machado (Nobel Peace Prize laureate) and Edmundo '
             'González (won 2024 election per opposition tally). Machado returned '
-            'to Venezuela Oct 25 2026 and backs the US plan for 2027 elections; '
-            'she has attacked the new US-linked oil partner. Watch for: Machado '
+            'to Venezuela Oct 25 2026 and wants a vote by mid-2027 (Washington '
+            'has not committed to 2027); her convoy was stoned Dec 5 2026 and she '
+            'is excluded from the US-backed talks. She has attacked the new '
+            'US-linked oil partner (NABEP). Watch for: Machado '
             'campaigning and security, prisoner releases, statements, '
             'González positioning, MUD coalition activity, US recognition signals, '
             'diaspora mobilization, named prisoner releases.'
@@ -633,7 +652,8 @@ ACTORS = {
             'rhetoric); his son Nicolás Maduro Guerra ("Nicolasito", NA legislator) '
             'speaking for him; defense legal fees fight; Argentina extradition '
             'request; Cilia Flores (wife, co-detained); remaining loyalist '
-            'lawmakers; Hugo Chávez legacy invocations. Watch for: trial date set, '
+            'lawmakers; Hugo Chávez legacy invocations. Trial set for Jun 14 2027. '
+            'Watch for: trial-date changes, '
             'plea changes, hunger strikes, Nicolasito public appearances, Argentina '
             'extradition rulings, family member sanctions.'
         ),
@@ -822,8 +842,8 @@ ACTORS = {
             'International Court of Justice (ICJ). Delcy Rodríguez attended in '
             'Hague May 9, 2026 (her first international trip). Region overlaps '
             'with major ExxonMobil/Hess oil blocks (Stabroek). The ICJ heard the '
-            'merits in May 2026 and Guyana expects a ruling as early as Nov '
-            '2026 -- the next big date. Watch for: the ruling and whether '
+            'merits in May 2026; no ruling yet, and Guyana now expects one early '
+            'in 2027 (Dec 2026) -- the next big date. Watch for: the ruling and whether '
             'Caracas says it will respect it, VZ referendum revival, Guyana statements, oil '
             'block development announcements, CARICOM positioning, US/UK military '
             'posture toward Guyana.'

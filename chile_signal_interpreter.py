@@ -28,7 +28,7 @@ v1.1.0 (Nov 4 2026) -- WHA Phase 2 refresh (same pass as Peru 1.1.0 / Cuba 1.4.0
     headline containing "aprobación 2026").
   * ALIGNMENT DRIFT. Band levels lowered one step, matching Peru.
 
-Facts carried here are dated; re-verify on the 45-day review cycle (~Dec 19).
+Facts carried here are dated; re-verified Dec 19 2026; next 45-day review ~Feb 2 2027.
 
 COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 """
@@ -92,17 +92,20 @@ DEESCALATION_PATTERNS = [
 
 
 # ============================================
-# WHAT IT MEANS  (dated Nov 4 2026 -- re-verify on the 45-day cycle)
+# WHAT IT MEANS  (dated Dec 19 2026 -- re-verify ~Feb 2 2027)
 # ============================================
-# Figures: Chile ~5.5 Mt copper in 2025 (Cochilco range 5.4-5.6 Mt), roughly a
-# quarter of world mined copper; Codelco 1.332 Mt in 2025 (La Tercera via
-# Reuters/Kitco, Jan 2026), down from ~1.7 Mt a decade ago, ~$24bn debt (CRU,
-# Feb 2026); Codelco-SQM joint venture (NovaAndino Litio) -- Codelco majority
+# Figures: Chile ~5.39 Mt copper in 2025, Cochilco forecasts 4.935 Mt for 2026
+# (-8.4%, first year under 5 Mt since 2003) (Reporte Minero, Nov 3 2026);
+# Codelco own output 2025 restated to 1.307 Mt (from 1.334) and Jan-Sep 2026
+# 853 kt (-9%), net financial debt $24.4bn / gross $27.5bn at Sep 30 2026,
+# $4.82bn impairment (Codelco 9M-2026 report, Nov 27 2026);
+# Kast approval 22% Cadem / 19% Criteria (Dec 13 2026); Codelco-SQM joint venture (NovaAndino Litio) -- Codelco majority
 # from 2031 to 2060, Kast government not reversing it (CRU, Feb 2026).
 MEANINGS = {
     'copper': {
-        'plain':    ('Chile is the world\'s largest copper producer -- about 5.5 million tonnes in '
-                     '2025, roughly a quarter of all copper mined.'),
+        'plain':    ('Chile is the world\'s largest copper producer -- about 5.4 million tonnes in '
+                     '2025, roughly a quarter of all copper mined; output is forecast to fall to '
+                     'about 4.9 million tonnes in 2026, the first year under 5 million since 2003.'),
         'local':    ('Mining pays for a large share of the state budget and the northern regions '
                      '(Antofagasta, Atacama, Tarapacá) live on it.'),
         'regional': ('Chile and Peru together supply about a third of the world\'s copper, so trouble '
@@ -125,8 +128,10 @@ MEANINGS = {
         'not_implied': 'Strike talk or a strike vote is not a strike; only a walkout confirmed by 2+ outlets is.',
     },
     'codelco': {
-        'plain':    ('Codelco is Chile\'s state copper company -- about 1.3 million tonnes in 2025, '
-                     'well below its 1.7 million peak, and about $24bn in debt.'),
+        'plain':    ('Codelco is Chile\'s state copper company -- about 1.3 million tonnes in 2025 '
+                     '(restated down after an audit found output counted early), well below the '
+                     '1.7 million of a decade ago; output fell another 9% in the first nine months '
+                     'of 2026, and net debt is about $24bn.'),
         'local':    ('Its profits go to the treasury; its unions are among the strongest in Chile. '
                      'The 2025 El Teniente collapse that killed six miners still shapes safety politics.'),
         'global':   ('A Codelco strike or shutdown removes a few percent of world supply and '
@@ -168,7 +173,8 @@ MEANINGS = {
     },
     'politics': {
         'plain':    ('José Antonio Kast, on the right, has been president since March 11 2026. He '
-                     'lacks a majority in Congress; his approval fell to around 35-40% by August 2026.'),
+                     'lacks a majority in Congress and in December 2026 brought RN and UDI politicians '
+                     'into his cabinet; his approval fell to about 19-22% by mid-December 2026.'),
         'not_implied': 'Political news volume is not a cabinet crisis or an impeachment.',
     },
     'china_chile': {
