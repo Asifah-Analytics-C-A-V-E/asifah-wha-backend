@@ -82,7 +82,9 @@ GDACS_RSS_URL  = 'https://www.gdacs.org/xml/rss.xml'
 GDACS_ALIASES  = ['venezuela', 'caracas', 'maracaibo', 'carupano', 'car\u00fapano',
                   'cumana', 'cuman\u00e1', 'guiria', 'g\u00fciria', 'sucre state']
 
-RELIEFWEB_URL  = 'https://api.reliefweb.int/v1/reports'
+# Dec 2026: ReliefWeb v1 is off. Calls go through reliefweb_v2 (API v2,
+# appname from the RELIEFWEB_APPNAME env var, quiet skip while it's unset).
+import reliefweb_v2
 
 # Severity bands (peak-event driven; PAGER escalates)
 #   catastrophic: M >= 7.0 OR PAGER red
@@ -234,15 +236,18 @@ def fetch_gdacs_vz():
 def fetch_reliefweb_vz():
     """Latest ReliefWeb humanitarian reports for Venezuela (context feed)."""
     reports = []
+    if not reliefweb_v2.enabled():
+        return reports
     try:
         payload = {
-            'appname': 'asifah-analytics',
             'limit':   10,
             'sort':    ['date:desc'],
             'filter':  {'field': 'country', 'value': 'Venezuela (Bolivarian Republic of)'},
             'fields':  {'include': ['title', 'date.created', 'url', 'source.name']},
         }
-        resp = requests.post(RELIEFWEB_URL, json=payload, timeout=15)
+        resp = reliefweb_v2.post(body=payload, timeout=15, tag='VZ Humanitarian')
+        if resp is None:
+            return reports
         if resp.status_code != 200:
             print(f'[VZ Humanitarian] ReliefWeb HTTP {resp.status_code}')
             return reports
