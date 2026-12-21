@@ -52,14 +52,14 @@ from datetime import datetime, timezone, timedelta
 
 import requests
 
-__version__ = '1.0.1'   # Dec 21 2026 (b): a worker that finds the lock held retries in 20 minutes instead of 12 hours (a redeploy mid-cycle left the first read waiting half a day)
+__version__ = '1.0.2'   # Dec 21 2026 (c): the cycle lock now uses Upstash's path form (SET key 1 EX n NX); the query-string form never acquired, so no cycle ever ran. New lock key so nothing stale blocks it. | 1.0.1 Dec 21 2026 (b): a worker that finds the lock held retries in 20 minutes instead of 12 hours (a redeploy mid-cycle left the first read waiting half a day)
 
 UPSTASH_REDIS_URL = os.environ.get('UPSTASH_REDIS_URL') or os.environ.get('UPSTASH_REDIS_REST_URL')
 UPSTASH_REDIS_TOKEN = os.environ.get('UPSTASH_REDIS_TOKEN') or os.environ.get('UPSTASH_REDIS_REST_TOKEN')
 RELIEFWEB_APPNAME = (os.environ.get('RELIEFWEB_APPNAME') or '').strip()
 
 CACHE_KEY = 'wha:hazard:v1'
-LOCK_KEY = 'lock:wha_hazard'
+LOCK_KEY = 'lock:wha_hazard:v2'
 CACHE_TTL = 30 * 3600
 LOCK_TTL = 15 * 60
 CYCLE_HOURS = 12
@@ -133,10 +133,13 @@ def _acquire_lock():
     if not (UPSTASH_REDIS_URL and UPSTASH_REDIS_TOKEN):
         return True
     try:
-        r = requests.get(f'{UPSTASH_REDIS_URL}/set/{LOCK_KEY}/1',
-                         headers={'Authorization': f'Bearer {UPSTASH_REDIS_TOKEN}'},
-                         params={'NX': 'true', 'EX': LOCK_TTL}, timeout=5)
-        return r.json().get('result') == 'OK'
+        r = requests.get(f'{UPSTASH_REDIS_URL}/set/{LOCK_KEY}/1/EX/{int(LOCK_TTL)}/NX',
+                         headers={'Authorization': f'Bearer {UPSTASH_REDIS_TOKEN}'}, timeout=5)
+        body = r.json()
+        if body.get('error'):
+            print('[Hazard Watch] lock error, running anyway: %s' % str(body.get('error'))[:120])
+            return True
+        return body.get('result') == 'OK'
     except Exception:
         return True
 
