@@ -112,7 +112,7 @@ DEFAULT_MAX_ARTICLES   = 25
 UPSTASH_URL   = os.environ.get('UPSTASH_REDIS_URL', '') or os.environ.get('UPSTASH_REDIS_REST_URL', '')
 UPSTASH_TOKEN = os.environ.get('UPSTASH_REDIS_TOKEN', '') or os.environ.get('UPSTASH_REDIS_REST_TOKEN', '')
 NEWSAPI_KEY   = os.environ.get('NEWSAPI_KEY', '')   # legacy; deleted from Render 18 Oct 2026
-TRACKER_VERSION = '1.7.0'   # Dec 21 2026: migration hub block (US border encounters by origin from wha_migration_watch, read against the US wheel and the DHS/ICE actor) | 1.6.1 Nov 6 2026: chamber-control call is attributed (N outlets, not certified) | 1.6.0 Nov 4 2026 late: US wheel spoke count (how many hub spokes are reporting) + RSS with articles reads 'partial' even when some feeds 403 | 1.5.1: Nov 4 2026 pm: So What leads with the election result in the post-election window; RSS with some failed feeds reads 'partial', not 'http error' | 1.5.0 Nov 4 2026: results phase -- hedged mentions skipped, rung-2 needs corroboration, acceptance/concession lane, reported chamber control, plain headline | 1.4.1 Nov 1: pre-election gating, commentary + past-cycle guards
+TRACKER_VERSION = '1.7.1'   # Dec 21 2026 (b): migration So What compares the administration's claims with the numbers, and the numbers with US food prices and remittances at home | 1.7.0 Dec 21 2026: migration hub block (US border encounters by origin from wha_migration_watch, read against the US wheel and the DHS/ICE actor) | 1.6.1 Nov 6 2026: chamber-control call is attributed (N outlets, not certified) | 1.6.0 Nov 4 2026 late: US wheel spoke count (how many hub spokes are reporting) + RSS with articles reads 'partial' even when some feeds 403 | 1.5.1: Nov 4 2026 pm: So What leads with the election result in the post-election window; RSS with some failed feeds reads 'partial', not 'http error' | 1.5.0 Nov 4 2026: results phase -- hedged mentions skipped, rung-2 needs corroboration, acceptance/concession lane, reported chamber control, plain headline | 1.4.1 Nov 1: pre-election gating, commentary + past-cycle guards
 # v1.4.0: NewsAPI through the shared gateway (budget, cache, stand-down).
 try:
     from newsapi_gateway import newsapi_fetch_probed as _newsapi_gw
@@ -2631,6 +2631,10 @@ try:
 except Exception:
     _mig_payload, _MIG_FACTS = None, {}
 try:
+    from wha_migration_watch import get_economy as _mig_economy
+except Exception:
+    _mig_economy = None
+try:
     from spoke_wheel_reader import HUB_REGISTRY as _HUB_REGISTRY
 except Exception:
     _HUB_REGISTRY = {}
@@ -2650,6 +2654,49 @@ def _fmt_m(month):
         return datetime.strptime(month, '%Y-%m').strftime('%b %Y')
     except Exception:
         return str(month or '')
+
+
+# What the administration says about migration, matched in the executive and
+# DHS/ICE actors' articles this scan. The claim is then set against the data.
+_MIG_CLAIMS = [
+    ('border_down', 'Border crossings are down',
+     ['lowest border', 'record low', 'historic low', 'most secure border', 'border is closed', 'zero releases',
+      'crossings have plummeted', 'crossings plummet', 'apprehensions down', 'border crossings down',
+      'lowest in history', 'lowest level']),
+    ('departures_up', 'More people are leaving (deportations and self-deportation)',
+     ['self-deport', 'self deport', 'mass deportation', 'deportations', 'removals', 'reverse migration',
+      'negative net migration', 'net migration negative', 'left the country', 'voluntary departure',
+      'cbp home', 'deportation flights']),
+    ('legal_down', 'Legal immigration is down',
+     ['legal immigration', 'green card', 'refugee admissions', 'refugee cap', 'visa pause', 'immigrant visas',
+      'travel ban', 'h-1b']),
+]
+
+
+def _claims_heard(actor_results):
+    heard = {k: {'count': 0, 'example': None} for k, _, _ in _MIG_CLAIMS}
+    seen = set()
+    for actor in ('us_executive', 'us_dhs_ice'):
+        for art in ((actor_results or {}).get(actor) or {}).get('articles') or []:
+            title = str(art.get('title') or '')
+            if title in seen:
+                continue
+            blob = (title + ' ' + str(art.get('description') or art.get('summary') or '')).lower()
+            for key, _, phrases in _MIG_CLAIMS:
+                if any(ph in blob for ph in phrases):
+                    heard[key]['count'] += 1
+                    if not heard[key]['example']:
+                        heard[key]['example'] = {'title': title[:180], 'source': art.get('source') or '',
+                                                 'url': art.get('url') or art.get('link') or ''}
+                    seen.add(title)
+    return heard
+
+
+def _fact_line(slug, contains):
+    for line, src in ((_MIG_FACTS or {}).get(slug) or {}).get('lines') or []:
+        if contains in line:
+            return line, src
+    return None, None
 
 
 def _migration_hub_block(actor_results, us_wheel):
@@ -2727,9 +2774,74 @@ def _migration_hub_block(actor_results, us_wheel):
         so_what.append('Enforcement rhetoric is running ahead of the border numbers (DHS/ICE actor at %s this scan). '
                        'The talk is about removals from inside the US, which lands on the origin spokes as returnees '
                        'and remittance risk, not as border traffic.' % int(round(dhs_score)))
-    hn = (_MIG_FACTS or {}).get('honduras') or {}
-    if hn.get('lines'):
-        so_what.append('Example from the Honduras spoke (%s): %s' % (hn.get('as_of', ''), hn['lines'][1][0]))
+    # 1) The administration's claims against the numbers
+    heard = _claims_heard(actor_results)
+    ret_line, ret_src = _fact_line('honduras', 'returned')
+    rem_line, rem_src = _fact_line('honduras', 'Remittances')
+    claims = []
+    for key, label, _ in _MIG_CLAIMS:
+        h = heard[key]
+        if key == 'border_down':
+            if state == 'rising':
+                verdict, check = 'disagrees', 'CBP encounters are rising (%s over three months).' % (('%+.0f%%' % chg) if isinstance(chg, (int, float)) else 'up')
+            elif low:
+                verdict, check = 'agrees', ('CBP counted %s encounters in %s, about %d%% of the %s peak.'
+                                            % (format(latest, ','), _fmt_m(month), int(round(100.0 * latest / peak_n)), _fmt_m(peak.get('month'))))
+            else:
+                verdict, check = 'partly', 'CBP encounters are %s but not near their low.' % state
+        elif key == 'departures_up':
+            verdict = 'partly' if ret_line else 'not_checked'
+            check = ('US removal totals are not in Asifah\'s data yet. From the origin side: ' + ret_line + ' (' + ret_src + ').') if ret_line \
+                else 'US removal totals are not in Asifah\'s data yet.'
+            if rem_line:
+                check += ' Yet money sent home has not fallen: ' + rem_line.split(';')[0] + ' (' + rem_src + ').'
+        else:
+            verdict, check = 'not_checked', 'Asifah has no legal-immigration data feed yet, so this claim is reported, not checked.'
+        claims.append({'claim': key, 'label': label, 'heard_this_scan': h['count'], 'example': h['example'],
+                       'verdict': verdict, 'check': check})
+    loud = [c for c in claims if c['heard_this_scan']]
+    if loud:
+        agree = [c['label'].split(' (')[0].lower() for c in loud if c['verdict'] == 'agrees']
+        _unchecked = [c for c in loud if c['verdict'] in ('partly', 'not_checked')]
+        so_what.append('The administration\'s migration message this scan: %s. %s' % (
+            '; '.join('%s (%d report%s)' % (c['label'], c['heard_this_scan'], '' if c['heard_this_scan'] == 1 else 's')
+                      for c in loud),
+            (('On the border, the numbers back the claim. ' if agree else '') +
+             ('The other claims can only be partly checked with open data (see the claims table).' if _unchecked else '')).strip()))
+
+    # 2) The numbers against the economy: US food prices and money sent home
+    econ = None
+    if _mig_economy:
+        try:
+            econ = _mig_economy()
+        except Exception:
+            econ = None
+    food = {r['series']: r for r in ((econ or {}).get('food') or [])}
+    allp, fah, fv = (food.get('CPIAUCSL') or {}).get('yoy_pct'), (food.get('CUSR0000SAF11') or {}).get('yoy_pct'), \
+        (food.get('CUSR0000SAF113') or {}).get('yoy_pct')
+    farm = ((econ or {}).get('farm_labour') or {}).get('lines') or []
+    if fv is not None and allp is not None:
+        lead = ('US farms lean on immigrant hands: %s ' % farm[0][0]) if farm else ''
+        if fv >= allp + 1.0:
+            so_what.append(lead + 'Fruit and vegetables, the most hand-picked part of the food basket, are up %+.1f%% on a '
+                           'year earlier against %+.1f%% for all prices. That is worth flagging next to low arrivals and '
+                           'more removals. Weather, tariffs and energy move these prices too, so the numbers sit side by '
+                           'side here; they do not prove a cause.' % (fv, allp))
+        else:
+            so_what.append(lead + 'Fruit and vegetables are up %+.1f%% on a year earlier against %+.1f%% for all prices, '
+                           'so the numbers do not show a farm-labour squeeze at the grocery store yet.' % (fv, allp))
+    remit = (econ or {}).get('remittances') or {}
+    rr = [(o['display'].split(' ', 1)[-1], remit.get(o['country'])) for o in origins if remit.get(o['country'])]
+    for o in origins:
+        r = remit.get(o['country']) or {}
+        o['remittances_pct_gdp'] = r.get('pct_gdp')
+        o['remittances_year'] = r.get('year')
+    if rr:
+        rr.sort(key=lambda t: -t[1]['pct_gdp'])
+        _parts = ['%s%% of GDP in %s' % (rr[0][1]['pct_gdp'], rr[0][0])] + ['%s%% in %s' % (t[1]['pct_gdp'], t[0]) for t in rr[1:]]
+        so_what.append('At home, money sent from abroad equals %s (World Bank, %s). The more a spoke depends on it, '
+                       'the harder a US removal drive or remittance rule lands on its economy and its politics, '
+                       'whatever happens at the border.' % (', '.join(_parts), rr[0][1].get('year')))
 
     return {
         'readable': True, 'latest_month': month, 'headline': headline, 'state': state,
@@ -2738,6 +2850,9 @@ def _migration_hub_block(actor_results, us_wheel):
         'origins': origins,
         'dhs_ice_score': round(dhs_score, 1),
         'so_what': so_what,
+        'claims_vs_numbers': claims,
+        'economy': {'food': (econ or {}).get('food'), 'farm_labour': (econ or {}).get('farm_labour'),
+                    'remittances': remit, 'sources': (econ or {}).get('sources')},
         'levers': [
             'Deportation and return flights (who receives them, and how many)',
             'Agreements to take third-country deportees',
