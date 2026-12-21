@@ -24,7 +24,7 @@ claims are attributed. '--' means the scale genuinely does not apply.
 COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 """
 
-__version__ = '1.2.0'   # Dec 21 2026: Bolivia | 1.1.0 Dec 6 2026 (b): Panama
+__version__ = '1.3.0'   # Dec 21 2026 (b): Honduras | 1.2.0 Dec 21 2026: Bolivia | 1.1.0 Dec 6 2026 (b): Panama
 RIPPLES_AS_OF = '2026-12-19'
 
 
@@ -59,6 +59,10 @@ UNASKED = {
     'bolivia': ('Does Bolivia\'s lithium end up feeding Chinese batteries, Russian state industry or a US-aligned '
                 'supply chain -- and can a government at 21% approval decide that without the street deciding for it, '
                 'when the answer reaches every carmaker and battery buyer in the world?'),
+    'honduras': ('If Honduras goes back to Taiwan, does Beijing make it pay -- and if Washington keeps deporting '
+                 'Hondurans while remittances keep the economy afloat, how long does the alignment with Washington '
+                 'hold at home, and what does the answer tell Guatemala, El Salvador and every capital still weighing '
+                 'Taipei against Beijing?'),
     'venezuela': ('Is the US-backed transition consolidating or fraying -- and does Venezuelan oil, the Russian, '
                   'Chinese and Iranian footholds and the Essequibo claim settle into Washington\'s orbit or become '
                   'the hemisphere\'s next contested ground?'),
@@ -276,6 +280,50 @@ RIPPLES = {
                              'Is violence in Colón spreading?'),
     },
     # ═══════════════════════════════════════════════════════════════════
+    # Dec 21 2026 (b): Honduras (facts as of Dec 21 2026; re-verify ~Feb 4 2027)
+    'honduras': {
+        'asfura_government': _r('Asfura took office in Jan 2026 after a close election and turned firmly toward Washington.',
+                                'Central America\'s governments read Honduras as a test of the new US alignment.',
+                                '--',
+                                '--',
+                                'Can Asfura hold the street while the China review, deportations and gangs all press at once?'),
+        'china_honduras': _r('Beijing\'s promised trade gains did not come; the review of the China deals is complete and pending.',
+                             'Guatemala, Belize and Haiti still recognise Taiwan; Nicaragua and El Salvador went to Beijing.',
+                             'A switch back would be the hemisphere\'s first reversal toward Taipei.',
+                             'Read in Beijing and Taipei, and by every capital weighing the same choice.',
+                             'Does Asfura announce the review\'s result -- and does Beijing answer?'),
+        'us_honduras': _r('Asfura aligned with Washington; deportations and extraditions are the daily substance.',
+                          'Soto Cano hosts the main US military presence in Central America.',
+                          'A test of the hemisphere\'s turn toward Washington since 2025.',
+                          '--',
+                          'Does Washington ask for more at Soto Cano, or on taking other countries\' deportees?'),
+        'migration': _r('Remittances carry a quarter or more of the economy; returns rose by a third in 2026.',
+                        'What happens to Honduran migration is a preview for Guatemala and El Salvador.',
+                        'The US border numbers are read in Washington before anywhere else.',
+                        '--',
+                        'Do remittances hold up as deportations rise?',
+                        'Does the US border count of Hondurans start rising again?'),
+        'gangs_security': _r('MS-13 and Barrio 18 run extortion across the cities; prisons are flashpoints.',
+                             'El Salvador\'s crackdown pushed gangs and copycat policies across the region.',
+                             'Violence is a main driver of migration north.',
+                             '--',
+                             'Does Asfura keep, harden or drop the state of exception?'),
+        'narco': _r('Cocaine flights land in La Mosquitia; coca is now grown inside Honduras.',
+                    'A transit country between South American producers and Mexico.',
+                    'Part of the cocaine route to the United States.',
+                    '--',
+                    'Do new extraditions reach politicians?'),
+        'mining': _r('Gold exports rose with the world price; mining, water and land are tied to violence (Juan López, 2024).',
+                     'Chinese mining concessions are spreading next door in Nicaragua.',
+                     '--',
+                     '--',
+                     'Does any Chinese or Russian company bid for Honduran gold?'),
+        'russia_honduras': _r('Russia\'s presence is diplomatic and small.',
+                              'Nicaragua is Russia\'s main partner in Central America.',
+                              '--',
+                              '--',
+                              'Does the announced diplomatic office open, and does anything follow it?'),
+    },
     # Dec 21 2026: Bolivia (facts as of Dec 21 2026; re-verify ~Feb 4 2027)
     'bolivia': {
         'paz_government': _r('Paz cut fuel subsidies, floated the boliviano and took an IMF programme; approval sits near 21%.',
