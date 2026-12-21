@@ -46,7 +46,7 @@ from datetime import datetime, timezone, timedelta
 from urllib.parse import quote as urlquote
 from flask import jsonify, request
 
-__version__ = '1.2.0'   # Dec 21 2026: Bolivia pulse (floating boliviano, lithium proxy, silver, gold) | 1.1.0 Dec 6 2026: Panama pulse (dollarised -- no currency tile; three listed proxies + copper)
+__version__ = '1.3.0'   # Dec 21 2026 (b): Honduras pulse (lempira, coffee, gold) | 1.2.0 Dec 21 2026: Bolivia pulse (floating boliviano, lithium proxy, silver, gold) | 1.1.0 Dec 6 2026: Panama pulse (dollarised -- no currency tile; three listed proxies + copper)
 
 CACHE_TTL = 6 * 3600
 TIMEOUT = 12
@@ -171,6 +171,16 @@ COUNTRIES = {
             'COMEX silver: one of Bolivia\'s biggest mineral exports (Potosí). A rising price brings in dollars.'),
         _cm('gold', 'Gold', 'GC=F', 'USD/oz',
             'COMEX gold: a top Bolivian export in 2025, much of it from small and informal mines.')]},
+    # Dec 21 2026 (b): Honduras. No stock market on free feeds. The lempira is a managed crawl, so its band is wide;
+    # remittances (dollars sent home) keep it steady. Coffee is the top export; gold rides the world price.
+    'honduras': {'code': 'HN', 'card_label': 'Honduras Financial Pulse', 'instruments': [
+        _fx('HNL', 'lempira', band=1.0,
+            extra='A managed currency that moves slowly; remittances from the US hold it up.'),
+        _cm('coffee', 'Coffee (Arabica)', 'KC=F', 'USc/lb',
+            'ICE Arabica coffee: Honduras\'s largest export and Central America\'s biggest crop. A rising price is good '
+            'news for its smallholders.'),
+        _cm('gold', 'Gold', 'GC=F', 'USD/oz',
+            'COMEX gold: Honduran gold exports (mostly the San Andrés mine) rose with the price, to about US$246M in 2025.')]},
 }
 
 
