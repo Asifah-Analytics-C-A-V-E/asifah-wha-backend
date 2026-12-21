@@ -720,14 +720,14 @@ def _score_rumint(scan_data):
 # each is graded by outlet count (2+ outlets = confirmed; one = reported once;
 # hedged = rumour). A keyword is not a war.
 # ============================================================
-VZ_PATTERN_ASOF = 'Dec 19 2026'
+VZ_PATTERN_ASOF = 'Dec 21 2026'
 
 VZ_PATTERN = [
     # ── pressure ──
     {'id': 'regime_change_goal', 'phase': 'pressure',
      'label': 'Regime change stated as the goal',
      'precedent': 'Months of "Maduro must go" from Washington before the raid.',
-     'standing': 'The President said after the Maduro raid that Cuba "is next", told the UN General Assembly (Sep 2026) that he seeks "fundamental change" in Cuba, and said on Dec 15 2026 that "something\'s going to happen with Cuba over the next two years".',
+     'standing': 'The President said after the Maduro raid that Cuba "is next", told the UN General Assembly (Sep 2026) that he seeks "fundamental change" in Cuba, and said on Dec 15 2026 that "something\'s going to happen with Cuba over the next two years". Dec 19 2026: Secretary Rubio called Cuba "a failed state" that "has to change"; the President said "some regimes will fall".',
      'terms': []},
     {'id': 'leader_indictment', 'phase': 'pressure',
      'label': 'Leadership indicted in US courts',
@@ -753,13 +753,18 @@ VZ_PATTERN = [
     {'id': 'contingency_planning', 'phase': 'preparation',
      'label': 'Military contingency planning reported',
      'precedent': 'Reported planning and a covert-action authorisation (Oct 2025).',
-     'standing': 'The Army Reserve is reviewing which support units could serve Southern Command for 90-120 days (CBS, Sep 25 2026). Dec 16 2026: NBC/ABC report plans to send possibly hundreds of extra troops to Guantanamo for exercises in the coming weeks (not confirmed; the Pentagon calls it routine readiness). No operational deployment orders reported.',
+     'standing': 'The Army Reserve is reviewing which support units could serve Southern Command for 90-120 days (CBS, Sep 25 2026). Dec 17 2026: CNN reported a Pentagon meeting with the Southern Command and Joint Special Operations commanders on Cuba options; an official told ABC action is not imminent. No operational deployment orders reported. (The Guantanamo troop build-up is read live, under forces massing.)',
      'terms': []},
     # ── final (live only) ──
     {'id': 'force_massing', 'phase': 'final',
      'label': 'Forces massing near Cuba',
      'precedent': 'An aircraft carrier group arrived in the Caribbean about seven weeks before the raid (Nov 2025).',
-     'terms': [('carrier', 'cuba'), ('carrier', 'caribbean'), ('portaaviones', 'cuba'),
+     # Dec 21 2026: the Guantanamo build-up (hundreds of troops incl. special operations and
+     # Marines, NBC Dec 15 / WSJ Dec 19) is the Cuba analogue of the carrier group off Venezuela.
+     'terms': [('aircraft carrier', 'cuba'), ('carrier group', 'caribbean'), ('portaaviones', 'cuba'),
+               ('troops', 'guantanamo'), ('marines', 'guantanamo'), ('special operations', 'guantanamo'),
+               ('soldiers', 'guantanamo'), ('tropas', 'guantanamo'), ('soldados', 'guantanamo'),
+               ('infantes de marina', 'guantanamo'), ('морпех', 'гуантанамо'), ('военных', 'гуантанамо'),
                ('amphibious', 'cuba'), ('marines', 'deploy', 'cuba'), ('troops', 'deploy', 'cuba'),
                ('warships', 'cuba', 'buildup'), ('military buildup', 'cuba'), ('build-up', 'cuba'),
                ('despliegue militar', 'cuba'), ('tropas', 'cuba', 'despliegue'),
@@ -788,9 +793,12 @@ VZ_PATTERN = [
                ('embassy', 'havana', 'clos'), ('embassy', 'havana', 'drawdown'), ('americans', 'leave cuba'),
                ('guantanamo', 'families', 'evacuat'), ('embajada', 'la habana', 'evacua')]},
     {'id': 'ultimatum', 'phase': 'final',
-     'label': 'Ultimatum to Havana',
+     'label': 'Ultimatum or exile offer to Havana',
      'precedent': 'Public deadlines and offers of exit to Maduro in the final weeks.',
-     'terms': [('ultimatum', 'cuba'), ('ultimatum', 'havana'), ('ultimatum', 'diaz-canel'),
+     # Dec 21 2026: the exile-in-Turkey offer (NYT, Dec 11) is the Cuba version of the exit offers to Maduro.
+     'terms': [('exile', 'castro'), ('exile', 'diaz-canel'), ('exile', 'cuban leaders'), ('exilio', 'castro'),
+               ('exilio', 'diaz-canel'), ('exilio', 'cupula'), ('fate of maduro',), ('suerte de maduro',),
+               ('destino de maduro',), ('ultimatum', 'cuba'), ('ultimatum', 'havana'), ('ultimatum', 'diaz-canel'),
                ('ultimatum', 'castro'), ('ultimatum', 'cuba'), ('deadline', 'diaz-canel'),
                ('diaz-canel', 'must leave'), ('ultimatum', 'la habana')]},
 ]

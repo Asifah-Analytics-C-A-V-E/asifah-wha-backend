@@ -49,6 +49,13 @@ FOREIGN_STATE_MEDIA = [
     # Iran
     (('hispantv', 'hispan tv', 'presstv', 'press tv', 'irna', 'tasnim', 'mehr news', 'mehrnews', 'fars news',
       'farsnews'), 'voice_of_iran'),
+    # Dec 21 2026: Google News feeds in Russian and Chinese name the outlet in its own
+    # script and carry its domain ("РИА Новости (ria.ru)"). Native names + domains here.
+    (('риа новости', 'тасс', 'rt на русском', 'russian.rt.com', 'russiatoday', 'sputnikglobe', 'вести.ru', 'vesti.ru',
+      'smotrim.ru', 'россия 24', 'первый канал', '1tv.ru', 'tvzvezda', 'телеканал звезда', 'rg.ru',
+      'российская газета'), 'voice_of_russia'),
+    (('新华', '人民网', '人民日报', 'people.com.cn', '环球时报', '环球网', 'huanqiu', '央视', 'cctv',
+      '中国新闻网', 'chinanews', '中国日报', '光明网', 'gmw.cn'), 'voice_of_china'),
 ]
 VOICE_LABELS = {'voice_of_russia': 'voice of Moscow', 'voice_of_china': 'voice of Beijing',
                 'voice_of_iran': 'voice of Tehran'}
@@ -56,7 +63,7 @@ VOICE_NOTE = ('Foreign state media (Russia, China, Iran) writing about this coun
               'those governments want said -- never scored, never counted as an outlet. The country\'s own '
               'state media is not in this list.')
 
-_BOUNDARY = re.compile(r'[a-z0-9]')
+_BOUNDARY = re.compile(r'[a-z0-9а-яё]')   # Cyrillic letters are word characters too (Dec 21 2026)
 
 
 def _hit(hay, needle):

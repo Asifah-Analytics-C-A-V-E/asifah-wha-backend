@@ -1,7 +1,23 @@
 """
 Asifah Analytics -- Cuba Rhetoric & Pressure Tracker
 WHA Backend Module
-v1.6.0 -- Dec 6 2026   (v1.5.0 Nov 4 2026; v1.4.0 earlier that day; v1.3.0 Jul 23 2026)
+v1.7.0 -- Dec 21 2026   (v1.6.0 Dec 6 2026; v1.5.0 Nov 4 2026; v1.3.0 Jul 23 2026)
+
+v1.7.0 (Dec 21 2026) -- "IF WASHINGTON MOVES" (cuba_scenario_watch 1.0.0)
+  * regime_change_scenario on the payload: US escalation signals (Guantanamo
+    build-up, exile offer, Pentagon option planning, principals' threats,
+    sanctions, ships; talks as the off-ramp), Cuba's alert (combat readiness,
+    "hell on earth", mobilisation), partner reactions read in Russian, Spanish,
+    Portuguese, Chinese and English (Russia, China, Venezuela, Nicaragua,
+    Mexico, Brazil, Iran, regional and UN bodies), and what sources say would
+    follow. Read, never forecast; never moves the theatre level.
+  * WHY NEW FEEDS: on Dec 21 GDELT returned 0 items in Spanish, Russian and
+    Chinese, Telegram was flood-waited (0 messages) and the Brave import fails,
+    so partner-language rhetoric was reaching the tracker from almost nowhere.
+    Eight Google News RSS searches run once per scan (the same 12h cycle, no
+    new loop). They feed the scenario and the Venezuela-pattern checklist only,
+    not the nine actors, so actor levels and the cadence baseline are unchanged.
+  * One extra top signal; partner stance on the Russia / China / Iran spokes.
 
 v1.6.0 (Dec 6 2026) -- THE NEW PLUMBING (wha_discipline + wha_ripples)
   * VOICE-OF: Russian, Chinese and Iranian state media are listed in
@@ -272,6 +288,16 @@ try:
 except ImportError as e:
     print(f"[Cuba Rhetoric] WARNING: cuba_signal_interpreter not available ({e})")
     _INTERPRETER_AVAILABLE = False
+
+# v1.7.0 (Dec 21 2026): the forcible-regime-change scenario -- partner reactions in their own
+# languages, US and Cuban signals, what sources say would follow. Optional.
+try:
+    from cuba_scenario_watch import (fetch_scenario_articles, build_cuba_scenario,
+                                     build_top_signal as _scenario_top_signal, partner_brief as _partner_brief)
+    _SCENARIO_AVAILABLE = True
+except ImportError as e:
+    print(f"[Cuba Rhetoric] WARNING: cuba_scenario_watch not available ({e})")
+    _SCENARIO_AVAILABLE = False
 
 # ── v2.1: Bluesky signal source (Trump Truth Social mirrors + USG accounts) ──
 # Optional — tracker continues to function if import fails (graceful degradation).
@@ -2378,7 +2404,10 @@ def _write_cuba_spokes(actor_results, result):
                 'ts': now, 'hub': hub, 'country': 'cuba', 'level': lvl,
                 'top_signal': top, 'why': cfg['why'], 'items': n, 'outlets': no,
                 'relationship': cfg['relationship'], 'trajectory': tj,
-                'source': 'rhetoric_tracker_cuba v1.5.0'}, ttl=CUBA_SPOKE_TTL):
+                # v1.7.0: what this hub says it would do if the US moved on Cuba
+                'reaction_if_us_moves': (_partner_brief(result.get('regime_change_scenario'), hub)
+                                         if _SCENARIO_AVAILABLE else None),
+                'source': 'rhetoric_tracker_cuba v1.7.0'}, ttl=CUBA_SPOKE_TTL):
             written.append(hub)
 
     # The US side: pressure level, raised by the Venezuela-pattern read when
@@ -2422,6 +2451,26 @@ def run_cuba_rhetoric_scan(force=False):
         articles = _fetch_all_articles()
         # v1.4.0: stale evidence out before anything is scored
         articles, stale_dropped = drop_stale(articles, MAX_ARTICLE_AGE_DAYS)
+
+        # v1.7.0: scenario feeds (Russian, Spanish, Portuguese, Chinese, English). The
+        # scenario reads the whole pool BEFORE split_voice -- it shows state media as
+        # what a government wants said, and never counts it as corroboration itself.
+        _scn_pool, _scn_counts, _scn_scored = list(articles), {}, []
+        if _SCENARIO_AVAILABLE:
+            try:
+                _scn_extra, _scn_counts = fetch_scenario_articles()
+                _scn_extra, _ = drop_stale(_scn_extra, MAX_ARTICLE_AGE_DAYS)
+                _seen = {a.get('url') or a.get('title') for a in _scn_pool}
+                for _a in _scn_extra:
+                    _k = _a.get('url') or _a.get('title')
+                    if _k and _k not in _seen:
+                        _seen.add(_k)
+                        _scn_pool.append(_a)
+                        _scn_scored.append(_a)
+                _scn_scored, _ = split_voice(_scn_scored)
+            except Exception as e:
+                print(f"[Cuba Rhetoric] scenario feeds error: {str(e)[:120]}")
+
         articles, _voice_items = split_voice(articles)      # v1.6.0
         if stale_dropped:
             print(f"[Cuba Rhetoric] Dropped {stale_dropped} items older than {MAX_ARTICLE_AGE_DAYS} days")
@@ -2790,7 +2839,7 @@ def run_cuba_rhetoric_scan(force=False):
             'timestamp':             datetime.now(timezone.utc).isoformat(),
             'from_cache':            False,
             'refresh_triggered':     True,
-            'version':               '1.6.0',
+            'version':               '1.7.0',
             'meanings':              CUBA_MEANINGS if _INTERPRETER_AVAILABLE else {},
             'evidence_rules': {
                 'max_article_age_days': MAX_ARTICLE_AGE_DAYS,
@@ -2806,9 +2855,18 @@ def run_cuba_rhetoric_scan(force=False):
         result['venezuela_pattern'] = None
         if _INTERPRETER_AVAILABLE and build_venezuela_pattern:
             try:
-                result['venezuela_pattern'] = build_venezuela_pattern(articles)
+                result['venezuela_pattern'] = build_venezuela_pattern(articles + _scn_scored)
             except Exception as e:
                 print(f"[Cuba Rhetoric] Venezuela pattern error: {str(e)[:120]}")
+
+        # v1.7.0: "If Washington moves" -- the regime-change scenario, read not forecast
+        result['regime_change_scenario'] = None
+        if _SCENARIO_AVAILABLE:
+            try:
+                result['regime_change_scenario'] = build_cuba_scenario(_scn_pool, _scn_counts)
+                print(f"[Cuba Scenario] {result['regime_change_scenario']['short']}")
+            except Exception as e:
+                print(f"[Cuba Rhetoric] scenario error: {str(e)[:120]}")
 
         # v2.4: Build top_signals[] AFTER result dict (needs theatre_level + so_what)
         top_signals = []
@@ -2823,6 +2881,13 @@ def run_cuba_rhetoric_scan(force=False):
             except Exception as e:
                 print(f"[Cuba Rhetoric] build_top_signals error: {str(e)[:120]}")
                 top_signals = []
+        if _SCENARIO_AVAILABLE and result.get('regime_change_scenario'):
+            try:
+                _ss = _scenario_top_signal(result['regime_change_scenario'])
+                if _ss:
+                    top_signals = list(top_signals or []) + [_ss]
+            except Exception as e:
+                print(f"[Cuba Rhetoric] scenario top signal error: {str(e)[:120]}")
         result['top_signals'] = sorted(top_signals or [], key=lambda s_: -int(s_.get('priority', 0) or 0))
         result['top_indicator'] = ''
         if _INTERPRETER_AVAILABLE:
