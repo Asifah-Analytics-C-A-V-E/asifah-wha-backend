@@ -46,7 +46,7 @@ from datetime import datetime, timezone, timedelta
 from urllib.parse import quote as urlquote
 from flask import jsonify, request
 
-__version__ = '1.1.0'   # Dec 6 2026: Panama pulse (dollarised -- no currency tile; three listed proxies + copper)
+__version__ = '1.2.0'   # Dec 21 2026: Bolivia pulse (floating boliviano, lithium proxy, silver, gold) | 1.1.0 Dec 6 2026: Panama pulse (dollarised -- no currency tile; three listed proxies + copper)
 
 CACHE_TTL = 6 * 3600
 TIMEOUT = 12
@@ -156,6 +156,21 @@ COUNTRIES = {
             tile='FIRST_QUANTUM', substitute=True),
         _cm('copper', 'Copper', 'HG=F', 'USD/lb',
             'COMEX copper: what a restarted Cobre Panamá would sell into. Rising = a bigger prize for a restart.')]},
+    # Dec 21 2026: Bolivia. The boliviano floated on Jun 29 2026 (it had been pegged at 6.96 since 2011), so the
+    # currency tile is live news, with a wider band. Bolivia has no lithium producer listed abroad and its own
+    # stock market is too thin for free feeds: SQM, Chile's Lithium Triangle producer, stands in as a PROXY for
+    # the lithium price. Silver and gold are among Bolivia's largest exports (2025).
+    'bolivia': {'code': 'BO', 'card_label': 'Bolivia Financial Pulse', 'instruments': [
+        _fx('BOB', 'boliviano', band=1.5,
+            extra='Floating since Jun 29 2026 (pegged at 6.96 before). Free feeds may lag the street rate.'),
+        _eq('sqm', 'SQM (lithium)', 'SQM', 'USD', 'nyse',
+            'PROXY: a Chilean lithium producer listed in New York, standing in for the lithium price that Bolivia\'s '
+            'contracts and law are being written against. Not a Bolivian company.',
+            tile='LITHIUM_PROXY', substitute=True),
+        _cm('silver', 'Silver', 'SI=F', 'USD/oz',
+            'COMEX silver: one of Bolivia\'s biggest mineral exports (Potosí). A rising price brings in dollars.'),
+        _cm('gold', 'Gold', 'GC=F', 'USD/oz',
+            'COMEX gold: a top Bolivian export in 2025, much of it from small and informal mines.')]},
 }
 
 

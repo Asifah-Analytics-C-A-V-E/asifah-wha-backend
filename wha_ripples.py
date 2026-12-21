@@ -24,7 +24,7 @@ claims are attributed. '--' means the scale genuinely does not apply.
 COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 """
 
-__version__ = '1.1.0'   # Dec 6 2026 (b): Panama
+__version__ = '1.2.0'   # Dec 21 2026: Bolivia | 1.1.0 Dec 6 2026 (b): Panama
 RIPPLES_AS_OF = '2026-12-19'
 
 
@@ -56,6 +56,9 @@ UNASKED = {
              'from Florida?'),
     'panama': ('If El Niño squeezes the canal while Washington and Beijing fight over its ports, who does Panama keep happy '
                '-- and who pays more to ship: US farmers and LNG exporters, Asian buyers, or Panama itself?'),
+    'bolivia': ('Does Bolivia\'s lithium end up feeding Chinese batteries, Russian state industry or a US-aligned '
+                'supply chain -- and can a government at 21% approval decide that without the street deciding for it, '
+                'when the answer reaches every carmaker and battery buyer in the world?'),
     'venezuela': ('Is the US-backed transition consolidating or fraying -- and does Venezuelan oil, the Russian, '
                   'Chinese and Iranian footholds and the Essequibo claim settle into Washington\'s orbit or become '
                   'the hemisphere\'s next contested ground?'),
@@ -271,6 +274,56 @@ RIPPLES = {
                              'Panama is a hub on the cocaine route to North America and Europe.',
                              'Money laundering through Panama has drawn FATF and EU listings before.',
                              'Is violence in Colón spreading?'),
+    },
+    # ═══════════════════════════════════════════════════════════════════
+    # Dec 21 2026: Bolivia (facts as of Dec 21 2026; re-verify ~Feb 4 2027)
+    'bolivia': {
+        'paz_government': _r('Paz cut fuel subsidies, floated the boliviano and took an IMF programme; approval sits near 21%.',
+                             'The clearest case of South America\'s turn from the old left bloc.',
+                             'Bolivia\'s stability decides whether the post-MAS realignment toward Washington holds.',
+                             '--',
+                             'Does the January 2027 fuel price change bring the roads out again?'),
+        'fuel_dollars': _r('Fuel queues, a floating boliviano and an IMF bridge loan.',
+                           'Diesel comes from Argentina, Chile and Peru; gas still goes to Brazil.',
+                           'A debt or currency break would be the hemisphere\'s first sovereign crisis of the new cycle.',
+                           '--',
+                           'Are IMF reviews and disbursements on schedule?'),
+        'lithium': _r('Lithium is the government\'s main hope for dollars, and its most contested file.',
+                      'The Lithium Triangle\'s third corner, beside Chile and Argentina.',
+                      'Who develops it shows whether the US or China anchors South America\'s critical minerals.',
+                      'The largest identified lithium resource on Earth; the decision reaches every battery supply chain.',
+                      'Does the legislature approve, cancel or rewrite the CBC and Uranium One contracts?',
+                      'What does the lithium law say about foreign partners?'),
+        'morales_chapare': _r('Morales holds the Chapare under an arrest warrant and can still put his base on the roads.',
+                              '--',
+                              'The last major figure of the old Bolivarian left still able to mobilise a country.',
+                              '--',
+                              'Arrest, negotiation or a new mobilisation?'),
+        'armed_forces': _r('The army tried a coup in 2024 and was used against blockades in 2026.',
+                           '--',
+                           'Civil-military relations are a bellwether for the hemisphere\'s fragile democracies.',
+                           '--',
+                           'Does the army stay under civilian control if the streets fill again?'),
+        'us_bolivia': _r('Ambassadors and the DEA are back after 17 years; a critical-minerals MOU was signed in April 2026.',
+                         'Neighbours read Bolivia\'s reset as part of a wider US security push in the Andes.',
+                         'One of the biggest US security realignments in the hemisphere this decade.',
+                         'A US-aligned Bolivia changes who can count on its lithium.',
+                         'Does the minerals MOU turn into a contract?'),
+        'china_bolivia': _r('China is the largest import supplier and a creditor; the CATL-linked lithium contract is under review.',
+                            'China is South America\'s top trading partner; Bolivia shows how far it can be pushed back.',
+                            'A test of whether China keeps a foothold in the Lithium Triangle\'s richest corner.',
+                            'CATL is the world\'s largest battery maker.',
+                            'Does Beijing answer a cancelled contract, or wait?'),
+        'russia_bolivia': _r('Rosatom built a nuclear research centre in El Alto; Uranium One holds an unapproved lithium contract.',
+                             '--',
+                             'One of Russia\'s few strategic footholds in South America.',
+                             'A Russian state firm in the lithium race.',
+                             'Does Paz keep or cancel the Uranium One contract?'),
+        'crime_coca': _r('Coca, cocaine and Brazilian gangs in the east; the DEA is back.',
+                         'Cocaine moves on to Brazil, Paraguay and Argentina.',
+                         'A supply route for South American cocaine to Europe.',
+                         '--',
+                         'Do the new US-backed units change seizures or violence?'),
     },
     # ═══════════════════════════════════════════════════════════════════
     'chile': {
