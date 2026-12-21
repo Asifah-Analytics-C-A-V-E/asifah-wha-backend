@@ -392,8 +392,8 @@ def _build_prose(profile, band, lit, comps, composite):
                 'read is the better instrument while this one is quiet.' % disp)
 
     names = ', '.join(c['label'].split('(')[0].strip().lower() for c in lit)
-    parts = ['%s elite-fracture read: %d of 7 components active (composite %.1f) -- %s.'
-             % (disp, len(lit), composite, names)]
+    parts = ['%s elite-fracture read: %d of 7 components active -- %s.'
+             % (disp, len(lit), names)]
 
     inv = [c for c in lit if c.get('inverse')]
     if inv:

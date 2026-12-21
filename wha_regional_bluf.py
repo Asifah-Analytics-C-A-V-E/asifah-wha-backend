@@ -433,7 +433,7 @@ def _extract_diplomatic_signals(theatre, raw_data, threat_int):
                 'pressure_type':  'diplomatic',
                 'short_text':     f'{flag} {display}: Diplomatic track {short_status} ({scenario[:40]})',
                 'long_text':      f'{flag} {display} diplomatic track: {active_count} active + '
-                                  f'{signaled_count} signaled off-ramp triggers (score {score}/100). '
+                                  f'{signaled_count} signaled off-ramp triggers. '
                                   f'Scenario: {scenario}.',
                 'diplomatic_active_count':   active_count,
                 'diplomatic_signaled_count': signaled_count,
@@ -510,7 +510,7 @@ def _synthesize_top_signals_legacy(theatre, raw_data, threat_int, score, so_what
             'short_text': raw_data.get('signal_text_short') or
                           f'{flag} {display} L{effective_level} — {tracker_label}',
             'long_text':  raw_data.get('signal_text_long') or
-                          f'{flag} {display} at {_ts_level(effective_level)} -- {tracker_label} (score {score}/100)',
+                          f'{flag} {display} at {_ts_level(effective_level)} -- {tracker_label}',
         })
 
     # CUBA-SPECIFIC vector signals (legacy fallback)
