@@ -52,7 +52,7 @@ from datetime import datetime, timezone, timedelta
 
 import requests
 
-__version__ = '1.0.0'
+__version__ = '1.0.1'   # Dec 21 2026 (b): a worker that finds the lock held retries in 20 minutes instead of 12 hours (a redeploy mid-cycle left the first read waiting half a day)
 
 UPSTASH_REDIS_URL = os.environ.get('UPSTASH_REDIS_URL') or os.environ.get('UPSTASH_REDIS_REST_URL')
 UPSTASH_REDIS_TOKEN = os.environ.get('UPSTASH_REDIS_TOKEN') or os.environ.get('UPSTASH_REDIS_REST_TOKEN')
@@ -311,18 +311,25 @@ def get_payload():
     return {'version': __version__, 'countries': {}, 'note': 'First read not in yet; it runs a few minutes after a deploy.'}
 
 
+RETRY_SECONDS = 20 * 60
+
+
 def _bg_loop():
     time.sleep(BOOT_DELAY_SECONDS)
     while True:
+        have_fresh = False
         try:
             stored = _redis_get(CACHE_KEY)
             if stored and _age_hours(stored) < FRESH_HOURS:
                 _mem.update(data=stored, at=time.time())
+                have_fresh = True
             elif _acquire_lock():
-                run_cycle()
+                have_fresh = bool(run_cycle())
+            else:
+                print('[Hazard Watch] another worker holds this cycle; checking again in 20 min')
         except Exception as e:
             print('[Hazard Watch] cycle error: %s' % str(e)[:160])
-        time.sleep(CYCLE_HOURS * 3600)
+        time.sleep(CYCLE_HOURS * 3600 if have_fresh else RETRY_SECONDS)
 
 
 def register_hazard_endpoints(app, start_background=True):
