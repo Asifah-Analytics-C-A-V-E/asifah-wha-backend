@@ -62,7 +62,7 @@ from datetime import datetime, timezone
 
 import requests
 
-__version__ = '1.0.0'
+__version__ = '1.1.0'   # Dec 21 2026 (b): economy read for the US hub So What: US food prices (BLS CPI via FRED, key already on Render) and remittances as % of GDP (World Bank), refreshed weekly; dated farm-labour facts (USDA ERS)
 
 UPSTASH_REDIS_URL = os.environ.get('UPSTASH_REDIS_URL') or os.environ.get('UPSTASH_REDIS_REST_URL')
 UPSTASH_REDIS_TOKEN = os.environ.get('UPSTASH_REDIS_TOKEN') or os.environ.get('UPSTASH_REDIS_REST_TOKEN')
@@ -89,6 +89,100 @@ FALLING_RATIO = 0.67
 MIN_MONTHLY_FOR_RISING = 1000
 
 # Dated reference facts. Each line names its source and date; the page shows them as context, never as a level.
+# ── economy read (v1.1.0): what the migration numbers sit next to ────────
+# Rachel, Dec 21 2026: compare the numbers against the economy in the US and
+# in the home countries, e.g. agricultural labour vs food prices. Free data
+# only, refreshed once a week (CPI is monthly, remittances yearly).
+ECON_KEY = 'migration:econ:v1'
+ECON_REFRESH_SECONDS = 7 * 24 * 3600
+ECON_TTL_SECONDS = 30 * 24 * 3600
+WB_REMIT_URL = 'https://api.worldbank.org/v2/country/%s/indicator/BX.TRF.PWKR.DT.GD.ZS'
+REMIT_ISO = {'mexico': 'MEX', 'guatemala': 'GTM', 'honduras': 'HND', 'el_salvador': 'SLV'}
+FOOD_SERIES = [('CPIAUCSL', 'All prices'), ('CUSR0000SAF11', 'Food at home'),
+               ('CUSR0000SAF113', 'Fruits and vegetables')]
+FARM_LABOUR_FACTS = {
+    'as_of': '2026-12-21',
+    'lines': [
+        ('In 2020-22 only 32% of crop farmworkers in manual jobs were US-born, and 42% held no work authorization.',
+         'USDA Economic Research Service, from the National Agricultural Workers Survey (NAWS)'),
+        ('H-2A guest-worker positions approved rose from about 48,000 in FY2005 to about 385,000 in FY2024.',
+         'USDA Economic Research Service'),
+    ],
+}
+_econ_lock = threading.Lock()
+_econ_mem = {'data': None, 'at': 0.0}
+
+
+def _fetch_food():
+    try:
+        from economic_indicators_us import _fred_compute_yoy
+    except Exception:
+        return None
+    out = []
+    for sid, label in FOOD_SERIES:
+        try:
+            o = _fred_compute_yoy(sid)
+        except Exception:
+            o = None
+        out.append({'series': sid, 'label': label,
+                    'yoy_pct': round(float(o['value']), 1) if o else None,
+                    'month': (o or {}).get('date', '')[:7] or None})
+    return out if any(r['yoy_pct'] is not None for r in out) else None
+
+
+def _fetch_remittances():
+    codes = ';'.join(REMIT_ISO.values())
+    r = requests.get(WB_REMIT_URL % codes, params={'format': 'json', 'mrnev': 1}, timeout=20,
+                     headers={'User-Agent': UA})
+    r.raise_for_status()
+    doc = r.json()
+    rows = doc[1] if isinstance(doc, list) and len(doc) > 1 and isinstance(doc[1], list) else []
+    by_iso = {}
+    for row in rows:
+        if row.get('value') is None:
+            continue
+        by_iso[row.get('countryiso3code')] = {'pct_gdp': round(float(row['value']), 1), 'year': row.get('date')}
+    return {slug: by_iso.get(iso) for slug, iso in REMIT_ISO.items()} if by_iso else None
+
+
+def get_economy(force=False):
+    """Food prices in the US and remittance dependence at home. Weekly, shared by all workers via Redis."""
+    if not force and _econ_mem['data'] and time.time() - _econ_mem['at'] < 3600:
+        return _econ_mem['data']
+    cached = _redis_get(ECON_KEY)
+    if cached and not force and _age_seconds({'checked_at': cached.get('fetched_at')}) < ECON_REFRESH_SECONDS:
+        _econ_mem.update(data=cached, at=time.time())
+        return cached
+    if not _econ_lock.acquire(blocking=False):
+        return cached or {'success': False, 'note': 'Economy read in progress.'}
+    try:
+        food, remit, errs = None, None, []
+        try:
+            food = _fetch_food()
+        except Exception as e:
+            errs.append('food: %s' % str(e)[:80])
+        try:
+            remit = _fetch_remittances()
+        except Exception as e:
+            errs.append('remittances: %s' % str(e)[:80])
+        if cached:  # keep the last good half if one source fails
+            food = food or cached.get('food')
+            remit = remit or cached.get('remittances')
+        payload = {
+            'success': bool(food or remit), 'fetched_at': datetime.now(timezone.utc).isoformat(),
+            'food': food, 'remittances': remit, 'farm_labour': FARM_LABOUR_FACTS, 'errors': errs,
+            'sources': {'food': 'US Bureau of Labor Statistics CPI, via FRED (St. Louis Fed)',
+                        'remittances': 'World Bank, personal remittances received (% of GDP)'},
+        }
+        _redis_set(ECON_KEY, payload, ttl=ECON_TTL_SECONDS)
+        _econ_mem.update(data=payload, at=time.time())
+        print('[Migration Watch] economy read: food=%s remittances=%s%s' % (
+            bool(food), bool(remit), (' | ' + '; '.join(errs)) if errs else ''))
+        return payload
+    finally:
+        _econ_lock.release()
+
+
 # Re-verify on the 45-day cycle (next ~Feb 4 2027).
 FACTS = {
     'honduras': {
@@ -378,6 +472,10 @@ def _bg_loop():
             get_payload()
         except Exception as e:
             print('[Migration Watch] background error: %s' % str(e)[:160])
+        try:
+            get_economy()
+        except Exception as e:
+            print('[Migration Watch] economy error: %s' % str(e)[:160])
         time.sleep(LOOP_SECONDS)
 
 
@@ -391,6 +489,13 @@ def register_migration_endpoints(app, force_gate=None, start_background=True):
             if force:
                 force = force_gate(request.path) if force_gate else True
             return jsonify(get_payload(force=force))
+        except Exception as e:
+            return jsonify({'success': False, 'error': str(e)[:200]}), 500
+
+    @app.route('/api/wha/migration/economy', methods=['GET'])
+    def api_wha_migration_economy():
+        try:
+            return jsonify(get_economy())
         except Exception as e:
             return jsonify({'success': False, 'error': str(e)[:200]}), 500
 
