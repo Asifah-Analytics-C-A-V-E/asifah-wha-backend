@@ -112,7 +112,7 @@ DEFAULT_MAX_ARTICLES   = 25
 UPSTASH_URL   = os.environ.get('UPSTASH_REDIS_URL', '') or os.environ.get('UPSTASH_REDIS_REST_URL', '')
 UPSTASH_TOKEN = os.environ.get('UPSTASH_REDIS_TOKEN', '') or os.environ.get('UPSTASH_REDIS_REST_TOKEN', '')
 NEWSAPI_KEY   = os.environ.get('NEWSAPI_KEY', '')   # legacy; deleted from Render 18 Oct 2026
-TRACKER_VERSION = '1.6.1'   # Nov 6 2026: chamber-control call is attributed (N outlets, not certified) | 1.6.0 Nov 4 2026 late: US wheel spoke count (how many hub spokes are reporting) + RSS with articles reads 'partial' even when some feeds 403 | 1.5.1: Nov 4 2026 pm: So What leads with the election result in the post-election window; RSS with some failed feeds reads 'partial', not 'http error' | 1.5.0 Nov 4 2026: results phase -- hedged mentions skipped, rung-2 needs corroboration, acceptance/concession lane, reported chamber control, plain headline | 1.4.1 Nov 1: pre-election gating, commentary + past-cycle guards
+TRACKER_VERSION = '1.7.0'   # Dec 21 2026: migration hub block (US border encounters by origin from wha_migration_watch, read against the US wheel and the DHS/ICE actor) | 1.6.1 Nov 6 2026: chamber-control call is attributed (N outlets, not certified) | 1.6.0 Nov 4 2026 late: US wheel spoke count (how many hub spokes are reporting) + RSS with articles reads 'partial' even when some feeds 403 | 1.5.1: Nov 4 2026 pm: So What leads with the election result in the post-election window; RSS with some failed feeds reads 'partial', not 'http error' | 1.5.0 Nov 4 2026: results phase -- hedged mentions skipped, rung-2 needs corroboration, acceptance/concession lane, reported chamber control, plain headline | 1.4.1 Nov 1: pre-election gating, commentary + past-cycle guards
 # v1.4.0: NewsAPI through the shared gateway (budget, cache, stand-down).
 try:
     from newsapi_gateway import newsapi_fetch_probed as _newsapi_gw
@@ -2618,6 +2618,138 @@ def _us_wheel_summary():
     }
 
 
+# ════════════════════════════════════════════════════════════════════
+# MIGRATION HUB (v1.7.0 Dec 21 2026)
+# The US is the hub that migration in the hemisphere points at. The sensor
+# (wha_migration_watch: CBP southwest border encounters by citizenship) is
+# shown as stats on us-stability.html and on each origin's stability page.
+# This block is the ANALYST read: what the inbound numbers mean for the US
+# wheel. It never sets the US level; it is context for the rhetoric page.
+# ════════════════════════════════════════════════════════════════════
+try:
+    from wha_migration_watch import get_payload as _mig_payload, FACTS as _MIG_FACTS
+except Exception:
+    _mig_payload, _MIG_FACTS = None, {}
+try:
+    from spoke_wheel_reader import HUB_REGISTRY as _HUB_REGISTRY
+except Exception:
+    _HUB_REGISTRY = {}
+
+_MIG_ORIGINS = [
+    ('mexico', '\U0001F1F2\U0001F1FD Mexico', 'mexico-stability.html'),
+    ('guatemala', '\U0001F1EC\U0001F1F9 Guatemala', None),
+    ('honduras', '\U0001F1ED\U0001F1F3 Honduras', 'honduras-stability.html'),
+    ('el_salvador', '\U0001F1F8\U0001F1FB El Salvador', None),
+    ('other', '\U0001F30E Every other nationality', None),
+]
+_MIG_LOW_SHARE_OF_PEAK = 0.15
+
+
+def _fmt_m(month):
+    try:
+        return datetime.strptime(month, '%Y-%m').strftime('%b %Y')
+    except Exception:
+        return str(month or '')
+
+
+def _migration_hub_block(actor_results, us_wheel):
+    """Inbound migration read against the US wheel. Facts from the sensor, meaning added here."""
+    if not _mig_payload:
+        return {'readable': False, 'headline': 'Migration watch is not installed on this backend.'}
+    try:
+        p = _mig_payload()
+    except Exception as e:
+        return {'readable': False, 'headline': 'Migration watch could not be read: ' + str(e)[:80]}
+    if not p or not p.get('success'):
+        return {'readable': False, 'headline': 'Border data has not been read yet -- unread, not steady.'}
+    C = p.get('countries') or {}
+    allc = C.get('all') or {}
+    latest = int(allc.get('latest') or 0)
+    month = p.get('latest_month')
+    peak = allc.get('peak_since_2018') or {}
+    peak_n = int(peak.get('encounters') or 0)
+    chg = allc.get('change_3m_pct')
+    state = allc.get('state', 'unread')
+
+    # spoke classes on the US wheel (what kind of partner each origin is)
+    classes = ((_HUB_REGISTRY.get('us') or {}).get('node_classes') or {})
+    wheel_rows = {}
+    for bucket in ('lit', 'dark', 'not_reporting'):
+        for sp in (us_wheel or {}).get(bucket) or []:
+            wheel_rows[sp.get('country')] = sp
+    origins = []
+    for slug, display, page in _MIG_ORIGINS:
+        c = C.get(slug) or {}
+        n = int(c.get('latest') or 0)
+        sp = wheel_rows.get(slug) or {}
+        origins.append({
+            'country': slug, 'display': display, 'page': page,
+            'state': c.get('state', 'unread'), 'latest': n,
+            'share_pct': round(100.0 * n / latest, 1) if latest else None,
+            'change_3m_pct': c.get('change_3m_pct'),
+            'us_spoke_class': sp.get('node_class') or classes.get(slug),
+            'spoke_state': sp.get('state') or ('no tracker' if slug in ('guatemala', 'el_salvador', 'other') else 'unknown'),
+            'spoke_level': sp.get('level'),
+        })
+
+    headline = ('%s: %s encounters at the US southwest border (%s a year earlier); the last three months are %s on '
+                'the same months a year earlier.' % (
+                    _fmt_m(month), format(latest, ','), format(int(allc.get('year_earlier') or 0), ','),
+                    ('%+.0f%%' % chg) if isinstance(chg, (int, float)) else 'n/a'))
+    if peak_n:
+        headline += ' Peak since Oct 2018: %s in %s.' % (format(peak_n, ','), _fmt_m(peak.get('month')))
+
+    dhs = (actor_results or {}).get('us_dhs_ice') or {}
+    dhs_score = float(dhs.get('actor_score') or 0)
+    low = bool(peak_n) and latest < _MIG_LOW_SHARE_OF_PEAK * peak_n
+
+    so_what = []
+    if state == 'rising':
+        so_what.append('Crossings are rising (%s over three months on a year earlier). When the border rises, migration '
+                       'becomes the main thing the US hub asks of its spokes: Mexico first, as the transit country and '
+                       'enforcement partner, then the countries people are leaving. Read the Mexico and origin spoke pages '
+                       'for whether those governments are being pressed in public.' % (('%+.0f%%' % chg) if isinstance(chg, (int, float)) else 'up'))
+    elif low:
+        so_what.append('The border is no longer where the US meets its migration spokes. With crossings at about %d%% of the '
+                       '%s peak, US leverage over Mexico and Central America runs outbound instead: deportation and return '
+                       'flights, agreements to take other countries\' deportees, remittance rules and Temporary Protected '
+                       'Status. The spokes most exposed are the ones whose economies lean on remittances and that receive '
+                       'returnees, not the ones at the border.' % (int(round(100.0 * latest / peak_n)), _fmt_m(peak.get('month'))))
+    else:
+        so_what.append('Crossings are %s. Migration stays a standing item between the US and its southern spokes, but the '
+                       'border numbers alone are not driving it this month.' % ('falling' if state == 'falling' else 'steady'))
+    against = [o['display'].split(' ', 1)[-1] for o in origins
+               if o['state'] == 'rising' and state != 'rising' and o['country'] != 'other']
+    if against:
+        so_what.append('Against the overall trend, encounters of people from %s are rising. That is a spoke-level signal '
+                       'worth reading on its own page before it shows in the total.' % ', '.join(against))
+    if dhs_score >= 50 and (low or state != 'rising'):
+        so_what.append('Enforcement rhetoric is running ahead of the border numbers (DHS/ICE actor at %s this scan). '
+                       'The talk is about removals from inside the US, which lands on the origin spokes as returnees '
+                       'and remittance risk, not as border traffic.' % int(round(dhs_score)))
+    hn = (_MIG_FACTS or {}).get('honduras') or {}
+    if hn.get('lines'):
+        so_what.append('Example from the Honduras spoke (%s): %s' % (hn.get('as_of', ''), hn['lines'][1][0]))
+
+    return {
+        'readable': True, 'latest_month': month, 'headline': headline, 'state': state,
+        'total': {'latest': latest, 'year_earlier': allc.get('year_earlier'), 'avg_3m': allc.get('avg_3m'),
+                  'change_3m_pct': chg, 'peak_since_2018': peak, 'series_24m': allc.get('series_24m')},
+        'origins': origins,
+        'dhs_ice_score': round(dhs_score, 1),
+        'so_what': so_what,
+        'levers': [
+            'Deportation and return flights (who receives them, and how many)',
+            'Agreements to take third-country deportees',
+            'Remittance rules and taxes',
+            'Temporary Protected Status decisions',
+            'Asylum access at the border and in third countries',
+        ],
+        'source': p.get('source'), 'scope_note': p.get('scope_note'),
+        'framing': 'Asifah does not make its own predictions: this reads what open sources and official data report.',
+    }
+
+
 def run_us_rhetoric_scan(force=False):
     """Run a full US rhetoric scan. Returns the result dict."""
     global _scan_running
@@ -2807,6 +2939,11 @@ def run_us_rhetoric_scan(force=False):
 
         # Phase 6b (v1.6.0): the US WHEEL -- how many hub spokes are reporting
         us_wheel = _us_wheel_summary()
+        # v1.7.0: inbound migration read against the wheel (context, never sets the level)
+        try:
+            migration_hub = _migration_hub_block(actor_results, us_wheel)
+        except Exception as _mh_err:
+            migration_hub = {'readable': False, 'headline': 'Migration hub read failed: ' + str(_mh_err)[:80]}
 
         # Phase 7: build full result
         elapsed = round(time.time() - start_time, 1)
@@ -2849,6 +2986,7 @@ def run_us_rhetoric_scan(force=False):
             'sensed':                  sensed,
             'governance':              governance,
             'us_wheel':                us_wheel,
+            'migration_hub':           migration_hub,
             'mobilization':            mobilization,
             'source_counts':           _compute_source_counts(articles),
             # v1.3 - what each fetcher actually did, as opposed to whether
