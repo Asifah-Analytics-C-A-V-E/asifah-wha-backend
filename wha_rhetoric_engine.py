@@ -57,7 +57,7 @@ from urllib.parse import quote_plus
 
 import requests
 
-__version__ = '1.1.1'   # Dec 6 2026 (b): optional 4th item on a Google query = edition code (Chinese-language search for Panama) | 1.1.0 Dec 6 2026: voice-of lane, historical-year guard, ripple chains, unasked question (wha_discipline) | v1.0.2 Nov 11 2026: the theatre read names what happened instead of 'X reads level N this cycle' | v1.0.1 Nov 4 2026 night: no duplicate So What when an event bullet already covers its vector
+__version__ = '1.1.2'   # Dec 21 2026: spoke lines name the reporting behind them (headline + outlet, or tripwire + outlets) and carry up to 3 evidence items | 1.1.1 Dec 6 2026 (b): optional 4th item on a Google query = edition code (Chinese-language search for Panama) | 1.1.0 Dec 6 2026: voice-of lane, historical-year guard, ripple chains, unasked question (wha_discipline) | v1.0.2 Nov 11 2026: the theatre read names what happened instead of 'X reads level N this cycle' | v1.0.1 Nov 4 2026 night: no duplicate So What when an event bullet already covers its vector
 
 try:
     import feedparser
@@ -515,12 +515,36 @@ class CountryRhetoricTracker:
             corro = [t for t in tripwires_global if t.get('actor') == actor and t.get('grade') == 'corroborated']
             hub_name = self.c.get('hub_names', {}).get(hub, hub.upper() if len(hub) <= 3 else hub.title())
             pair = '%s-%s' % (hub_name, self.name)
+            # v1.1.2 (Dec 21 2026): a lit spoke names what is behind it. The
+            # line leads with the actual reporting (headline and outlet, or
+            # the tripwire and who reported it) so the wheel never shows a
+            # bare "busier than usual". The reader cuts top_signal at 120
+            # characters, so the substance comes first. Up to three items
+            # ride along as 'evidence' for the wheel cards to show.
+            single = [t for t in tripwires_global if t.get('actor') == actor and t.get('grade') == 'single_source']
+            evidence = []
+            for x in (a.get('top_articles') or [])[:3]:
+                t = str(x.get('title') or '').strip()
+                if t:
+                    evidence.append({'title': t[:200], 'url': x.get('url', ''),
+                                     'outlet': x.get('source') or x.get('outlet') or '',
+                                     'published': x.get('published', '')})
+            lead = ''
+            if evidence:
+                h = evidence[0]['title']
+                h = h if len(h) <= 62 else h[:58].rsplit(' ', 1)[0] + '...'
+                lead = '"%s"%s' % (h, (' (%s)' % evidence[0]['outlet']) if evidence[0]['outlet'] else '')
             if corro:
-                top = '%s: confirmed by 2+ outlets -- %s.' % (pair, self.tw_plain(corro[0]['id'])[0])
-            elif lvl >= 2:
-                top = '%s reporting is busier than usual (%d items).' % (pair, n)
+                outs = ', '.join((corro[0].get('outlets') or [])[:2])
+                top = '%s: %s, confirmed by %s.' % (pair, self.tw_plain(corro[0]['id'])[0],
+                                                    outs or 'two or more outlets')
+            elif single:
+                outs = ', '.join((single[0].get('outlets') or [])[:1]) or 'one outlet'
+                top = '%s: %s reports %s, not yet corroborated.' % (pair, outs, self.tw_plain(single[0]['id'])[0])
+            elif n and lead:
+                top = '%s: %s. %d items%s.' % (pair, lead, n, ', busier than usual' if lvl >= 2 else '')
             elif n:
-                top = '%s: routine coverage (%d items).' % (pair, n)
+                top = '%s: %d items%s.' % (pair, n, ', busier than usual' if lvl >= 2 else '')
             else:
                 top = 'No %s reporting reached the scanners this cycle -- unread, not calm.' % pair
             prev = redis_get('spoke:%s:%s' % (hub, self.slug)) or {}
@@ -532,7 +556,7 @@ class CountryRhetoricTracker:
             conf = 'corroborated' if corro else ('reported' if n else 'no_evidence')
             if redis_set('spoke:%s:%s' % (hub, self.slug), {
                     'ts': now, 'hub': hub, 'country': self.slug, 'level': lvl, 'top_signal': top,
-                    'why': why, 'items': n, 'relationship': rel,
+                    'why': why, 'items': n, 'relationship': rel, 'evidence': evidence,
                     'trajectory': {'direction': direction, 'level': lvl, 'confidence': conf},
                     'source': 'rhetoric_tracker_%s v%s' % (self.slug, self.version)},
                     ttl_hours=SPOKE_TTL_HOURS):
