@@ -1525,7 +1525,7 @@ def _score_keyword_dimension(dimension_id, keyword_set, articles, baseline_modif
         'sensed':          sensed,
         'sensed_note':     (None if sensed else
                             f'Only {len(articles)} articles reached this scan (minimum '
-                            f'{MIN_ARTICLES_SENSED}). The score is a coverage gap, not a '
+                            f'{MIN_ARTICLES_SENSED}). This is a coverage gap, not a '
                             f'finding of calm.'),
     }
 

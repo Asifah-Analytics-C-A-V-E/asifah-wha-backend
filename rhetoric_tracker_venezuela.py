@@ -2690,7 +2690,7 @@ def _build_vz_signal_text(theatre_level, theatre_score, vectors, civ_press_lvl,
     if len(short) > 230:
         short = short[:227] + '...'
 
-    long_parts = [f'Venezuela reads "{label}" this cycle (score {theatre_score} of 100).']
+    long_parts = [f'Venezuela reads "{label}" (L{theatre_level}) this cycle.']
     if drivers:
         long_parts.append('What is driving it: ' + '; '.join(drivers) + '.')
     if diplomatic_lvl >= 2:
