@@ -62,7 +62,7 @@ from datetime import datetime, timezone
 
 import requests
 
-__version__ = '1.1.0'   # Dec 21 2026 (b): economy read for the US hub So What: US food prices (BLS CPI via FRED, key already on Render) and remittances as % of GDP (World Bank), refreshed weekly; dated farm-labour facts (USDA ERS)
+__version__ = '1.2.0'   # Dec 22 2026: US job-market read next to the migration numbers (new jobless claims, 4-week average, and JOLTS layoffs, both via FRED, two calls a week, no new key) | 1.1.0 Dec 21 2026 (b): economy read for the US hub So What: US food prices (BLS CPI via FRED, key already on Render) and remittances as % of GDP (World Bank), refreshed weekly; dated farm-labour facts (USDA ERS)
 
 UPSTASH_REDIS_URL = os.environ.get('UPSTASH_REDIS_URL') or os.environ.get('UPSTASH_REDIS_REST_URL')
 UPSTASH_REDIS_TOKEN = os.environ.get('UPSTASH_REDIS_TOKEN') or os.environ.get('UPSTASH_REDIS_REST_TOKEN')
@@ -100,6 +100,18 @@ WB_REMIT_URL = 'https://api.worldbank.org/v2/country/%s/indicator/BX.TRF.PWKR.DT
 REMIT_ISO = {'mexico': 'MEX', 'guatemala': 'GTM', 'honduras': 'HND', 'el_salvador': 'SLV'}
 FOOD_SERIES = [('CPIAUCSL', 'All prices'), ('CUSR0000SAF11', 'Food at home'),
                ('CUSR0000SAF113', 'Fruits and vegetables')]
+# v1.2.0, Rachel Dec 22 2026: free government layoff figures in place of a
+# paid layoff database. Two FRED series, read with the weekly economy read.
+#   IC4WSA  new jobless claims, 4-week moving average (weekly, US Dept of Labor)
+#   JTSLDL  layoffs and discharges, total nonfarm, thousands (monthly, BLS JOLTS)
+# Each is compared with the same point a year earlier.
+LABOUR_SERIES = [
+    {'series': 'IC4WSA', 'label': 'New jobless claims, 4-week average', 'unit': 'a week', 'scale': 1,
+     'year_back': 52, 'period': 'week'},
+    {'series': 'JTSLDL', 'label': 'Layoffs and discharges', 'unit': 'in the month', 'scale': 1000,
+     'year_back': 12, 'period': 'month'},
+]
+LABOUR_RISING_PCT = 10.0     # 10%+ above a year earlier is called rising; 10%+ below is falling
 FARM_LABOUR_FACTS = {
     'as_of': '2026-12-21',
     'lines': [
@@ -130,6 +142,40 @@ def _fetch_food():
     return out if any(r['yoy_pct'] is not None for r in out) else None
 
 
+def _fetch_labour():
+    """US job market: latest reading against the same point a year earlier. None if nothing read."""
+    try:
+        from economic_indicators_us import _fred_fetch
+    except Exception:
+        return None
+    out = []
+    for cfg in LABOUR_SERIES:
+        try:
+            obs = _fred_fetch(cfg['series'], observations=cfg['year_back'] + 1)
+        except Exception:
+            obs = None
+        row = {'series': cfg['series'], 'label': cfg['label'], 'unit': cfg['unit'], 'period': cfg['period'],
+               'latest': None, 'date': None, 'year_earlier': None, 'yoy_pct': None, 'state': 'unread'}
+        if obs:
+            latest = obs[0]
+            row['latest'] = int(round(latest['value'] * cfg['scale']))
+            row['date'] = latest['date']
+            # FRED returns newest first; a year back is year_back steps down the list, if the list reaches it
+            if len(obs) > cfg['year_back']:
+                prev = obs[cfg['year_back']]
+                row['year_earlier'] = int(round(prev['value'] * cfg['scale']))
+                row['year_earlier_date'] = prev['date']
+                if prev['value']:
+                    pct = (latest['value'] - prev['value']) / prev['value'] * 100.0
+                    row['yoy_pct'] = round(pct, 1)
+                    row['state'] = ('rising' if pct >= LABOUR_RISING_PCT else
+                                    'falling' if pct <= -LABOUR_RISING_PCT else 'steady')
+            else:
+                row['state'] = 'no year-earlier point'
+        out.append(row)
+    return out if any(r['latest'] is not None for r in out) else None
+
+
 def _fetch_remittances():
     codes = ';'.join(REMIT_ISO.values())
     r = requests.get(WB_REMIT_URL % codes, params={'format': 'json', 'mrnev': 1}, timeout=20,
@@ -146,17 +192,19 @@ def _fetch_remittances():
 
 
 def get_economy(force=False):
-    """Food prices in the US and remittance dependence at home. Weekly, shared by all workers via Redis."""
+    """Food prices and layoffs in the US, and remittance dependence at home. Weekly, shared by all workers via Redis."""
     if not force and _econ_mem['data'] and time.time() - _econ_mem['at'] < 3600:
         return _econ_mem['data']
     cached = _redis_get(ECON_KEY)
-    if cached and not force and _age_seconds({'checked_at': cached.get('fetched_at')}) < ECON_REFRESH_SECONDS:
+    # A read stored before v1.2.0 has no 'labour' key: refresh it once rather than wait out the week.
+    if cached and not force and 'labour' in cached and \
+            _age_seconds({'checked_at': cached.get('fetched_at')}) < ECON_REFRESH_SECONDS:
         _econ_mem.update(data=cached, at=time.time())
         return cached
     if not _econ_lock.acquire(blocking=False):
         return cached or {'success': False, 'note': 'Economy read in progress.'}
     try:
-        food, remit, errs = None, None, []
+        food, remit, labour, errs = None, None, None, []
         try:
             food = _fetch_food()
         except Exception as e:
@@ -165,19 +213,25 @@ def get_economy(force=False):
             remit = _fetch_remittances()
         except Exception as e:
             errs.append('remittances: %s' % str(e)[:80])
-        if cached:  # keep the last good half if one source fails
+        try:
+            labour = _fetch_labour()
+        except Exception as e:
+            errs.append('labour: %s' % str(e)[:80])
+        if cached:  # keep the last good part if one source fails
             food = food or cached.get('food')
             remit = remit or cached.get('remittances')
+            labour = labour or cached.get('labour')
         payload = {
-            'success': bool(food or remit), 'fetched_at': datetime.now(timezone.utc).isoformat(),
-            'food': food, 'remittances': remit, 'farm_labour': FARM_LABOUR_FACTS, 'errors': errs,
+            'success': bool(food or remit or labour), 'fetched_at': datetime.now(timezone.utc).isoformat(),
+            'food': food, 'remittances': remit, 'labour': labour, 'farm_labour': FARM_LABOUR_FACTS, 'errors': errs,
             'sources': {'food': 'US Bureau of Labor Statistics CPI, via FRED (St. Louis Fed)',
+                        'labour': 'US Department of Labor weekly claims and BLS JOLTS layoffs, via FRED (St. Louis Fed)',
                         'remittances': 'World Bank, personal remittances received (% of GDP)'},
         }
         _redis_set(ECON_KEY, payload, ttl=ECON_TTL_SECONDS)
         _econ_mem.update(data=payload, at=time.time())
-        print('[Migration Watch] economy read: food=%s remittances=%s%s' % (
-            bool(food), bool(remit), (' | ' + '; '.join(errs)) if errs else ''))
+        print('[Migration Watch] economy read: food=%s remittances=%s labour=%s%s' % (
+            bool(food), bool(remit), bool(labour), (' | ' + '; '.join(errs)) if errs else ''))
         return payload
     finally:
         _econ_lock.release()

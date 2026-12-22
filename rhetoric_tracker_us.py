@@ -112,7 +112,7 @@ DEFAULT_MAX_ARTICLES   = 25
 UPSTASH_URL   = os.environ.get('UPSTASH_REDIS_URL', '') or os.environ.get('UPSTASH_REDIS_REST_URL', '')
 UPSTASH_TOKEN = os.environ.get('UPSTASH_REDIS_TOKEN', '') or os.environ.get('UPSTASH_REDIS_REST_TOKEN', '')
 NEWSAPI_KEY   = os.environ.get('NEWSAPI_KEY', '')   # legacy; deleted from Render 18 Oct 2026
-TRACKER_VERSION = '1.7.1'   # Dec 21 2026 (b): migration So What compares the administration's claims with the numbers, and the numbers with US food prices and remittances at home | 1.7.0 Dec 21 2026: migration hub block (US border encounters by origin from wha_migration_watch, read against the US wheel and the DHS/ICE actor) | 1.6.1 Nov 6 2026: chamber-control call is attributed (N outlets, not certified) | 1.6.0 Nov 4 2026 late: US wheel spoke count (how many hub spokes are reporting) + RSS with articles reads 'partial' even when some feeds 403 | 1.5.1: Nov 4 2026 pm: So What leads with the election result in the post-election window; RSS with some failed feeds reads 'partial', not 'http error' | 1.5.0 Nov 4 2026: results phase -- hedged mentions skipped, rung-2 needs corroboration, acceptance/concession lane, reported chamber control, plain headline | 1.4.1 Nov 1: pre-election gating, commentary + past-cycle guards
+TRACKER_VERSION = '1.7.2'   # Dec 22 2026: migration So What adds the US job market (jobless claims and JOLTS layoffs, via FRED) | 1.7.1 Dec 21 2026 (b): migration So What compares the administration's claims with the numbers, and the numbers with US food prices and remittances at home | 1.7.0 Dec 21 2026: migration hub block (US border encounters by origin from wha_migration_watch, read against the US wheel and the DHS/ICE actor) | 1.6.1 Nov 6 2026: chamber-control call is attributed (N outlets, not certified) | 1.6.0 Nov 4 2026 late: US wheel spoke count (how many hub spokes are reporting) + RSS with articles reads 'partial' even when some feeds 403 | 1.5.1: Nov 4 2026 pm: So What leads with the election result in the post-election window; RSS with some failed feeds reads 'partial', not 'http error' | 1.5.0 Nov 4 2026: results phase -- hedged mentions skipped, rung-2 needs corroboration, acceptance/concession lane, reported chamber control, plain headline | 1.4.1 Nov 1: pre-election gating, commentary + past-cycle guards
 # v1.4.0: NewsAPI through the shared gateway (budget, cache, stand-down).
 try:
     from newsapi_gateway import newsapi_fetch_probed as _newsapi_gw
@@ -2697,6 +2697,15 @@ def _fact_line(slug, contains):
     return None, None
 
 
+def _month_name(date_str):
+    """'2026-10-01' -> 'October 2026'. Falls back to the raw text."""
+    try:
+        from datetime import datetime as _dt
+        return _dt.strptime((date_str or '')[:10], '%Y-%m-%d').strftime('%B %Y')
+    except Exception:
+        return date_str or 'the latest month'
+
+
 def _migration_hub_block(actor_results, us_wheel):
     """Inbound migration read against the US wheel. Facts from the sensor, meaning added here."""
     if not _mig_payload:
@@ -2841,6 +2850,27 @@ def _migration_hub_block(actor_results, us_wheel):
                        'the harder a US removal drive or remittance rule lands on its economy and its politics, '
                        'whatever happens at the border.' % (', '.join(_parts), rr[0][1].get('year')))
 
+    # 3) The numbers against the US job market (v1.7.2, Rachel Dec 22 2026: free government layoff figures)
+    lab = {r['series']: r for r in ((econ or {}).get('labour') or []) if r.get('latest') is not None}
+    lo, cl = lab.get('JTSLDL'), lab.get('IC4WSA')
+    if lo or cl:
+        bits = []
+        if lo:
+            bits.append('employers reported %s layoffs and discharges in %s%s' % (
+                '{:,}'.format(lo['latest']), _month_name(lo.get('date')),
+                (' (%+.1f%% on a year earlier)' % lo['yoy_pct']) if lo.get('yoy_pct') is not None else ''))
+        if cl:
+            bits.append('new jobless claims averaged %s a week%s' % (
+                '{:,}'.format(cl['latest']),
+                (' (%+.1f%% on a year earlier)' % cl['yoy_pct']) if cl.get('yoy_pct') is not None else ''))
+        rising = [r for r in (lo, cl) if r and r.get('state') == 'rising']
+        tail = (' Layoffs are running clearly above a year ago, which shapes how removals and new arrivals are argued '
+                'about at home. Layoffs have many causes, so the numbers sit side by side here; they do not prove a '
+                'link to migration.') if rising else \
+               (' The job market does not show a layoff wave next to the migration numbers. Layoffs have many causes, '
+                'so these sit side by side here as context.')
+        so_what.append('On the US job market, %s (US Labor Department and BLS, via FRED).%s' % ('; '.join(bits), tail))
+
     return {
         'readable': True, 'latest_month': month, 'headline': headline, 'state': state,
         'total': {'latest': latest, 'year_earlier': allc.get('year_earlier'), 'avg_3m': allc.get('avg_3m'),
@@ -2849,7 +2879,8 @@ def _migration_hub_block(actor_results, us_wheel):
         'dhs_ice_score': round(dhs_score, 1),
         'so_what': so_what,
         'claims_vs_numbers': claims,
-        'economy': {'food': (econ or {}).get('food'), 'farm_labour': (econ or {}).get('farm_labour'),
+        'economy': {'food': (econ or {}).get('food'), 'labour': (econ or {}).get('labour'),
+                    'farm_labour': (econ or {}).get('farm_labour'),
                     'remittances': remit, 'sources': (econ or {}).get('sources')},
         'levers': [
             'Deportation and return flights (who receives them, and how many)',
