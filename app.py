@@ -1768,7 +1768,7 @@ def fetch_rss(feed_url, max_items=15):
         return []
 
 
-SOCIAL_SOURCE_HINTS = ('reddit', 'r/', 'bluesky', 'bsky', 'telegram', 'social', 'mirror')
+SOCIAL_SOURCE_HINTS = ('reddit', 'r/', 'bluesky', 'bsky', 'telegram', 'social', 'mirror', 'lemmy')
 
 REGIONAL_PRESSURE_TERMS = {
     'kinetic': {
@@ -1856,6 +1856,43 @@ def _article_recency_weight(article, days):
 # OSINT SCAN -- per country
 # ========================================
 
+try:
+    import social_search   # Dec 22, 2026: Bluesky keyword search + Lemmy
+    SOCIAL_SEARCH_AVAILABLE = True
+except Exception as _e:   # never let a new source stop the backend booting
+    social_search = None
+    SOCIAL_SEARCH_AVAILABLE = False
+    print(f"[Social Search] module unavailable: {_e}")
+
+
+# Dec 22, 2026 -- keywords for Bluesky keyword search + Lemmy, per country.
+# Country name plus capital (or a distinctive second term). Kept short on
+# purpose: social_search searches only the first three.
+SOCIAL_KEYWORDS = {
+    'venezuela': ['Venezuela', 'Caracas', 'Maduro'],
+    'cuba':      ['Cuba', 'Havana', 'Cuban'],
+    'haiti':     ['Haiti', 'Port-au-Prince', 'Haitian'],
+    'panama':    ['Panama', 'Panama Canal', 'Panamanian'],
+    'colombia':  ['Colombia', 'Bogota', 'Colombian'],
+    'mexico':    ['Mexico', 'Mexican', 'cartel'],
+    'brazil':    ['Brazil', 'Brasilia', 'Brazilian'],
+    'us':        ['United States', 'White House', 'Pentagon'],
+    'chile':     ['Chile', 'Chilean', 'Santiago'],
+    'peru':      ['Peru', 'Peruvian', 'Lima'],
+    'argentina': ['Argentina', 'Buenos Aires', 'Milei'],
+    'paraguay':  ['Paraguay', 'Asuncion', 'Paraguayan'],
+    'honduras':  ['Honduras', 'Tegucigalpa', 'Honduran'],
+    'bolivia':   ['Bolivia', 'La Paz', 'Bolivian'],
+    'canada':    ['Canada', 'Ottawa', 'Canadian'],
+}
+
+
+def social_keywords_for(country_id, config):
+    """Explicit list first, then the country's own name."""
+    return (config.get('social_keywords') or SOCIAL_KEYWORDS.get(country_id)
+            or [config.get('name', country_id)])
+
+
 def scan_country(country_id, days=7):
     config = COUNTRY_CONFIG.get(country_id)
     if not config:
@@ -1939,6 +1976,19 @@ def scan_country(country_id, days=7):
                 all_articles.extend(articles)
                 brave_count += len(articles)
                 time.sleep(1.1)
+
+
+    # ── Social search: Bluesky keyword search + Lemmy (Dec 22, 2026) ──
+    # The open replacement for Reddit, same module as the Middle East backend.
+    social_count = 0
+    if SOCIAL_SEARCH_AVAILABLE:
+        try:
+            ss_articles = social_search.search_commentary(
+                country_id, social_keywords_for(country_id, config), days)
+            all_articles.extend(ss_articles)
+            social_count = len(ss_articles)
+        except Exception as e:
+            print(f'[WHA Scan] {country_id}: social search FAILED: {str(e)[:100]}')
 
     print(f'[WHA Scan] {country_id} sources: '
           f'GDELT={gdelt_count} · NewsAPI={newsapi_count} · '
@@ -3018,6 +3068,17 @@ try:
     register_flight_endpoints(app, 'wha', legacy_routes=['/flight-cancellations', '/api/wha/flights'])
 except Exception as _e:
     print(f"[WHA] ⚠️ Flight Watch unavailable: {_e}")
+
+
+@app.route('/api/social-search-status', methods=['GET'])
+def social_search_status():
+    """Bluesky keyword search + Lemmy: what was read, per source and target."""
+    from reddit_status import health_block as _rhb
+    return jsonify({
+        'reddit': _rhb(),
+        'social_search': (social_search.get_status() if SOCIAL_SEARCH_AVAILABLE
+                          else {'state': 'module_unavailable'}),
+    })
 
 if __name__ == '__main__':
     app.run(debug=False, host='0.0.0.0', port=5000)
