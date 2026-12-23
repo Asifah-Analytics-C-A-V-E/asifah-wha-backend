@@ -124,6 +124,21 @@ BLUESKY_TIMEOUT = 8
 # add another 400-logger than a working source. Verify a handle returns posts
 # before adding it back.
 # ═══════════════════════════════════════════════════════════════════════
+# ═══════════════════════════════════════════════════════════════════════
+# DEC 23 2026 PRUNE — removed from the roster below:
+#   state-department.bsky.social
+#   realdonaldtrump.govmirrors.com
+#   statedept.govmirrors.com
+#   claudiashein.govmirrors.com
+#   sre-mexico.govmirrors.com
+#   sedena-mx.govmirrors.com
+#   noaa.gov
+#   mining-com.bsky.social
+# state-department.bsky.social and the statedept / realdonaldtrump
+# govmirrors mirrors have not posted since late Oct 2025, so every post
+# they return is older than the recency window. The others return
+# HTTP 400 (handle does not exist). Re-add only after a live check.
+# ═══════════════════════════════════════════════════════════════════════
 BLUESKY_ACCOUNTS_WHA = [
 
     # ═══════════════════════════════════════════════════════════
@@ -131,16 +146,10 @@ BLUESKY_ACCOUNTS_WHA = [
     # ═══════════════════════════════════════════════════════════
 
     # ── Native Bluesky accounts (no mirror layer) ──
-    ('state-department.bsky.social',    1.0, ['*'],
-        'US State Department (official native) -- travel advisories, WHA policy [CONFIRMED Apr 25]'),
 
     # ── govmirrors.com (X / Truth Social mirrored) ──
     # Trump Truth Social mirroring is the headline capability here.
     # Note: most non-Trump govmirror handles flagged UNVERIFIED in Apr 25 audit.
-    ('realdonaldtrump.govmirrors.com',  1.2, ['cuba', 'venezuela', 'mexico', 'panama', 'haiti', 'colombia', '*'],
-        'Trump Truth Social (X mirror) -- PRIMARY US signal source for WHA [CONFIRMED Apr 25]'),
-    ('statedept.govmirrors.com',        0.9, ['*'],
-        'StateDept (X mirror) -- redundant with native, kept as backup [CONFIRMED Apr 25]'),
 
     # ── Regional Combatant Commands ──
 
@@ -198,12 +207,6 @@ BLUESKY_ACCOUNTS_WHA = [
     # ═══════════════════════════════════════════════════════════
     # MEXICO-specific
     # ═══════════════════════════════════════════════════════════
-    ('claudiashein.govmirrors.com',     1.1, ['mexico'],
-        'Claudia Sheinbaum (X mirror) -- Mexican president [UNVERIFIED Apr 25]'),
-    ('sre-mexico.govmirrors.com',       0.9, ['mexico'],
-        'Mexico SRE (X mirror) -- foreign ministry [UNVERIFIED Apr 25]'),
-    ('sedena-mx.govmirrors.com',        0.95, ['mexico'],
-        'SEDENA Mexico (X mirror) -- military / cartel ops posture [SPECULATIVE NEW]'),
 
 
     # ═══════════════════════════════════════════════════════════
@@ -286,8 +289,6 @@ BLUESKY_ACCOUNTS_WHA = [
     # not primary policy actors.
     ('reutersbiz.bsky.social',          0.85, ['*'],
         'Reuters Business -- commodity prices, market reactions [SPECULATIVE NEW]'),
-    ('mining-com.bsky.social',          0.85, ['chile', 'peru', 'brazil', 'mexico'],
-        'Mining.com -- LatAm copper/lithium/iron ore coverage [SPECULATIVE NEW]'),
 
 
     # ═══════════════════════════════════════════════════════════
@@ -382,8 +383,6 @@ BLUESKY_ACCOUNTS_WHA = [
     # femagov.bsky.social, nhc.govmirrors.com ALL 400 -- REMOVED.
     ('nws.noaa.gov',                    1.0, ['us'],
         'National Weather Service official [VERIFIED via nws.noaa.gov DNS]'),
-    ('noaa.gov',                        0.95, ['us'],
-        'NOAA parent agency [VERIFIED]'),
     ('climate.noaa.gov',                0.9, ['us'],
         'NOAA Climate.gov [VERIFIED]'),
     ('skywarn.bsky.social',             0.85, ['us'],
