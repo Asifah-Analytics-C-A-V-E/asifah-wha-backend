@@ -1,6 +1,9 @@
 """
 Telegram Signal Source for Asifah Analytics -- Western Hemisphere Backend
-v1.1.0 -- May 8, 2026
+v1.2.0 -- Dec 23, 2026  (v1.1.0 May 8, 2026)
+  v1.2.0: saved channel lookups shared with the other backends
+  (telegram_lookups.py); channels the login cannot read come from their
+  public web page (telegram_public.py).
 
 Bridges Telethon (async) with Flask (sync) to pull messages
 from monitored Telegram channels across WHA theatres.
@@ -56,8 +59,18 @@ import asyncio
 import base64
 from datetime import datetime, timezone, timedelta
 
+import telegram_lookups
+# No-login backup reader (same file as the Middle East backend)
+try:
+    from telegram_public import fetch_public_channels
+    PUBLIC_READER_AVAILABLE = True
+except ImportError:
+    fetch_public_channels = None
+    PUBLIC_READER_AVAILABLE = False
+
 try:
     from telethon import TelegramClient
+    from telethon.errors import FloodWaitError
     from telethon.tl.functions.messages import GetHistoryRequest
     TELETHON_AVAILABLE = True
 except ImportError:
@@ -325,6 +338,11 @@ US_CHANNELS = [
 # ========================================
 
 def _telegram_available():
+    """True when Telegram can be read, by login or by the backup reader."""
+    return _login_available() or PUBLIC_READER_AVAILABLE
+
+
+def _login_available():
     if not TELETHON_AVAILABLE:
         return False
     if not all([TELEGRAM_API_ID, TELEGRAM_API_HASH, TELEGRAM_PHONE]):
@@ -373,8 +391,30 @@ def _detect_language(body):
     return 'en'
 
 
-async def _async_fetch_messages(channels, hours_back=24, theatre_label='wha'):
-    """Pull recent messages from a list of Telegram channels."""
+def _article(body, url, published, channel, views, forwards):
+    """One post in the shape every WHA tracker reads."""
+    return {
+        'title':       body[:500],
+        'description': body,           # full message body for keyword classification
+        'body':        body,
+        'url':         url,
+        'published':   published,
+        'publishedAt': published,
+        'source':      {'name': f'Telegram @{channel}'},
+        'feed_type':   'telegram',
+        'language':    _detect_language(body),
+        'views':       views,
+        'forwards':    forwards,
+        'source_weight_override': 0.85,  # Telegram is high-signal but unverified
+    }
+
+
+async def _async_fetch_messages(channels, hours_back, theatre_label, done):
+    """Pull recent messages from a list of Telegram channels.
+
+    Adds each handle it read (or knows is dead) to `done`; the caller sends
+    the rest to the backup reader.
+    """
     if not _ensure_session_file():
         return []
 
@@ -403,7 +443,13 @@ async def _async_fetch_messages(channels, hours_back=24, theatre_label='wha'):
 
         for channel in unique_channels:
             try:
-                entity = await client.get_entity(channel)
+                status, entity = await telegram_lookups.resolve(client, channel)
+                if status == 'dead':
+                    done.add(channel.lower())
+                    print(f"[Telegram WHA/{theatre_label}] @{channel} skipped: no such handle")
+                    continue
+                if status == 'held':
+                    continue        # no lookup allowed now: backup reader takes it
                 history = await client(GetHistoryRequest(
                     peer=entity,
                     limit=50,
@@ -418,31 +464,26 @@ async def _async_fetch_messages(channels, hours_back=24, theatre_label='wha'):
                 channel_count = 0
                 for msg in history.messages:
                     if msg.date and msg.date.replace(tzinfo=timezone.utc) > since and msg.message:
-                        body = msg.message
-                        lang = _detect_language(body)
-
-                        messages.append({
-                            'title':       body[:500],
-                            'description': body,           # full message body for keyword classification
-                            'body':        body,
-                            'url':         f'https://t.me/{channel}/{msg.id}',
-                            'published':   msg.date.replace(tzinfo=timezone.utc).isoformat(),
-                            'publishedAt': msg.date.replace(tzinfo=timezone.utc).isoformat(),
-                            'source':      {'name': f'Telegram @{channel}'},
-                            'feed_type':   'telegram',
-                            'language':    lang,
-                            'views':       getattr(msg, 'views', 0) or 0,
-                            'forwards':    getattr(msg, 'forwards', 0) or 0,
-                            'source_weight_override': 0.85,  # Telegram is high-signal but unverified
-                        })
+                        messages.append(_article(
+                            msg.message, f'https://t.me/{channel}/{msg.id}',
+                            msg.date.replace(tzinfo=timezone.utc).isoformat(), channel,
+                            getattr(msg, 'views', 0) or 0, getattr(msg, 'forwards', 0) or 0))
                         channel_count += 1
 
+                done.add(channel.lower())
                 print(f"[Telegram WHA/{theatre_label}] @{channel}: {channel_count} messages (last {hours_back}h)")
 
+            except FloodWaitError as e:
+                # A wait on reading itself (not on a lookup): stop using the login.
+                print(f"[Telegram WHA/{theatre_label}] read wait {e.seconds}s at @{channel} -- "
+                      f"backup reader takes the rest")
+                break
             except Exception as e:
                 # Common failures: channel doesn't exist, account was banned, no access.
                 # Log + continue. This is normal -- see comments at file top.
                 print(f"[Telegram WHA/{theatre_label}] @{channel} skipped: {str(e)[:100]}")
+                if telegram_lookups.is_rejected(e):
+                    telegram_lookups.forget(channel)
                 continue
 
         await client.disconnect()
@@ -460,6 +501,30 @@ async def _async_fetch_messages(channels, hours_back=24, theatre_label='wha'):
 
 
 def _run_async(channels, hours_back, theatre_label):
+    """Read channels by login, then by public web page for any it missed."""
+    done, messages = set(), []
+    if _login_available():
+        if telegram_lookups.client_lock.acquire(timeout=telegram_lookups.CLIENT_WAIT_SEC):
+            try:
+                messages = _run_login_fetch(channels, hours_back, theatre_label, done) or []
+            except Exception as e:
+                print(f"[Telegram WHA/{theatre_label}] ❌ login fetch error: {str(e)[:200]}")
+            finally:
+                telegram_lookups.client_lock.release()
+        else:
+            print(f"[Telegram WHA/{theatre_label}] login busy -- backup reader only")
+    missing = [c for c in channels if c.lower() not in done]
+    if missing and PUBLIC_READER_AVAILABLE:
+        try:
+            for m in fetch_public_channels(missing, hours_back=hours_back, label=f'WHA/{theatre_label}'):
+                messages.append(dict(_article(m['body'], m['url'], m['published'], m['channel'],
+                                              m['views'], m['forwards']), via=m['via']))
+        except Exception as e:
+            print(f"[Telegram WHA/{theatre_label}] backup reader error: {str(e)[:120]}")
+    return messages
+
+
+def _run_login_fetch(channels, hours_back, theatre_label, done):
     """Bridge async to sync; tolerate already-running event loops (Flask context)."""
     try:
         asyncio.get_running_loop()
@@ -468,7 +533,7 @@ def _run_async(channels, hours_back, theatre_label):
         with concurrent.futures.ThreadPoolExecutor() as pool:
             future = pool.submit(
                 asyncio.run,
-                _async_fetch_messages(channels, hours_back, theatre_label)
+                _async_fetch_messages(channels, hours_back, theatre_label, done)
             )
             return future.result(timeout=120)
     except RuntimeError:
@@ -477,7 +542,7 @@ def _run_async(channels, hours_back, theatre_label):
         asyncio.set_event_loop(loop)
         try:
             return loop.run_until_complete(
-                _async_fetch_messages(channels, hours_back, theatre_label)
+                _async_fetch_messages(channels, hours_back, theatre_label, done)
             )
         finally:
             loop.close()
@@ -601,7 +666,8 @@ def get_telegram_wha_status():
         'channels_brazil':     BRAZIL_CHANNELS,
         'cross_theater_count': len(CROSS_THEATER_GLOBAL),
         'commodity_count':     len(COMMODITY_SPECIALIST),
-        'ready': _telegram_available() and (
+        'backup_reader':       PUBLIC_READER_AVAILABLE,
+        'ready': _login_available() and (
             os.path.exists(f'{SESSION_NAME}.session') or bool(
                 os.environ.get('TELEGRAM_SESSION_BASE64_WHA') or
                 os.environ.get('TELEGRAM_SESSION_BASE64')
