@@ -265,14 +265,17 @@ class CountryRhetoricTracker:
         # v1.2.0: words that mark an article as about this country / this hub
         self.home_words = tuple(cfg.get('home_words') or HOME_WORDS.get(self.slug) or (self.slug, fold(self.name)))
         self.spoke_hub = {actor: hub for hub, actor, _r, _w in cfg.get('spokes', [])}
+        # Dec 23 2026: these three lines had slipped below hub_words()'s return,
+        # so no tracker built on this engine had a scan lock and every
+        # background scan failed ("no attribute '_scan_lock'").
+        self._last_forced = [0.0]
+        self._lock = threading.Lock()
+        self._scan_lock = threading.Lock()
 
     def hub_words(self, hub, actor):
         """The hub's words: the actor's own gate plus the shared list."""
         own = tuple((self.actors.get(actor) or {}).get('requires_any') or ())
         return own + tuple(HUB_WORDS.get(hub, (hub,)))
-        self._last_forced = [0.0]
-        self._lock = threading.Lock()
-        self._scan_lock = threading.Lock()
 
     # ── logging ─────────────────────────────────────────────────────
     def log(self, msg):
