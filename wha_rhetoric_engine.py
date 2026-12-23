@@ -57,7 +57,7 @@ from urllib.parse import quote_plus
 
 import requests
 
-__version__ = '1.1.2'   # Dec 21 2026: spoke lines name the reporting behind them (headline + outlet, or tripwire + outlets) and carry up to 3 evidence items | 1.1.1 Dec 6 2026 (b): optional 4th item on a Google query = edition code (Chinese-language search for Panama) | 1.1.0 Dec 6 2026: voice-of lane, historical-year guard, ripple chains, unasked question (wha_discipline) | v1.0.2 Nov 11 2026: the theatre read names what happened instead of 'X reads level N this cycle' | v1.0.1 Nov 4 2026 night: no duplicate So What when an event bullet already covers its vector
+__version__ = '1.2.0'   # Dec 23 2026: a spoke's evidence must name BOTH sides (hub and home country); with none, the spoke reports no evidence and the wheel shows it quiet | 1.1.2 Dec 21 2026: spoke lines name the reporting behind them (headline + outlet, or tripwire + outlets) and carry up to 3 evidence items | 1.1.1 Dec 6 2026 (b): optional 4th item on a Google query = edition code (Chinese-language search for Panama) | 1.1.0 Dec 6 2026: voice-of lane, historical-year guard, ripple chains, unasked question (wha_discipline) | v1.0.2 Nov 11 2026: the theatre read names what happened instead of 'X reads level N this cycle' | v1.0.1 Nov 4 2026 night: no duplicate So What when an event bullet already covers its vector
 
 try:
     import feedparser
@@ -209,6 +209,42 @@ def redis_lpush_trim(key, value, max_len=336):
 
 
 # ════════════════════════════════════════════════════════════════════
+# v1.2.0 Dec 23 2026 -- A SPOKE'S EVIDENCE NAMES BOTH SIDES
+# ════════════════════════════════════════════════════════════════════
+# Rachel: lit spokes are always backed by real sourcing. The US-Honduras
+# card listed La Prensa stories about Russia and Cuba, Clint Eastwood and
+# Israel: they mentioned Trump, so the US actor took them, but none was
+# about Honduras. Iran-Paraguay lit on a medical-school story. A spoke now
+# counts and quotes only articles whose title or summary names the hub AND
+# the home country. The country's own page is unchanged.
+HOME_WORDS = {
+    'argentina': ('argentina', 'argentino', 'argentinos', 'argentinas', 'argentine', 'buenos aires', 'casa rosada'),
+    'bolivia':   ('bolivia', 'boliviano', 'boliviana', 'bolivianos', 'bolivianas', 'bolivian', 'la paz'),
+    'canada':    ('canada', 'canadian', 'canadians', 'canadien', 'canadienne', 'ottawa'),
+    'honduras':  ('honduras', 'hondureno', 'hondurena', 'hondurenos', 'hondurenas', 'honduran', 'tegucigalpa'),
+    'mexico':    ('mexico', 'mexican', 'mexicans', 'mexicano', 'mexicana', 'mexicanos', 'cdmx'),
+    'panama':    ('panama', 'panameno', 'panamena', 'panamenos', 'panamanian'),
+    'paraguay':  ('paraguay', 'paraguayo', 'paraguaya', 'paraguayos', 'paraguayan', 'asuncion', 'ciudad del este'),
+}
+HUB_WORDS = {
+    'us':     ('estados unidos', 'eeuu', 'ee.uu.', 'united states', 'u.s.', 'washington', 'trump', 'rubio',
+               'pentagon', 'pentagono', 'casa blanca', 'white house', 'southcom', 'comando sur',
+               'estadounidense', 'estadounidenses', 'american', 'americans', 'etats-unis'),
+    'china':  ('china', 'chino', 'china', 'chinos', 'chinese', 'beijing', 'pekin', 'xi jinping', 'taiwan', 'taipei'),
+    'russia': ('rusia', 'russia', 'ruso', 'rusa', 'rusos', 'russian', 'moscu', 'moscow', 'kremlin', 'putin'),
+    'iran':   ('iran', 'irani', 'iranian', 'iranies', 'teheran', 'tehran', 'hezbollah', 'hizbollah',
+               'hizballah', 'hezbola', 'hizbola'),
+    'israel': ('israel', 'israeli', 'israelies', 'israelis', 'netanyahu', 'tel aviv', 'jerusalen', 'jerusalem'),
+}
+
+
+def article_names_pair(text, hub_words, home_words):
+    """True when folded text names the hub and the home country."""
+    return (any(has_phrase(text, w) for w in hub_words)
+            and any(has_phrase(text, w) for w in home_words))
+
+
+# ════════════════════════════════════════════════════════════════════
 # THE TRACKER
 # ════════════════════════════════════════════════════════════════════
 class CountryRhetoricTracker:
@@ -226,6 +262,14 @@ class CountryRhetoricTracker:
         self.history_key = 'rhetoric:%s:history' % self.slug
         self.actors = cfg['actors']
         self.vectors = cfg['vectors']
+        # v1.2.0: words that mark an article as about this country / this hub
+        self.home_words = tuple(cfg.get('home_words') or HOME_WORDS.get(self.slug) or (self.slug, fold(self.name)))
+        self.spoke_hub = {actor: hub for hub, actor, _r, _w in cfg.get('spokes', [])}
+
+    def hub_words(self, hub, actor):
+        """The hub's words: the actor's own gate plus the shared list."""
+        own = tuple((self.actors.get(actor) or {}).get('requires_any') or ())
+        return own + tuple(HUB_WORDS.get(hub, (hub,)))
         self._last_forced = [0.0]
         self._lock = threading.Lock()
         self._scan_lock = threading.Lock()
@@ -511,7 +555,8 @@ class CountryRhetoricTracker:
         for hub, actor, rel, why in self.c.get('spokes', []):
             a = summaries.get(actor) or {}
             lvl = LEVEL_INT.get(a.get('level', 'low'), 0)
-            n = a.get('article_count', 0)
+            # v1.2.0: only reporting that names both sides counts for the spoke
+            n = a.get('pair_count', a.get('article_count', 0))
             corro = [t for t in tripwires_global if t.get('actor') == actor and t.get('grade') == 'corroborated']
             hub_name = self.c.get('hub_names', {}).get(hub, hub.upper() if len(hub) <= 3 else hub.title())
             pair = '%s-%s' % (hub_name, self.name)
@@ -523,7 +568,7 @@ class CountryRhetoricTracker:
             # ride along as 'evidence' for the wheel cards to show.
             single = [t for t in tripwires_global if t.get('actor') == actor and t.get('grade') == 'single_source']
             evidence = []
-            for x in (a.get('top_articles') or [])[:3]:
+            for x in (a.get('pair_articles') if 'pair_articles' in a else a.get('top_articles') or [])[:3]:
                 t = str(x.get('title') or '').strip()
                 if t:
                     evidence.append({'title': t[:200], 'url': x.get('url', ''),
@@ -545,6 +590,9 @@ class CountryRhetoricTracker:
                 top = '%s: %s. %d items%s.' % (pair, lead, n, ', busier than usual' if lvl >= 2 else '')
             elif n:
                 top = '%s: %d items%s.' % (pair, n, ', busier than usual' if lvl >= 2 else '')
+            elif a.get('article_count'):
+                top = ('No %s reporting named both sides this cycle; %d %s items were about something else.'
+                       % (pair, a.get('article_count', 0), hub_name))
             else:
                 top = 'No %s reporting reached the scanners this cycle -- unread, not calm.' % pair
             prev = redis_get('spoke:%s:%s' % (hub, self.slug)) or {}
@@ -553,7 +601,7 @@ class CountryRhetoricTracker:
                 direction = 'expanding' if lvl > p else ('contracting' if lvl < p else 'holding')
             except (TypeError, ValueError):
                 direction = 'holding'
-            conf = 'corroborated' if corro else ('reported' if n else 'no_evidence')
+            conf = 'corroborated' if corro else ('reported' if (n or single) else 'no_evidence')
             if redis_set('spoke:%s:%s' % (hub, self.slug), {
                     'ts': now, 'hub': hub, 'country': self.slug, 'level': lvl, 'top_signal': top,
                     'why': why, 'items': n, 'relationship': rel, 'evidence': evidence,
@@ -680,12 +728,21 @@ class CountryRhetoricTracker:
                     level = level_max([level, LEVEL_NAMES[min(2, LEVEL_INT[tw['severity']])]])
             top = sorted(arts, key=lambda a: (a.get('feed_type') == 'rss', a.get('published') or ''),
                          reverse=True)[:8]
+            # v1.2.0: for spoke actors, the articles that name both sides
+            pair = []
+            if aid in self.spoke_hub:
+                hw = self.hub_words(self.spoke_hub[aid], aid)
+                pair = [a for a in arts if article_names_pair(a.get('_text', ''), hw, self.home_words)]
+            pair_top = sorted(pair, key=lambda a: (a.get('feed_type') == 'rss', a.get('published') or ''),
+                              reverse=True)[:8]
             summaries[aid] = {
                 'name': cfg['name'], 'flag': cfg.get('flag', ''), 'icon': cfg.get('icon', ''),
                 'role': cfg.get('role', ''), 'vector': cfg['vector'], 'score': sc,
                 'baseline': cfg['baseline'], 'level': level, 'volume_level': vol,
                 'article_count': len(arts), 'outlet_count': len({a.get('outlet') for a in arts}),
                 'top_articles': [{k: v for k, v in a.items() if k != '_text'} for a in top],
+                'pair_count': len(pair),
+                'pair_articles': [{k: v for k, v in a.items() if k != '_text'} for a in pair_top],
                 'tripwires': mine}
 
         vector_scores, vector_levels = {}, {}
