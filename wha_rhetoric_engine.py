@@ -849,6 +849,17 @@ class CountryRhetoricTracker:
             'version': self.version, 'engine_version': __version__,
             'facts_as_of': self.c.get('facts_as_of', ''),
         }
+        # Dec 23 2026: the shared level rule (level_gate.py) has the last word on
+        # the theatre level, before anything is cached: volume reaches L2; L3
+        # needs changing rhetoric or converging threads; L4+ needs two kinds of
+        # support. The raw level stays in result['level_gate'].
+        try:
+            import level_gate
+            result = level_gate.apply(result, self.slug,
+                                      ladder={k: {'label': v} for k, v in WHA_LABEL.items()})
+            theatre_level = result.get('theatre_level', theatre_level)
+        except Exception as _lg_err:
+            self.log('level gate skipped: %s' % str(_lg_err)[:80])
         redis_set(self.cache_key, result, CACHE_TTL_HOURS)
         if kept:
             redis_set(self.lastgood_key, result, LASTGOOD_TTL_HOURS)

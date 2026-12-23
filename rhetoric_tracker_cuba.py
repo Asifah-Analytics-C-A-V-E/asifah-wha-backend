@@ -1963,6 +1963,7 @@ def _classify_articles(articles):
             'role':              actor_def.get('role', ''),
             'description':       actor_def.get('description', ''),
             'escalation_level':  level,
+            'own_level':         level,   # Dec 23 2026: own-evidence level, before any borrowed boost
             'escalation_label':  ESCALATION_LEVELS.get(level, {}).get('label', 'Baseline'),
             'escalation_color':  ESCALATION_LEVELS.get(level, {}).get('color', '#6b7280'),
             'escalation_phrase': phrase,
@@ -1979,13 +1980,16 @@ def _classify_articles(articles):
 
 def _clamp_boosted_levels(actor_results):
     """v1.4.0: boosts (cross-theater, butterfly) may add context but cannot
-    take an actor past L3 unless 2+ outlets confirmed a tripwire for it."""
+    carry an actor past what its own evidence supports."""
+    # Dec 23 2026 level rule: a borrowed read can lift a level to L2 at most.
     for k, r in actor_results.items():
-        if not r.get('corroborated_tripwire') and r.get('escalation_level', 0) > 3:
-            r['escalation_level'] = 3
-            r['escalation_label'] = ESCALATION_LEVELS.get(3, {}).get('label', 'Baseline')
-            r['escalation_color'] = ESCALATION_LEVELS.get(3, {}).get('color', '#6b7280')
-            r['clamped'] = 'boosted past L3 without a corroborated tripwire -- held at L3'
+        own = int(r.get('own_level', r.get('escalation_level', 0)) or 0)
+        cap = max(2, own)    # an actor at L3+ on its own evidence keeps that level
+        if r.get('escalation_level', 0) > cap:
+            r['escalation_level'] = cap
+            r['escalation_label'] = ESCALATION_LEVELS.get(cap, {}).get('label', 'Baseline')
+            r['escalation_color'] = ESCALATION_LEVELS.get(cap, {}).get('color', '#6b7280')
+            r['clamped'] = 'borrowed boost held at L%d (boosts lift a level to L2 at most)' % cap
     return actor_results
 
 
@@ -2900,6 +2904,20 @@ def run_cuba_rhetoric_scan(force=False):
         _attach_discipline(result, ripples=_RIPPLES.get('cuba'), actors=actor_results,
                            unasked_question=_UNASKED.get('cuba'), voice_items=_voice_items,
                            ripples_as_of=_RIPPLES_AS_OF)
+
+        # Dec 23 2026: the shared level rule (level_gate.py) has the last word on
+        # the theatre level, before anything is cached or written for other
+        # trackers: volume reaches L2; L3 needs changing rhetoric or converging
+        # threads; L4+ needs two kinds of support. The raw level stays in
+        # result['level_gate'].
+        try:
+            import level_gate
+            result = level_gate.apply(result, 'cuba', ladder=ESCALATION_LEVELS)
+            theatre_level = result.get('theatre_level', theatre_level)
+            theatre_label = label_map_cuba.get(theatre_level, theatre_label)   # BLUF vocab
+            result['theatre_label'] = theatre_label
+        except Exception as _lg_err:
+            print(f"[Cuba Rhetoric] level gate skipped: {str(_lg_err)[:80]}")
 
         # Write cache + history + fingerprint
         _redis_set(RHETORIC_CACHE_KEY, result)
