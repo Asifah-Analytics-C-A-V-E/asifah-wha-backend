@@ -1812,6 +1812,18 @@ def scan_peru_rhetoric(force=False, days=7):
                        unasked_question=_UNASKED.get('peru'), voice_items=_voice_items,
                        ripples_as_of=_RIPPLES_AS_OF)
 
+    # Dec 23 2026: the shared level rule (level_gate.py) has the last word on
+    # the theatre level, before anything is cached: volume reaches L2; L3
+    # needs changing rhetoric or converging threads; L4+ needs two kinds of
+    # support. The raw level stays in result['level_gate'].
+    try:
+        import level_gate
+        result = level_gate.apply(result, 'peru',
+                                  ladder={k: {'label': v} for k, v in label_map_peru.items()})
+        theatre_level = result.get('theatre_level', theatre_level)
+    except Exception as _lg_err:
+        print(f"[Peru Rhetoric] level gate skipped: {str(_lg_err)[:80]}")
+
     save_cache(result)
 
     # ── Canonical history snapshot (May 22 2026 reconciled schema) ──

@@ -3361,6 +3361,19 @@ def run_venezuela_rhetoric_scan(force=False):
                            unasked_question=_UNASKED.get('venezuela'), voice_items=_voice_items,
                            ripples_as_of=_RIPPLES_AS_OF)
 
+        # Dec 23 2026: the shared level rule (level_gate.py) has the last word on
+        # the theatre level, before anything is cached: volume reaches L2; L3
+        # needs changing rhetoric or converging threads; L4+ needs two kinds of
+        # support. The raw level stays in result['level_gate'].
+        try:
+            import level_gate
+            result = level_gate.apply(result, 'venezuela', ladder=ESCALATION_LEVELS)
+            theatre_level = result.get('theatre_level', theatre_level)
+            theatre_label = result.get('theatre_label', theatre_label)
+            result['theatre_band'] = THEATRE_BANDS.get(theatre_level, result.get('theatre_band', 'STABLE'))
+        except Exception as _lg_err:
+            print(f"[VZ Rhetoric] level gate skipped: {str(_lg_err)[:80]}")
+
         # Phase 12: cache writes
         _redis_set(RHETORIC_CACHE_KEY, result, ttl=CACHE_TTL)
         compact = {k: result.get(k) for k in (

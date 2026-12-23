@@ -538,6 +538,41 @@ def is_cache_fresh(cached_data, max_hours=None):
 # COUNTRY CONFIGURATIONS
 # ========================================
 
+import pressure_index  # Dec 23 2026: shared Pressure Index rules
+
+# Extra words that mark an English article as about a country (capitals,
+# demonyms, leaders). The country name and id are always included.
+_PI_EXTRA_TERMS = {
+    'venezuela': ('venezuelan', 'caracas', 'maduro', 'machado'),
+    'cuba': ('cuban', 'havana', 'diaz-canel', 'guantanamo'),
+    'haiti': ('haitian', 'port-au-prince', 'viv ansanm'),
+    'panama': ('panamanian', 'panama canal', 'mulino'),
+    'colombia': ('colombian', 'bogota', 'petro', 'farc', 'eln'),
+    'mexico': ('mexican', 'mexico city', 'sheinbaum', 'cartel', 'sinaloa', 'cjng'),
+    'brazil': ('brazilian', 'brasilia', 'lula', 'bolsonaro', 'sao paulo', 'rio de janeiro'),
+    'us': ('u.s.', 'united states', 'american', 'washington', 'white house', 'pentagon',
+           'trump', 'congress'),
+    'chile': ('chilean', 'santiago', 'boric', 'kast'),
+    'peru': ('peruvian', 'lima'),
+    'argentina': ('argentine', 'argentinian', 'buenos aires', 'milei'),
+    'paraguay': ('paraguayan', 'asuncion', 'pena'),
+    'honduras': ('honduran', 'tegucigalpa', 'san pedro sula'),
+    'bolivia': ('bolivian', 'la paz', 'santa cruz', 'sucre'),
+    'canada': ('canadian', 'ottawa', 'carney', 'toronto', 'quebec', 'alberta'),
+}
+_pi_rx_cache = {}
+
+
+def _pi_country_rx(country_id, config):
+    if country_id not in _pi_rx_cache:
+        terms = [config.get('name', ''), str(country_id).replace('_', ' ')]
+        terms.extend(_PI_EXTRA_TERMS.get(country_id, ()))
+        if country_id == 'us':   # 'us' alone matches the pronoun
+            terms = [t for t in terms if t != 'us']
+        _pi_rx_cache[country_id] = pressure_index.terms_regex(terms)
+    return _pi_rx_cache[country_id]
+
+
 COUNTRY_CONFIG = {
     'venezuela': {
         'name': 'Venezuela',
@@ -2014,6 +2049,16 @@ def scan_country(country_id, days=7):
 
     print(f'[WHA Scan] {country_id}: {len(unique_articles)} unique articles ({stale_dropped} stale dropped)')
 
+    # Dec 23 2026 (shared Pressure Index): only articles about this country.
+    # The country's own press feeds (feed_type 'rss') count by origin; wide
+    # lanes (GDELT, NewsAPI, Brave, social) must name the country in English.
+    _offered = len(unique_articles)
+    unique_articles, _off_topic, _repeats = pressure_index.relevant_articles(
+        unique_articles, _pi_country_rx(country_id, config),
+        keep=lambda a: a.get('feed_type') == 'rss')
+    print(f'[WHA Scan] {country_id} Pressure Index: {len(unique_articles)} of {_offered} articles counted '
+          f'({_off_topic} off-topic, {_repeats} repeats)')
+
     # ---- Scoring ----
     base = config['base_conflict_pct']
     score_delta = 0.0
@@ -2086,17 +2131,15 @@ def scan_country(country_id, days=7):
         min(2.5, social_signal_count * 0.25)
         if social_signal_count and non_social_signal_count >= 2 else 0.0
     )
-    score = float(base) + score_delta + source_diversity_bonus + social_corroboration_bonus
+    raw_points = float(base) + score_delta + source_diversity_bonus + social_corroboration_bonus
 
     # ---- Pressure Index: military vector boost ----
+    # Dec 23 2026 (shared Pressure Index): the boost joins the raw points and
+    # the total bends toward 95 (it used to stack on top, up to 99).
     pressure_boost, pressure_details = _wha_pressure_boost(country_id)
+    score = float(pressure_index.finalize(raw_points, {'military': pressure_boost}))
     if pressure_boost > 0:
-        pre_boost = score
-        score = min(99.0, score + pressure_boost)
-        print(f'[WHA Scan] {country_id} pressure boost: {pre_boost:.1f} + {pressure_boost} = {score:.1f}')
-
-    # Cap score
-    score = round(max(1.0, min(99.0, score)), 1)
+        print(f'[WHA Scan] {country_id} pressure boost: raw {raw_points:.1f} + {pressure_boost} -> {score:.0f}')
 
     # Conflict level label
     if score >= 75:
