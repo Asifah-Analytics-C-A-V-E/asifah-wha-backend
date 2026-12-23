@@ -2514,6 +2514,13 @@ try:
     register_hazard_endpoints(app)
 except Exception as _hz_err:
     print(f'[WHA Backend] WARNING: hazard watch unavailable ({_hz_err})')
+# v1.7.4 (Dec 23 2026): WHA actor matrix -- a reader over the stored tracker payloads (Redis only,
+# cached 15 min, no scans). /api/wha/actor-matrix (+ ?actor=<card id>, + /debug).
+try:
+    from wha_actor_matrix import register_wha_actor_matrix
+    register_wha_actor_matrix(app)
+except Exception as _amx_err:
+    print(f'[WHA Backend] WARNING: actor matrix unavailable ({_amx_err})')
 
 
 @app.route('/health', methods=['GET'])
