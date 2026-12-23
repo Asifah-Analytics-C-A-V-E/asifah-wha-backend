@@ -20,14 +20,18 @@ Covers: Venezuela, Cuba, Haiti, Panama, Colombia, Mexico, Brazil, United States
 ARCHITECTURE:
   - Upstash Redis (REST via requests) -- persistent cache across Render cold starts
   - /tmp file fallback when Redis unavailable
-  - Background refresh every 12 hours (daemon thread)
-  - force=true query param bypasses cache for manual OSINT scans
+  - Background refresh: checks every 30 min, rescans a country only when its
+    stored 7-day read is 12h old (Redis lock per country, so 2 workers never
+    double-scan and a deploy never rescans all 15)
+  - force=true query param bypasses cache for manual OSINT scans (one per
+    country per window per 15 min)
   - Military tracker module integrated (same as ME backend)
 
 ENDPOINTS:
   /health                              -- service health check
-  /api/wha/threat/<country>            -- conflict probability + OSINT scan
-  /api/wha/threat/<country>?force=true -- force rescan (OSINT button)
+  /api/wha/threat/<country>?days=N     -- stored read for that window (never scans)
+  /api/wha/threat/<country>?force=true&days=N -- rescan that window (OSINT button)
+      7-day reads live in wha:threat:<c>; 1/2/30-day in wha:threat:<c>:<N>d
   /api/wha/stability/<country>         -- stability summary card data
   /api/military-posture                -- military tracker (all theatres)
   /api/military-posture/<target>       -- military posture for specific target
@@ -239,7 +243,7 @@ CORS(app, resources={r"/*": {"origins": "*"}})
 # CONFIGURATION
 # ========================================
 
-VERSION = '1.7.3'   # Dec 21 2026 (c): shared hazard watch (USGS quakes, GDACS alerts, ReliefWeb v2 when an appname is set) for the Bolivia and Honduras stability pages | 1.7.2 Dec 21 2026 (b): Honduras rhetoric tracker + shared migration watch | 1.7.1 Dec 21 2026: Bolivia rhetoric tracker (shared engine) | 1.7.0 Dec 6 2026 (b): Honduras + Bolivia landing cards (threat scan, travel advisory, military pressure) | 1.6.9 Dec 6 2026: Panama -- rhetoric tracker (shared engine) + canal watch (Gatun Lake, draft limits, PortWatch ship counts) | 1.6.8 Nov 6 2026: card scores kept 36h, page loads never scan, no made-up % for unscanned cards, /api/wha/cache-status | 1.6.7 Nov 4 2026 (late night): polar gateways | 1.6.6 Canada + Paraguay rhetoric trackers | 1.6.5 Nov 4 2026 (eve): Mexico + Argentina rhetoric trackers (shared engine) | 1.6.4 Nov 4 2026 (late): Hizballah LatAm module | 1.6.3 Nov 4 2026: regional sweep drops stale items (>10d) and counts real outlets behind Google News (evidence_gate) | 1.6.2 Nov 3 2026: WHA market quotes (6 pulses) | advisories from the State Dept JSON feed (matches ME) | Argentina/Paraguay/Canada, NOTAM route, military key, advisories | Nov 1 2026: Flight Watch (first flight sensor) | Oct 3 2026 -- one derived User-Agent (was hardcoded 1.0)
+VERSION = '1.7.4'   # Dec 23 2026: landing cards -- refresh twice a day per country (skip-if-fresh + Redis lock, no rescan per deploy), page views never scan a stale read, force gate per window, 24h/48h/30d scans stored apart from the 7-day read | 1.7.3 Dec 21 2026 (c): shared hazard watch (USGS quakes, GDACS alerts, ReliefWeb v2 when an appname is set) for the Bolivia and Honduras stability pages | 1.7.2 Dec 21 2026 (b): Honduras rhetoric tracker + shared migration watch | 1.7.1 Dec 21 2026: Bolivia rhetoric tracker (shared engine) | 1.7.0 Dec 6 2026 (b): Honduras + Bolivia landing cards (threat scan, travel advisory, military pressure) | 1.6.9 Dec 6 2026: Panama -- rhetoric tracker (shared engine) + canal watch (Gatun Lake, draft limits, PortWatch ship counts) | 1.6.8 Nov 6 2026: card scores kept 36h, page loads never scan, no made-up % for unscanned cards, /api/wha/cache-status | 1.6.7 Nov 4 2026 (late night): polar gateways | 1.6.6 Canada + Paraguay rhetoric trackers | 1.6.5 Nov 4 2026 (eve): Mexico + Argentina rhetoric trackers (shared engine) | 1.6.4 Nov 4 2026 (late): Hizballah LatAm module | 1.6.3 Nov 4 2026: regional sweep drops stale items (>10d) and counts real outlets behind Google News (evidence_gate) | 1.6.2 Nov 3 2026: WHA market quotes (6 pulses) | advisories from the State Dept JSON feed (matches ME) | Argentina/Paraguay/Canada, NOTAM route, military key, advisories | Nov 1 2026: Flight Watch (first flight sensor) | Oct 3 2026 -- one derived User-Agent (was hardcoded 1.0)
 
 # v1.3.1 (Oct 3 2026) -- the UA now derives from VERSION above.
 # WHA was already the cleanest backend on the platform: two call sites, both
@@ -265,6 +269,22 @@ def _public_force_allowed(key):
     try:
         _r = requests.get(f"{_url}/set/force_gate:wha:{key.strip('/').replace('/', ':')}/1/NX/EX/900",
                           headers={'Authorization': f'Bearer {_tok}'}, timeout=4)
+        return _r.json().get('result') == 'OK'
+    except Exception:
+        return True
+
+
+def upstash_lock(key, ttl_seconds):
+    """Dec 23 2026 -- SET key 1 NX EX ttl. True if this process got the lock,
+    or if Redis is unreachable (work is never blocked by a missing cache)."""
+    _url = os.environ.get('UPSTASH_REDIS_URL')
+    _tok = os.environ.get('UPSTASH_REDIS_TOKEN')
+    if not (_url and _tok):
+        return True
+    try:
+        _r = requests.post(_url, headers={'Authorization': f'Bearer {_tok}',
+                                          'Content-Type': 'application/json'},
+                           json=['SET', key, '1', 'NX', 'EX', str(int(ttl_seconds))], timeout=5)
         return _r.json().get('result') == 'OK'
     except Exception:
         return True
@@ -2186,6 +2206,7 @@ def scan_country(country_id, days=7):
             pressure_hits, key=lambda x: x.get('published', ''), reverse=True
         )[:8],
         'days_analyzed': days,
+        'days': days,
         'last_updated': datetime.now(timezone.utc).isoformat(),
         'cached': False,
         'version': VERSION
@@ -2200,17 +2221,48 @@ _scan_locks = {c: threading.Lock() for c in WHA_COUNTRIES}
 _scan_running = {c: False for c in WHA_COUNTRIES}
 _SCAN_LAST = {}   # v1.6.8: country -> last background result (this instance)
 
+REFRESH_CHECK_SECONDS = 30 * 60          # how often the loop looks for due countries
+REFRESH_DUE_SECONDS   = CACHE_TTL_HOURS * 3600   # 12h: a stored 7-day read older than this is due
+SCAN_LOCK_SECONDS     = 15 * 60          # one country's scan, across workers/instances
+
+
+def _threat_key(country_id, days=7):
+    """Dec 23 2026 -- the 7-day read (the one every card shows) keeps its old key;
+    the 1/2/30-day buttons store under their own key so a visitor's 24h scan can
+    no longer replace the stored 7-day read."""
+    return f'wha:threat:{country_id}' if int(days) == 7 else f'wha:threat:{country_id}:{int(days)}d'
+
+
+def _stored_scan_age(country_id, days=7):
+    """(seconds since the stored read was saved, stored read) -- (None, x) if none."""
+    cached = cache_get(_threat_key(country_id, days))
+    if not isinstance(cached, dict) or not cached.get('cached_at'):
+        return None, cached
+    try:
+        at = datetime.fromisoformat(str(cached['cached_at']).replace('Z', '+00:00'))
+        if at.tzinfo is None:
+            at = at.replace(tzinfo=timezone.utc)
+        return (datetime.now(timezone.utc) - at).total_seconds(), cached
+    except Exception:
+        return None, cached
+
 
 def _background_scan_country(country_id, days=7):
+    """7-day background scan. Dec 23 2026: takes a Redis lock per country first,
+    so two gunicorn workers (or an old and a new instance during a deploy) never
+    scan the same country at the same time."""
     if _scan_running.get(country_id):
         print(f'[WHA Background] {country_id} scan already running, skipping')
+        return
+    if not upstash_lock(f'refresh_lock:wha:threat:{country_id}', SCAN_LOCK_SECONDS):
+        print(f'[WHA Background] {country_id} locked by another worker, skipping')
         return
     with _scan_locks[country_id]:
         _scan_running[country_id] = True
     try:
         result = scan_country(country_id, days=days)
         if result:
-            cache_set(f'wha:threat:{country_id}', result)
+            cache_set(_threat_key(country_id, days), result)
             print(f'[WHA Background] {country_id} cached OK')
         _SCAN_LAST[country_id] = {'at': datetime.now(timezone.utc).isoformat(),
                                   'ok': bool(result), 'note': '' if result else 'scan returned nothing'}
@@ -2223,35 +2275,47 @@ def _background_scan_country(country_id, days=7):
             _scan_running[country_id] = False
 
 
-def _run_all_countries_background(days=7):
+def _refresh_pass():
+    """One pass: scan each country whose stored 7-day read is missing or 12h+ old.
+    Returns (scanned, still_fresh) lists."""
+    scanned, fresh = [], []
     for country_id in WHA_COUNTRIES:
-        t = threading.Thread(
-            target=_background_scan_country,
-            args=(country_id, days),
-            daemon=True
-        )
-        t.start()
-        time.sleep(5)  # stagger starts to avoid GDELT rate limits
+        try:
+            age, _stored = _stored_scan_age(country_id, 7)
+            if age is not None and age < REFRESH_DUE_SECONDS:
+                fresh.append(country_id)
+                continue
+            print(f"[WHA Background] {country_id} due (stored read "
+                  f"{'missing' if age is None else f'{age/3600:.1f}h old'})")
+            _background_scan_country(country_id, 7)   # takes the lock itself
+            scanned.append(country_id)
+            time.sleep(5)  # spacing for GDELT / Brave rate limits
+        except Exception as e:
+            print(f'[WHA Background] {country_id} refresh error: {e}')
+    return scanned, fresh
 
 
 def _start_background_refresh():
+    """Dec 23 2026 -- twice a day PER COUNTRY, not once per deploy.
+    Before: every boot waited 90s and rescanned all 15 countries, then slept 12h,
+    in each gunicorn worker. Now the loop wakes every 30 minutes and scans only
+    the countries whose stored 7-day read is 12h old (or missing)."""
     def _loop():
-        # Initial boot delay
-        print('[WHA Background] Boot delay 90s before first scan...')
+        print('[WHA Background] Boot delay 90s before first check...')
         time.sleep(90)
         while True:
             try:
-                print('[WHA Background] Starting full WHA scan...')
-                _run_all_countries_background(days=7)
-                print('[WHA Background] Full scan complete. Sleeping 12 hours.')
-                time.sleep(12 * 3600)
+                scanned, fresh = _refresh_pass()
+                if scanned:
+                    print(f'[WHA Background] scanned {len(scanned)} due: {", ".join(scanned)}; '
+                          f'{len(fresh)} still fresh')
             except Exception as e:
                 print(f'[WHA Background] Loop error: {e}')
-                time.sleep(3600)
+            time.sleep(REFRESH_CHECK_SECONDS)
 
     t = threading.Thread(target=_loop, daemon=True)
     t.start()
-    print('[WHA Background] Refresh thread started (12hr cycle)')
+    print('[WHA Background] Refresh thread started (checks every 30 min, rescans reads 12h+ old)')
 
 
 # ========================================
@@ -2576,42 +2640,51 @@ def api_wha_threat(country_id):
     if country_id not in WHA_COUNTRIES:
         return jsonify({'success': False, 'error': f'Unknown country: {country_id}'}), 404
 
-    force   = (request.args.get('force', 'false').lower() == 'true' and _public_force_allowed(request.path))
-    days    = int(request.args.get('days', 7))
-    cache_key = f'wha:threat:{country_id}'
+    try:
+        days = int(request.args.get('days', 7))
+    except (TypeError, ValueError):
+        days = 7
+    if days < 1 or days > 30:
+        days = 7
+    want_force = request.args.get('force', 'false').lower() == 'true'
+    # Dec 23 2026: the gate is per country AND per window. Keyed by path only, a
+    # 7-day scan refused the 24h/48h/30d buttons for 15 minutes and the card
+    # silently showed the old read as if it were fresh.
+    force = want_force and _public_force_allowed(f"{request.path}/{days}d")
+    cache_key = _threat_key(country_id, days)
 
-    # Serve cache if fresh and not forced
     if not force:
+        # Page loads (and refused rescans) read the stored read for this window.
+        # Dec 23 2026: a stale read no longer starts a scan -- the background
+        # loop refreshes every country twice a day.
         cached = cache_get(cache_key)
-        if cached and is_cache_fresh(cached, max_hours=CACHE_TTL_HOURS):
-            cached['cached'] = True
-            return jsonify(cached)
-        # Stale cache -- return it and trigger background refresh
         if cached:
             cached['cached'] = True
-            cached['stale']  = True
-            threading.Thread(
-                target=_background_scan_country,
-                args=(country_id, days),
-                daemon=True
-            ).start()
+            cached['stale'] = not is_cache_fresh(cached, max_hours=CACHE_TTL_HOURS)
+            cached.setdefault('days', cached.get('days_analyzed', days))
+            cached['force_refused'] = want_force
             return jsonify(cached)
 
-        # v1.6.8: nothing stored and not forced -> never scan on a page load.
-        threading.Thread(target=_background_scan_country,
-                         args=(country_id, days), daemon=True).start()
-        return jsonify({'success': True, 'country': country_id,
+        # Nothing stored. Only the 7-day read gets one background scan (locked).
+        if days == 7:
+            threading.Thread(target=_background_scan_country,
+                             args=(country_id, 7), daemon=True).start()
+        return jsonify({'success': True, 'country': country_id, 'days': days,
                         'conflict_probability': None, 'awaiting_scan': True,
-                        'last_updated': None,
-                        'message': 'No stored scan yet -- background scan queued.'})
+                        'force_refused': want_force,
+                        'last_updated': None, 'cached_at': None,
+                        'message': ('No stored scan yet -- background scan queued.' if days == 7
+                                    else 'No stored scan for this window yet.')})
 
-    # Force (Scan OSINT button) -- run scan now
+    # Force (Scan OSINT button) -- run scan now, store under this window's key
     result = scan_country(country_id, days=days)
     if result:
         cache_set(cache_key, result)
+        result['days'] = days
+        result['force_refused'] = False
         return jsonify(result)
 
-    return jsonify({'success': False, 'error': 'Scan failed', 'country': country_id}), 500
+    return jsonify({'success': False, 'error': 'Scan failed', 'country': country_id, 'days': days}), 500
 
 
 @app.route('/api/wha/stability/<country_id>', methods=['GET', 'OPTIONS'])
@@ -2684,7 +2757,7 @@ def api_wha_cache_status():
     rows = {}
     for cid in WHA_COUNTRIES:
         cached = cache_get(f'wha:threat:{cid}')
-        row = {'cached': bool(cached), 'refresh_every_h': 12,
+        row = {'cached': bool(cached), 'refresh_every_h': 12, 'check_every_min': 30,
                'scan_running': bool(_scan_running.get(cid)),
                'last_background_try': _SCAN_LAST.get(cid)}
         if cached:
@@ -2711,6 +2784,7 @@ def api_wha_countries():
             level        = cached.get('level', 'medium')
             level_label  = cached.get('level_label', '')
             last_updated = cached.get('last_updated', '')
+            cached_at    = cached.get('cached_at')
         else:
             # v1.6.8: no stored scan -> say so. The old fallback showed the
             # hand-set base_conflict_pct as if it had been read.
@@ -2718,6 +2792,9 @@ def api_wha_countries():
             level        = None
             level_label  = 'Awaiting first scan'
             last_updated = None
+            cached_at    = None
+            # Only a country with NO stored read starts a scan, and only one
+            # (the Redis lock inside _background_scan_country, 15 min).
             threading.Thread(target=_background_scan_country,
                              args=(country_id, 7), daemon=True).start()
 
@@ -2729,6 +2806,8 @@ def api_wha_countries():
             'level': level,
             'level_label': level_label,
             'last_updated': last_updated,
+            'cached_at': cached_at,
+            'days': 7,
             'cached': bool(cached)
         })
 
@@ -3015,13 +3094,20 @@ def _refresh_travel_advisories():
 
 
 def _travel_advisory_loop():
+    # Dec 23 2026: skip the fetch when the stored advisories are under 6h old
+    # (was: every boot and every worker fetched), and a Redis lock keeps two
+    # workers from fetching the same cycle. Checks every 30 minutes.
     time.sleep(45)
     while True:
         try:
-            _refresh_travel_advisories()
+            cached = cache_get(_TA_CACHE_KEY)
+            if cached and cached.get('advisories') and is_cache_fresh(cached, max_hours=6):
+                pass
+            elif upstash_lock('refresh_lock:wha:travel_advisories', 15 * 60):
+                _refresh_travel_advisories()
         except Exception as e:
             print(f'[WHA TA] loop error: {str(e)[:120]}')
-        time.sleep(6 * 3600)
+        time.sleep(30 * 60)
 
 
 @app.route('/api/wha/travel-advisories', methods=['GET', 'OPTIONS'])
