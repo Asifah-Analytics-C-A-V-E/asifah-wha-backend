@@ -243,7 +243,7 @@ CORS(app, resources={r"/*": {"origins": "*"}})
 # CONFIGURATION
 # ========================================
 
-VERSION = '1.7.4'   # Dec 23 2026: landing cards -- refresh twice a day per country (skip-if-fresh + Redis lock, no rescan per deploy), page views never scan a stale read, force gate per window, 24h/48h/30d scans stored apart from the 7-day read | 1.7.3 Dec 21 2026 (c): shared hazard watch (USGS quakes, GDACS alerts, ReliefWeb v2 when an appname is set) for the Bolivia and Honduras stability pages | 1.7.2 Dec 21 2026 (b): Honduras rhetoric tracker + shared migration watch | 1.7.1 Dec 21 2026: Bolivia rhetoric tracker (shared engine) | 1.7.0 Dec 6 2026 (b): Honduras + Bolivia landing cards (threat scan, travel advisory, military pressure) | 1.6.9 Dec 6 2026: Panama -- rhetoric tracker (shared engine) + canal watch (Gatun Lake, draft limits, PortWatch ship counts) | 1.6.8 Nov 6 2026: card scores kept 36h, page loads never scan, no made-up % for unscanned cards, /api/wha/cache-status | 1.6.7 Nov 4 2026 (late night): polar gateways | 1.6.6 Canada + Paraguay rhetoric trackers | 1.6.5 Nov 4 2026 (eve): Mexico + Argentina rhetoric trackers (shared engine) | 1.6.4 Nov 4 2026 (late): Hizballah LatAm module | 1.6.3 Nov 4 2026: regional sweep drops stale items (>10d) and counts real outlets behind Google News (evidence_gate) | 1.6.2 Nov 3 2026: WHA market quotes (6 pulses) | advisories from the State Dept JSON feed (matches ME) | Argentina/Paraguay/Canada, NOTAM route, military key, advisories | Nov 1 2026: Flight Watch (first flight sensor) | Oct 3 2026 -- one derived User-Agent (was hardcoded 1.0)
+VERSION = '1.7.5'   # Dec 24 2026: threat reads carry 'articles', the plain article list the stability pages print (no extra requests, never scored) | 1.7.4 Dec 23 2026: landing cards -- refresh twice a day per country (skip-if-fresh + Redis lock, no rescan per deploy), page views never scan a stale read, force gate per window, 24h/48h/30d scans stored apart from the 7-day read | 1.7.3 Dec 21 2026 (c): shared hazard watch (USGS quakes, GDACS alerts, ReliefWeb v2 when an appname is set) for the Bolivia and Honduras stability pages | 1.7.2 Dec 21 2026 (b): Honduras rhetoric tracker + shared migration watch | 1.7.1 Dec 21 2026: Bolivia rhetoric tracker (shared engine) | 1.7.0 Dec 6 2026 (b): Honduras + Bolivia landing cards (threat scan, travel advisory, military pressure) | 1.6.9 Dec 6 2026: Panama -- rhetoric tracker (shared engine) + canal watch (Gatun Lake, draft limits, PortWatch ship counts) | 1.6.8 Nov 6 2026: card scores kept 36h, page loads never scan, no made-up % for unscanned cards, /api/wha/cache-status | 1.6.7 Nov 4 2026 (late night): polar gateways | 1.6.6 Canada + Paraguay rhetoric trackers | 1.6.5 Nov 4 2026 (eve): Mexico + Argentina rhetoric trackers (shared engine) | 1.6.4 Nov 4 2026 (late): Hizballah LatAm module | 1.6.3 Nov 4 2026: regional sweep drops stale items (>10d) and counts real outlets behind Google News (evidence_gate) | 1.6.2 Nov 3 2026: WHA market quotes (6 pulses) | advisories from the State Dept JSON feed (matches ME) | Argentina/Paraguay/Canada, NOTAM route, military key, advisories | Nov 1 2026: Flight Watch (first flight sensor) | Oct 3 2026 -- one derived User-Agent (was hardcoded 1.0)
 
 # v1.3.1 (Oct 3 2026) -- the UA now derives from VERSION above.
 # WHA was already the cleanest backend on the platform: two call sites, both
@@ -1512,10 +1512,11 @@ COUNTRY_CONFIG = {
 # what /health honestly reports.
 # v1.6.3: shared evidence rules for the regional sweep (stale filter + real outlet names)
 try:
-    from evidence_gate import drop_stale as _drop_stale, outlet_of as _outlet_of
+    from evidence_gate import drop_stale as _drop_stale, outlet_of as _outlet_of, parse_date as _parse_date
 except ImportError:
     _drop_stale = None
     _outlet_of = None
+    _parse_date = None
     print('[WHA] evidence_gate not available -- sweep keeps stale items and aggregator source names')
 
 try:
@@ -1812,6 +1813,10 @@ def fetch_rss(feed_url, max_items=15):
                 'url': link_el.text if link_el is not None else '',
                 'source': feed_url.split('/')[2],
                 'published': '',
+                # Dec 24 2026: the feed's own date, for the page article list
+                # only (see _article_list). 'published' stays blank on purpose:
+                # filling it would change the stale filter and the scoring.
+                'feed_date': (item.findtext('pubDate') or '').strip(),
                 'content': (desc_el.text or '') if desc_el is not None else '',
                 'feed_type': 'rss'
             })
@@ -1946,6 +1951,79 @@ def social_keywords_for(country_id, config):
     """Explicit list first, then the country's own name."""
     return (config.get('social_keywords') or SOCIAL_KEYWORDS.get(country_id)
             or [config.get('name', country_id)])
+
+
+# Dec 24 2026 -- the article list the stability pages print.
+# The Brazil, Colombia and Haiti pages asked this backend for a list of articles
+# that it never sent, so they always looked empty although the scan had read
+# dozens. Chile, Peru, Paraguay and Mexico printed only the escalation hits, so
+# a quiet week looked like a broken feed. This is a plain "what we read" list:
+# it is built from articles the scan already has (no extra requests) and it
+# plays no part in any score.
+ARTICLE_LIST_NEWS = 25
+ARTICLE_LIST_SOCIAL = 5
+ARTICLE_LIST_PER_OUTLET = 4
+ARTICLE_LIST_MAX_AGE_DAYS = 10
+
+
+def _article_list_date(article):
+    if _parse_date is None:
+        return None
+    for key in ('published', 'publishedAt', 'feed_date'):
+        parsed = _parse_date(article.get(key))
+        if parsed:
+            return parsed
+    return None
+
+
+def _article_list(articles, country_id, config, days=7):
+    """Newest first, news before social, each story once, at most
+    ARTICLE_LIST_PER_OUTLET from one outlet. Undated items go last and items
+    with a readable date outside the window are left out."""
+    def own_press(a):
+        # A Google News search is not the country's own press: its items must
+        # name the country, or "armed forces operation" anywhere would show.
+        return a.get('feed_type') == 'rss' and 'news.google.com' not in str(a.get('url') or '')
+
+    named, _, _ = pressure_index.relevant_articles(
+        articles, _pi_country_rx(country_id, config), keep=own_press)
+    now = datetime.now(timezone.utc)
+    max_age = max(ARTICLE_LIST_MAX_AGE_DAYS, int(days)) * 86400
+    rows = []
+    for a in named:
+        title = ' '.join(str(a.get('title') or '').split())
+        url = str(a.get('url') or '').strip()
+        if not title or not url.startswith(('http://', 'https://')):
+            continue
+        when = _article_list_date(a)
+        if when and (now - when).total_seconds() > max_age:
+            continue
+        rows.append((when, title, url, a))
+    # Stable sort: dated newest first, then undated in feed order.
+    rows.sort(key=lambda r: (r[0] is None, -(r[0].timestamp() if r[0] else 0)))
+
+    news, social, seen, per_outlet = [], [], set(), {}
+    for when, title, url, a in rows:
+        outlet = _regional_source_name(a)
+        feed_type = str(a.get('feed_type') or a.get('source_type') or '')
+        is_social = _is_social_source(f'{outlet} {feed_type} {url}')
+        bucket, cap = (social, ARTICLE_LIST_SOCIAL) if is_social else (news, ARTICLE_LIST_NEWS)
+        story = title.lower()
+        if 'news.google.com' in url:
+            story = story.rsplit(' - ', 1)[0]   # drop Google's " - Outlet" suffix
+        story = story[:90]
+        if story in seen or len(bucket) >= cap or per_outlet.get(outlet, 0) >= ARTICLE_LIST_PER_OUTLET:
+            continue
+        seen.add(story)
+        per_outlet[outlet] = per_outlet.get(outlet, 0) + 1
+        bucket.append({
+            'title': title[:200],
+            'url': url,
+            'source': outlet,
+            'published': when.isoformat() if when else '',
+            'feed_type': feed_type,
+        })
+    return news + social
 
 
 def scan_country(country_id, days=7):
@@ -2175,6 +2253,14 @@ def scan_country(country_id, days=7):
         level = 'low'
         level_label = config['labels']['low']
 
+    # Article list for the stability pages (display only, never scored)
+    try:
+        article_list = _article_list(unique_articles, country_id, config, days)
+    except Exception as e:   # a list must never cost the country its scan
+        print(f'[WHA Scan] {country_id} article list skipped: {type(e).__name__}: {str(e)[:100]}')
+        article_list = []
+    print(f'[WHA Scan] {country_id} article list: {len(article_list)} for the page')
+
     # Top signals for frontend
     top_signals = sorted(escalation_hits, key=lambda x: x.get('published', ''), reverse=True)[:10]
 
@@ -2202,6 +2288,7 @@ def scan_country(country_id, days=7):
             'non_social_signal_count': non_social_signal_count,
         },
         'top_signals': top_signals,
+        'articles': article_list,
         'pressure_only_signals': sorted(
             pressure_hits, key=lambda x: x.get('published', ''), reverse=True
         )[:8],
