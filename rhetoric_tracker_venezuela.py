@@ -116,6 +116,7 @@ import requests
 from datetime import datetime, timezone, timedelta
 from urllib.parse import quote_plus
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
+from headline_sources import is_social_item
 from flask import request, jsonify
 
 # ── Signal interpreter (red lines + so-what + executive summary) ──
@@ -3495,6 +3496,23 @@ def _force_allowed():
 # ENDPOINT REGISTRATION
 # ════════════════════════════════════════════════════════════════════
 
+def _without_posted_news(read):
+    """Dec 24 2026: Google News also returns Instagram posts, and the page listed
+    them as news. They leave the reply only: the level still counts them, and
+    posts from the Bluesky and Telegram accounts we chose keep their own tab."""
+    actors = read.get('actors')
+    if not isinstance(actors, dict):
+        return read
+    def keep(a):
+        return not (isinstance(a, dict) and a.get('feed_type') not in ('bluesky', 'telegram')
+                    and is_social_item(a))
+    return dict(read, actors={
+        name: dict(actor, **{k: [a for a in actor[k] if keep(a)]
+                             for k in ('articles', 'top_articles') if isinstance(actor.get(k), list)})
+        if isinstance(actor, dict) else actor
+        for name, actor in actors.items()})
+
+
 def register_venezuela_rhetoric_endpoints(app):
     """Register /api/rhetoric/venezuela endpoints on the Flask app."""
 
@@ -3508,7 +3526,7 @@ def register_venezuela_rhetoric_endpoints(app):
             cached = _redis_get(RHETORIC_CACHE_KEY)
             if cached:
                 cached['from_cache'] = True
-                return jsonify(cached)
+                return jsonify(_without_posted_news(cached))
 
         # Non-blocking scan with 25s timeout; fall back to cache if scan exceeds
         executor = ThreadPoolExecutor(max_workers=1)
@@ -3519,20 +3537,20 @@ def register_venezuela_rhetoric_endpoints(app):
             result = future.result(timeout=25)
             if result:
                 result['from_cache'] = False
-                return jsonify(result)
+                return jsonify(_without_posted_news(result))
             # Scan in progress; fall through to cache
             cached = _redis_get(RHETORIC_CACHE_KEY)
             if cached:
                 cached['from_cache'] = True
                 cached['scan_triggered'] = True
-                return jsonify(cached)
+                return jsonify(_without_posted_news(cached))
             return jsonify({'success': False, 'error': 'Scan in progress, no cache yet'}), 503
         except Exception:
             cached = _redis_get(RHETORIC_CACHE_KEY)
             if cached:
                 cached['from_cache'] = True
                 cached['scan_triggered'] = True
-                return jsonify(cached)
+                return jsonify(_without_posted_news(cached))
             return jsonify({'success': False, 'error': 'Scan timeout, no cache available'}), 503
 
     @app.route('/api/rhetoric/venezuela/summary', methods=['GET'])

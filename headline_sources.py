@@ -1,10 +1,12 @@
-"""headline_sources.py -- v1.0, Dec 24 2026 (the same file on all five backends)
+"""headline_sources.py -- v1.1, Dec 24 2026 (the same file on all five backends)
 
 The public headline lists show news outlets only. Social posts still reach the
 scans and the rhetoric trackers; they are only kept out of the lists that a page
 prints. Reason: a keyword search on an open network ("Colombia") also returns
 adult spam, and on Dec 24 2026 two such posts reached Colombia's public page.
+v1.1: also a post that arrives through Google News, whose title ends "- Instagram".
 """
+import re
 from urllib.parse import urlparse
 
 _SOCIAL_NAMES = ('bluesky', 'lemmy', 'telegram', 'reddit', 'r/', 'mastodon', 'nitter',
@@ -14,6 +16,9 @@ _SOCIAL_HOSTS = ('bsky.app', 'bsky.social', 't.me', 'telegram.me', 'reddit.com',
                  'x.com', 'twitter.com', 'truthsocial.com', 'facebook.com', 'instagram.com',
                  'tiktok.com', 'threads.net', 'youtube.com', 'youtu.be', 'lemmy.world',
                  'mastodon.social')
+# Google News hides the real address and puts the site's name after the title.
+_SOCIAL_TITLE = re.compile(r'\s[-|]\s*(instagram|facebook|tiktok|reddit|x\.com|twitter|threads|bluesky|'
+                           r'telegram|youtube)\s*$', re.IGNORECASE)
 
 
 def is_social_item(item):
@@ -26,6 +31,8 @@ def is_social_item(item):
     for label in (source, item.get('feed_type'), item.get('source_type')):
         if str(label or '').strip().lower().startswith(_SOCIAL_NAMES):
             return True
+    if _SOCIAL_TITLE.search(str(item.get('title') or '')):
+        return True
     try:
         host = (urlparse(str(item.get('url') or item.get('link') or '')).hostname or '').lower()
     except ValueError:
