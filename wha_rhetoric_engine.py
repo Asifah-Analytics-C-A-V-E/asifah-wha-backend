@@ -888,6 +888,9 @@ class CountryRhetoricTracker:
             import level_gate
             result = level_gate.apply(result, self.slug,
                                       ladder={k: {'label': v} for k, v in WHA_LABEL.items()})
+            # Threats aimed at the country (SCORING_NOTES.md): a flag first, and L3 at most from a pattern.
+            import threat_pairs
+            result = threat_pairs.apply(result, self.slug, kept, ladder={k: {'label': v} for k, v in WHA_LABEL.items()})
             theatre_level = result.get('theatre_level', theatre_level)
         except Exception as _lg_err:
             self.log('level gate skipped: %s' % str(_lg_err)[:80])

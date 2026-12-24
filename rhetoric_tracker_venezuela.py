@@ -3128,6 +3128,11 @@ def run_venezuela_rhetoric_scan(force=False):
                                              mig_net_mod, commodity_pressure=commodity_pressure,
                                              disaster_state=disaster_state)
         raw_theatre_level = _composite_to_theatre_level(composite)
+        # Dec 24 2026: prices and an old disaster are background. They can bring the level
+        # to L2, never higher; a threat or an act has to do the rest.
+        _own = _composite_to_theatre_level(_compute_composite_score(
+            actor_results, vectors, civ_press_lvl, oil_lvl, essequibo_lvl, diplomatic_mod, mig_net_mod))
+        raw_theatre_level = min(raw_theatre_level, max(2, _own))
         print(f'[VZ Rhetoric] Composite: {composite}, raw_theatre_level: L{raw_theatre_level}')
 
         # Phase 7: L5 Reservation Contract gate
@@ -3380,6 +3385,9 @@ def run_venezuela_rhetoric_scan(force=False):
         try:
             import level_gate
             result = level_gate.apply(result, 'venezuela', ladder=ESCALATION_LEVELS)
+            # Threats aimed at the country (SCORING_NOTES.md): a flag first, and L3 at most from a pattern.
+            import threat_pairs
+            result = threat_pairs.apply(result, 'venezuela', articles, ladder=ESCALATION_LEVELS)
             theatre_level = result.get('theatre_level', theatre_level)
             theatre_label = result.get('theatre_label', theatre_label)
             result['theatre_band'] = THEATRE_BANDS.get(theatre_level, result.get('theatre_band', 'STABLE'))

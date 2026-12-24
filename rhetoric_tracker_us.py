@@ -3168,6 +3168,9 @@ def run_us_rhetoric_scan(force=False):
             import level_gate
             result = level_gate.apply(result, 'us',
                                       ladder={k: {'label': v} for k, v in us_label_map.items()})
+            # Threats aimed at the country (SCORING_NOTES.md): a flag first, and L3 at most from a pattern.
+            import threat_pairs
+            result = threat_pairs.apply(result, 'us', articles, ladder={k: {'label': v} for k, v in us_label_map.items()})
             theatre_level = result.get('theatre_level', theatre_level)
         except Exception as _lg_err:
             print(f"[US Rhetoric] level gate skipped: {str(_lg_err)[:80]}")

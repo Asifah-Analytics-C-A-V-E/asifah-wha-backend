@@ -1,7 +1,13 @@
 """
 Asifah Analytics -- Cuba Rhetoric & Pressure Tracker
 WHA Backend Module
-v1.7.0 -- Dec 21 2026   (v1.6.0 Dec 6 2026; v1.5.0 Nov 4 2026; v1.3.0 Jul 23 2026)
+v1.8.0 -- Dec 24 2026   (v1.7.0 Dec 21 2026; v1.6.0 Dec 6 2026; v1.5.0 Nov 4 2026; v1.3.0 Jul 23 2026)
+
+v1.8.0 (Dec 24 2026) -- CUBA'S OWN NEWS SETS CUBA'S LEVEL (SCORING_NOTES.md)
+  * Another country's level lifts nothing here. It stays on the page as context.
+  * US forces moving to or exercising at Guantanamo or near Cuba count as an act:
+    two outlets read L3, one reads L2. The scan had these headlines and read 0.
+  * Threats aimed at Cuba are counted (threat_pairs.py). A pattern reaches L3 at most.
 
 v1.7.0 (Dec 21 2026) -- "IF WASHINGTON MOVES" (cuba_scenario_watch 1.0.0)
   * regime_change_scenario on the payload: US escalation signals (Guantanamo
@@ -241,7 +247,7 @@ except ImportError:                                   # pragma: no cover
 # Shared evidence rules (v1.4.0). Fallbacks keep the tracker running if the
 # module is missing -- but with the filters off, so deploy it.
 try:
-    from evidence_gate import (TripwireLedger, drop_stale, ladder_detect, outlet_of,
+    from evidence_gate import (TripwireLedger, article_date, drop_stale, ladder_detect, outlet_of,
                                is_hedged, MAX_ARTICLE_AGE_DAYS)
     _EVIDENCE_GATE = True
 except ImportError as e:
@@ -252,6 +258,7 @@ except ImportError as e:
     def outlet_of(a):
         s_ = a.get('source'); return str((s_.get('name') if isinstance(s_, dict) else s_) or 'unknown').lower()
     def is_hedged(t): return False
+    def article_date(a): return None
     def ladder_detect(articles, ladder, max_signals=10, text_fn=None):
         lvl, sigs = 0, []
         for L in sorted(ladder, reverse=True):
@@ -1978,18 +1985,77 @@ def _classify_articles(articles):
     return actor_results
 
 
-def _clamp_boosted_levels(actor_results):
-    """v1.4.0: boosts (cross-theater, butterfly) may add context but cannot
-    carry an actor past what its own evidence supports."""
-    # Dec 23 2026 level rule: a borrowed read can lift a level to L2 at most.
-    for k, r in actor_results.items():
-        own = int(r.get('own_level', r.get('escalation_level', 0)) or 0)
-        cap = max(2, own)    # an actor at L3+ on its own evidence keeps that level
-        if r.get('escalation_level', 0) > cap:
-            r['escalation_level'] = cap
-            r['escalation_label'] = ESCALATION_LEVELS.get(cap, {}).get('label', 'Baseline')
-            r['escalation_color'] = ESCALATION_LEVELS.get(cap, {}).get('color', '#6b7280')
-            r['clamped'] = 'borrowed boost held at L%d (boosts lift a level to L2 at most)' % cap
+# ============================================
+# US FORCES NEAR CUBA (Dec 24 2026)
+# ============================================
+# The one act that matters most to Cuba read 0: the keyword list wanted exact phrases
+# ("gtmo reinforcement"), and the headlines say "Marines to be sent to Guantanamo Bay
+# for training exercises", in five languages. This reads the articles the scan already
+# has, the scenario feeds included. No fetch.
+_FORCE_RX = re.compile(r"\b(?:marines|infantes de marina|fuzileiros|troops|soldiers|warships?|destroyers?|aircraft carrier|"
+                       r"tropas|soldados|buques? de guerra|military exercises?|ejercicios militares)\b|морпех|войск|военн|美军|陆战队")
+_NEAR_RX = re.compile(r"guantanamo|\bgtmo\b|гуантанамо|关塔那摩|\b(?:near|off|around|cerca de|frente a) cuba\b")
+_MOVE_RX = re.compile(r"\b(?:deploy\w*|sends?|sending|sent|heads?|heading|arriv\w*|reinforc\w*|exercises?|drills?|despliega\w*|"
+                      r"desplegar\w*|envia\w*|enviar\w*|refuerza\w*|ejercicios?|maniobras?|llega\w*)\b|перебр|учени|направ|演习|增兵|部署")
+_NOT_MOVE_RX = re.compile(r"\b(?:den(?:y|ies|ied)|no plans?|niega\w*|desmiente\w*|migrants?|migrantes|detainees?|detenidos|prisoners?|"
+                          r"anniversar\w*|aniversario)\b")
+_SOCIAL_OUTLETS = ('facebook', 'x', 'twitter', 'x.com', 'instagram', 'youtube', 'tiktok', 'reddit', 'telegram')
+
+
+def _us_forces_near_cuba(pool, now=None):
+    """Outlets that report US forces moving to, or exercising at, Cuba's edge this week.
+    Hedged headlines, social posts and undated items do not count."""
+    now = now or datetime.now(timezone.utc)
+    outlets, items = set(), []
+    for a in pool or []:
+        when = article_date(a)
+        if when is None or not (now - timedelta(days=8) <= when <= now + timedelta(hours=6)):
+            continue
+        o = outlet_of(a)
+        t = _fold(str(a.get('title') or ''))
+        if o in _SOCIAL_OUTLETS or str(a.get('feed_type') or '').lower() in ('reddit', 'bluesky', 'telegram', 'social'):
+            continue
+        if not (_FORCE_RX.search(t) and _NEAR_RX.search(t) and _MOVE_RX.search(t)) or _NOT_MOVE_RX.search(t) or is_hedged(t):
+            continue
+        if o not in outlets:
+            items.append(dict(a, trigger_phrase='US forces near Cuba', outlet=o, match_kind='act'))
+        outlets.add(o)
+    grade_ = 'corroborated' if len(outlets) >= 2 else 'single_source' if outlets else 'none'
+    # The clearest headline first: one that names the Marines, then one in Latin script.
+    marines = re.compile(r"\bmarines\b|infantes de marina|морпех")
+    items.sort(key=lambda a: (not marines.search(_fold(a.get('title') or '')),
+                              bool(re.search(r'[^\x00-\u024f\u2010-\u2030]', a.get('title') or ''))))
+    names = [t for t in (_fold(a.get('title') or '') for a in items) if marines.search(t)]
+    say = ''
+    if grade_ == 'corroborated':
+        say = ('The US is sending Marines to its base at Guantanamo Bay in Cuba for exercises.'
+               if any(re.search(r'guantanamo|гуантанамо', t) and re.search(r'exercis|drill|ejercicio|maniobra|учени', t)
+                      for t in names) else 'US forces are moving to, or training near, Cuba this week.')
+    elif grade_ == 'single_source':
+        say = 'One outlet reports US forces moving to, or training near, Cuba.'
+    return {'grade': grade_, 'outlets': sorted(outlets)[:8], 'items': items[:6], 'say': say}
+
+
+def _apply_forces(actor_results, forces):
+    """Two outlets lift US military posture to L3, one to L2. L4 stays for a strike, a
+    landing or a blockade by force, through the actor's own red lines."""
+    r = actor_results.get('us_military_posture')
+    want = {'corroborated': 3, 'single_source': 2}.get(forces.get('grade'), 0)
+    if not isinstance(r, dict) or not want:
+        return actor_results
+    have = {a.get('url') for a in r.get('top_articles') or []}
+    new = [dict(a, escalation_level=want) for a in forces['items'] if a.get('url') not in have]
+    r['top_articles'] = (new + list(r.get('top_articles') or []))[:6]
+    r['statement_count'] = int(r.get('statement_count') or 0) + len(new)
+    r['outlet_count'] = max(int(r.get('outlet_count') or 0), len(forces['outlets']))
+    r['silence_alert'] = False
+    if forces['grade'] == 'corroborated':
+        r['evidence_grade'] = 'corroborated'      # the shared level rule reads this
+    r['tripwires'] = list(r.get('tripwires') or []) + [
+        {'tripwire': 'us forces near cuba', 'grade': forces['grade'], 'outlets': forces['outlets']}]
+    if want > int(r.get('escalation_level') or 0):
+        r.update(escalation_level=want, own_level=want, escalation_phrase='US forces near Cuba',
+                 escalation_label=ESCALATION_LEVELS[want]['label'], escalation_color=ESCALATION_LEVELS[want]['color'])
     return actor_results
 
 
@@ -2042,72 +2108,32 @@ def _compute_vectors(actor_results):
 
 
 # ============================================
-# CROSS-THEATER READS (boost Cuba actors from RU/IR/CN fingerprints)
+# CROSS-THEATER READS (context only since Dec 24 2026)
 # ============================================
 def _apply_crosstheater_reads(actor_results):
     """
-    Pull Russia, Iran, China fingerprints and boost Cuba axis actors accordingly.
-    Boost only applies if the Cuba actor is already at L2+ (otherwise we'd create
-    signals from nothing). This models "reinforcement," not "fabrication."
+    What Russia, Iran and China are doing elsewhere, as context on Cuba's page.
+    It lifts nothing: a neighbor's or a partner's level is not Cuba's news
+    (SCORING_NOTES.md). Threats aimed at Cuba are read by threat_pairs.py.
     """
     cross = _redis_get(CROSSTHEATER_KEY) or {}
+    russia_fp, iran_fp, china_fp = (cross.get(k) or {} for k in ('russia', 'iran', 'china'))
+    notes = []
 
-    russia_fp = cross.get('russia', {})
-    iran_fp   = cross.get('iran', {})
-    china_fp  = cross.get('china', {})
+    def note(key, text):
+        if isinstance(actor_results.get(key), dict):
+            actor_results[key]['crosstheater_context'] = text
+            notes.append('%s: %s' % (key, text))
 
-    boosts_applied = []
-
-    # Russia cross-theater axis active --> boost russia_cuba_axis
     if russia_fp.get('iran_russia_active') or russia_fp.get('dprk_russia_active'):
-        ru_result = actor_results.get('russia_cuba_axis', {})
-        if ru_result.get('escalation_level', 0) >= 2:
-            old = ru_result['escalation_level']
-            ru_result['escalation_level'] = min(5, old + 1)
-            ru_result['escalation_label'] = ESCALATION_LEVELS.get(ru_result['escalation_level'], {}).get('label', 'Baseline')
-            ru_result['escalation_color'] = ESCALATION_LEVELS.get(ru_result['escalation_level'], {}).get('color', '#6b7280')
-            ru_result['crosstheater_boost'] = 'Russia cross-theater axis active'
-            boosts_applied.append(f'russia_cuba_axis L{old}->L{ru_result["escalation_level"]}')
-
-    # Russia nuclear signaling --> boost us_military_posture (response posture)
+        note('russia_cuba_axis', 'Russia is working with Iran or North Korea now')
     if russia_fp.get('nuclear_signaling'):
-        us_mil = actor_results.get('us_military_posture', {})
-        if us_mil.get('escalation_level', 0) >= 2:
-            old = us_mil['escalation_level']
-            us_mil['escalation_level'] = min(5, old + 1)
-            us_mil['escalation_label'] = ESCALATION_LEVELS.get(us_mil['escalation_level'], {}).get('label', 'Baseline')
-            us_mil['escalation_color'] = ESCALATION_LEVELS.get(us_mil['escalation_level'], {}).get('color', '#6b7280')
-            us_mil['crosstheater_boost'] = 'Nuclear signaling triggers US posture response'
-            boosts_applied.append(f'us_military_posture L{old}->L{us_mil["escalation_level"]}')
-
-    # Iran IRGC high --> boost iran_cuba_axis
-    if iran_fp.get('irgc_activity_level', 0) >= 3:
-        ir_result = actor_results.get('iran_cuba_axis', {})
-        if ir_result.get('escalation_level', 0) >= 2:
-            old = ir_result['escalation_level']
-            ir_result['escalation_level'] = min(5, old + 1)
-            ir_result['escalation_label'] = ESCALATION_LEVELS.get(ir_result['escalation_level'], {}).get('label', 'Baseline')
-            ir_result['escalation_color'] = ESCALATION_LEVELS.get(ir_result['escalation_level'], {}).get('color', '#6b7280')
-            ir_result['crosstheater_boost'] = 'Iran IRGC activity elevated'
-            boosts_applied.append(f'iran_cuba_axis L{old}->L{ir_result["escalation_level"]}')
-
-    # China-Iran axis --> boost BOTH china_cuba_axis AND iran_cuba_axis
-    if china_fp.get('china_iran_axis_level', 0) >= 3:
-        for k in ['china_cuba_axis', 'iran_cuba_axis']:
-            r = actor_results.get(k, {})
-            if r.get('escalation_level', 0) >= 2:
-                old = r['escalation_level']
-                r['escalation_level'] = min(5, old + 1)
-                r['escalation_label'] = ESCALATION_LEVELS.get(r['escalation_level'], {}).get('label', 'Baseline')
-                r['escalation_color'] = ESCALATION_LEVELS.get(r['escalation_level'], {}).get('color', '#6b7280')
-                r['crosstheater_boost'] = 'CN-IR axis reinforcing Cuba access'
-                boosts_applied.append(f'{k} L{old}->L{r["escalation_level"]}')
-
-    if boosts_applied:
-        print(f"[Cuba Rhetoric] Cross-theater boosts: {', '.join(boosts_applied)}")
-    else:
-        print(f"[Cuba Rhetoric] No cross-theater boosts applied")
-
+        note('us_military_posture', 'Russia is making nuclear statements now')
+    if (iran_fp.get('irgc_activity_level') or 0) >= 3:
+        note('iran_cuba_axis', 'Iran\u2019s Revolutionary Guard is active elsewhere now')
+    if (china_fp.get('china_iran_axis_level') or 0) >= 3:
+        note('china_cuba_axis', 'China and Iran are working together now')
+    print('[Cuba Rhetoric] Cross-theater context (lifts nothing): %s' % ('; '.join(notes) or 'none'))
     return actor_results
 
 
@@ -2490,7 +2516,7 @@ def run_cuba_rhetoric_scan(force=False):
         # 2. Classify against 9 actors
         actor_results = _classify_articles(articles)
 
-        # 3. Apply cross-theater boosts (Russia/Iran/China fingerprints)
+        # 3. Cross-theater context (Russia/Iran/China fingerprints); lifts nothing
         actor_results = _apply_crosstheater_reads(actor_results)
 
         # ──────────────────────────────────────────────────────────────────
@@ -2522,9 +2548,6 @@ def run_cuba_rhetoric_scan(force=False):
             finally:
                 _bf_executor.shutdown(wait=False)
 
-        # Apply butterfly amplifier_actor_deltas to actor_results.
-        # Cuba uses 'escalation_level' field (NOT 'level' or 'tier' — third
-        # platform convention). Cap at L5 to prevent runaway scores.
         butterfly_boosts_applied = []
         butterfly_stressors      = []
         butterfly_context_notes  = []
@@ -2533,43 +2556,13 @@ def run_cuba_rhetoric_scan(force=False):
             stressors = butterfly_bundle.get('upstream_stressors', []) or []
             notes     = butterfly_bundle.get('context_notes', []) or []
 
-            for actor_key, delta in deltas.items():
-                if actor_key not in actor_results:
-                    continue  # unknown actor, skip silently
-                try:
-                    delta = int(delta)
-                except (TypeError, ValueError):
-                    continue
-                if delta == 0:
-                    continue
-                current = int(actor_results[actor_key].get('escalation_level', 0) or 0)
-                new_level = max(0, min(5, current + delta))
-                if new_level != current:
-                    actor_results[actor_key]['escalation_level'] = new_level
-                    # Keep label + color in sync (mirror _apply_crosstheater_reads pattern)
-                    actor_results[actor_key]['escalation_label'] = (
-                        ESCALATION_LEVELS.get(new_level, {}).get('label', 'Baseline')
-                    )
-                    actor_results[actor_key]['escalation_color'] = (
-                        ESCALATION_LEVELS.get(new_level, {}).get('color', '#6b7280')
-                    )
-                    actor_results[actor_key]['butterfly_boost'] = (
-                        f'Phase 6 upstream signal (+{delta})'
-                    )
-                    butterfly_boosts_applied.append(
-                        f'{actor_key} L{current}->L{new_level}'
-                    )
-
+            # Dec 24 2026 (SCORING_NOTES.md): another country's level is context. It no
+            # longer lifts a Cuban actor. The stressors and notes stay on the page.
             butterfly_stressors     = stressors
             butterfly_context_notes = notes
 
-            if butterfly_boosts_applied:
-                print(f"[Cuba Rhetoric] 🦋 Butterfly boosts: "
-                      f"{', '.join(butterfly_boosts_applied)}")
-            else:
-                print(f"[Cuba Rhetoric] Butterfly bundle received, no actor "
-                      f"boosts triggered this scan ({len(stressors)} stressors, "
-                      f"{len(notes)} context notes)")
+            print(f"[Cuba Rhetoric] Butterfly bundle received as context "
+                  f"({len(stressors)} stressors, {len(notes)} notes, {len(deltas)} lifts not applied)")
         elif BUTTERFLY_AVAILABLE:
             print("[Cuba Rhetoric] Butterfly bundle unavailable this scan "
                   "(empty/fail-open) — Phase 6 amplification skipped")
@@ -2577,8 +2570,11 @@ def run_cuba_rhetoric_scan(force=False):
         # End Phase 6 butterfly block. Continue with normal scan flow.
         # ──────────────────────────────────────────────────────────────────
 
-        # v1.4.0: no boost may carry an actor past L3 without corroboration
-        actor_results = _clamp_boosted_levels(actor_results)
+        # Dec 24 2026: US forces moving near Cuba, from the articles above and the
+        # scenario feeds. An act, so two outlets are needed for L3.
+        _us_forces = _us_forces_near_cuba(articles + _scn_scored)
+        actor_results = _apply_forces(actor_results, _us_forces)
+        print("[Cuba Rhetoric] US forces near Cuba: %s (%s)" % (_us_forces['grade'], ', '.join(_us_forces['outlets'])))
 
         # 3b. v2.1: Cross-actor signal sweep (migration, civilian pressure, oil tankers)
         global_signals = _classify_global_signals(articles)
@@ -2791,6 +2787,11 @@ def run_cuba_rhetoric_scan(force=False):
 
             # 9 actors
             'actors':                actor_results,
+            # The act behind the level, when US forces near Cuba set it (level_reasons.py)
+            'us_forces_near_cuba':   {k: _us_forces[k] for k in ('grade', 'outlets', 'say')},
+            'level_act':             ({'at': {'corroborated': 3, 'single_source': 2}[_us_forces['grade']],
+                                       'say': _us_forces['say'], 'item': _us_forces['items'][0]}
+                                      if _us_forces['items'] else None),
 
             # 3 composite vectors
             'us_pressure':           vectors.get('us_pressure', 0),
@@ -2851,7 +2852,7 @@ def run_cuba_rhetoric_scan(force=False):
             'timestamp':             datetime.now(timezone.utc).isoformat(),
             'from_cache':            False,
             'refresh_triggered':     True,
-            'version':               '1.7.0',
+            'version':               '1.8.0',
             'meanings':              CUBA_MEANINGS if _INTERPRETER_AVAILABLE else {},
             'evidence_rules': {
                 'max_article_age_days': MAX_ARTICLE_AGE_DAYS,
@@ -2921,6 +2922,9 @@ def run_cuba_rhetoric_scan(force=False):
         try:
             import level_gate
             result = level_gate.apply(result, 'cuba', ladder=ESCALATION_LEVELS)
+            # Threats aimed at the country (SCORING_NOTES.md): a flag first, and L3 at most from a pattern.
+            import threat_pairs
+            result = threat_pairs.apply(result, 'cuba', articles + _scn_scored, ladder=ESCALATION_LEVELS)
             theatre_level = result.get('theatre_level', theatre_level)
             theatre_label = label_map_cuba.get(theatre_level, theatre_label)   # BLUF vocab
             result['theatre_label'] = theatre_label
