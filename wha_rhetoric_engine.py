@@ -567,6 +567,19 @@ class CountryRhetoricTracker:
                         continue
                 except Exception as e:
                     self.log('US spoke fell back to the older read: %s' % str(e)[:80])
+            # Dec 24 2026: the China line the same way (hub_spokes.py, shared), so
+            # everyday trade reads as trade. A corroborated tripwire keeps the
+            # older read below: that is where a real break shows first.
+            if hub == 'china' and articles is not None and not any(
+                    t.get('actor') == actor and t.get('grade') == 'corroborated' for t in tripwires_global):
+                try:
+                    import hub_spokes
+                    if hub_spokes.update('china', self.slug, articles, node_class=rel, why=why,
+                                         source='rhetoric_tracker_%s' % self.slug):
+                        written.append(hub)
+                        continue
+                except Exception as e:
+                    self.log('China spoke fell back to the older read: %s' % str(e)[:80])
             a = summaries.get(actor) or {}
             lvl = LEVEL_INT.get(a.get('level', 'low'), 0)
             # v1.2.0: only reporting that names both sides counts for the spoke
