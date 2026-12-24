@@ -36,7 +36,7 @@ OUTPUT
   The WHA regional BLUF reads gateway:* and emits a 'polar_gateway' signal at
   L2+ with an explicit `countries` list, so the GPI tags the right countries.
 
-Dated facts (re-verify ~Dec 19 2026) live in GATEWAYS[...]['facts'].
+Dated facts (Arctic re-verified Dec 24 2026; next ~Feb 7 2027) live in GATEWAYS[...]['facts'].
 
 COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 """
@@ -52,7 +52,7 @@ from urllib.parse import quote_plus
 
 import requests
 
-__version__ = '1.0.1'   # Nov 5 2026: quiet partner chokepoints read 'open' from the military scan, not 'Not reporting'
+__version__ = '1.0.2'   # Dec 24 2026: Arctic facts re-verified (NSR 2026 record, China-Russia Arctic pledge, Greenland pact ratified, Finnish-built US cutters); (1.0.1) Nov 5 2026: quiet partner chokepoints read 'open'
 
 try:
     import feedparser
@@ -141,10 +141,12 @@ GATEWAYS = {
         ],
         'facts': [
             'Canada calls the Northwest Passage internal waters; the US calls it an international strait (the 1988 deal "agrees to disagree").',
-            'Russia\'s Northern Sea Route is the Arctic lane that carries real cargo; Rosatom runs it and markets it as the Suez alternative.',
-            'China calls itself a "near-Arctic state"; Chinese research vessels and icebreakers have operated near Alaska.',
-            'Greenland sits one strait east of Canada\'s archipelago; a US-Denmark-Greenland defence agreement was signed Sept 18 2026.',
+            'Russia\'s Northern Sea Route is the Arctic lane that carries real cargo: Russia reports a record of more than 44 million tonnes in 2026, with transit cargo roughly doubled (government figures, Dec 23 2026).',
+            'China calls itself a "near-Arctic state". In October 2026 Beijing and Moscow pledged more Arctic freight and joint polar ship-building; four Chinese research ships crossed the US zone in the Bering Sea in July 2026.',
+            'The US-Denmark-Greenland defence agreement (signed Sept 2026) passed Greenland\'s parliament unopposed and Denmark\'s 109-0 in November 2026; it bars non-NATO bases on the island.',
+            'Four of the eleven new US Coast Guard Arctic Security Cutters are being built in Finland, at Rauma and Helsinki, with first deliveries due in 2028.',
         ],
+        'facts_as_of': '2026-12-24',
         'so_what': ('The Arctic is the Suez backup. When the Red Sea closes, Russia\'s Northern Sea Route pitch gets '
                     'louder -- and the gateway Canada and the US both claim gets more valuable to everyone, including '
                     'Beijing.'),
@@ -373,7 +375,7 @@ def scan_gateway(gid, items=None, reader=None):
         'coupling_active': coupling, 'events': events,
         'items': [{'title': a.get('title'), 'url': a.get('url'), 'source': outlet_of(a)} for a in relevant[:6]],
         'articles': len(relevant), 'stale_dropped': stale,
-        'facts_as_of': '2026-11-04', 'version': __version__,
+        'facts_as_of': g.get('facts_as_of', '2026-11-04'), 'version': __version__,
     }
 
 
