@@ -45,6 +45,7 @@ import requests
 from datetime import datetime, timezone, timedelta
 from urllib.parse import quote as urlquote
 from flask import jsonify, request
+from market_day_change import previous_close as _previous_close
 
 __version__ = '1.3.0'   # Dec 21 2026 (b): Honduras pulse (lempira, coffee, gold) | 1.2.0 Dec 21 2026: Bolivia pulse (floating boliviano, lithium proxy, silver, gold) | 1.1.0 Dec 6 2026: Panama pulse (dollarised -- no currency tile; three listed proxies + copper)
 
@@ -206,7 +207,8 @@ def _fetch_quote(symbol):
             if not closes:
                 continue
             last = meta.get('regularMarketPrice') or closes[-1]
-            prev = closes[-2] if len(closes) > 1 else (meta.get('chartPreviousClose') or last)
+            # By session date, and within one contract month for futures (market_day_change.py).
+            prev = _previous_close(res, symbol) or last
             first = closes[0]
             return {'price': round(float(last), 4),
                     'change_pct_1d': round(((last - prev) / prev) * 100, 2) if prev else 0.0,
