@@ -817,209 +817,51 @@ def _determine_regional_posture(trackers):
 # ============================================================
 # BLUF PROSE
 # ============================================================
-def _build_bluf_prose(posture, trackers):
-    """Generate regional prose paragraph. 2-4 sentences."""
-    date_str = datetime.now(timezone.utc).strftime('%b %d, %Y')
-    parts = [f"Western Hemisphere Rhetoric Monitor ({date_str}):"]
+# Dec 24 2026: one plain summary for the region. The answer comes first, then each
+# country's level and the news behind it, then what to watch. The text and the
+# paragraphs come from level_reasons.summary(), which the Africa backend uses too.
 
-    n_live = len(trackers)
-    parts.append(
-        f"Regional posture at {posture['label']} -- peak escalation L{posture['peak_level']} "
-        f"across {n_live} live tracker{'s' if n_live != 1 else ''}."
-    )
-
-    # Per-tracker callouts (only for elevated theaters)
-    for theatre, data in trackers.items():
-        threat   = data['levels']['threat']
-        so_what  = data.get('so_what', {})
-        display  = THEATRE_DISPLAY.get(theatre, theatre.upper())
-
-        # v1.1.0 (Nov 4 2026): trackers that emit a plain top_indicator speak
-        # for themselves -- no "composite L3 -- regime fracture L4" codes.
-        _ti = str((data.get('raw') or {}).get('top_indicator') or '').strip()
-        if _ti and threat >= 2:
-            parts.append(f"{display}: {_ti}")
-            continue
-
-        if theatre == 'cuba' and threat >= 2:
-            us_pressure      = _safe_int(so_what.get('us_pressure'))
-            regime_fracture  = _safe_int(so_what.get('regime_fracture'))
-            adversary_access = _safe_int(so_what.get('adversary_access'))
-            scenario         = _safe_str(so_what.get('scenario'))
-            cuba_desc = f"{display} composite L{threat}"
-            vector_phrases = []
-            if us_pressure >= 3:
-                vector_phrases.append(f"U.S. pressure L{us_pressure}")
-            if regime_fracture >= 3:
-                vector_phrases.append(f"regime fracture L{regime_fracture}")
-            if adversary_access >= 3:
-                vector_phrases.append(f"adversary axis L{adversary_access}")
-            if vector_phrases:
-                cuba_desc += " — " + ", ".join(vector_phrases) + "."
-            elif scenario:
-                cuba_desc += f" — {scenario}."
-            else:
-                cuba_desc += " — composite pressure elevated."
-            parts.append(cuba_desc)
-        elif theatre == 'peru' and threat >= 2:
-            # Peru uses 4-vector frame: domestic_stability, resource_sector, us_alignment, china_alignment
-            VECTOR_LVL_INT = {'low': 0, 'normal': 1, 'elevated': 2, 'high': 3, 'surge': 4}
-            raw           = data.get('raw', {}) or {}
-            vector_levels = raw.get('vector_levels', {}) or {}
-            domestic_lvl = VECTOR_LVL_INT.get(vector_levels.get('domestic_stability'), 0)
-            resource_lvl = VECTOR_LVL_INT.get(vector_levels.get('resource_sector'),   0)
-            us_lvl       = VECTOR_LVL_INT.get(vector_levels.get('us_alignment'),      0)
-            china_lvl    = VECTOR_LVL_INT.get(vector_levels.get('china_alignment'),   0)
-
-            peru_desc = f"{display} composite L{threat}"
-            vector_phrases = []
-            if domestic_lvl >= 2:
-                vector_phrases.append(f"domestic stability L{domestic_lvl}")
-            if resource_lvl >= 2:
-                vector_phrases.append(f"resource sector L{resource_lvl}")
-            if us_lvl >= 2:
-                vector_phrases.append(f"U.S. alignment L{us_lvl}")
-            if china_lvl >= 2:
-                vector_phrases.append(f"China alignment L{china_lvl}")
-            if vector_phrases:
-                peru_desc += " — " + ", ".join(vector_phrases) + "."
-            else:
-                peru_desc += " — composite pressure elevated."
-            parts.append(peru_desc)
-        elif theatre == 'chile' and threat >= 2:
-            # Chile uses 4-vector frame: domestic_stability, resource_sector, us_alignment, china_alignment
-            # (Same shape as Peru — vector phrasing identical; domain context differs)
-            VECTOR_LVL_INT = {'low': 0, 'normal': 1, 'elevated': 2, 'high': 3, 'surge': 4}
-            raw           = data.get('raw', {}) or {}
-            vector_levels = raw.get('vector_levels', {}) or {}
-            domestic_lvl = VECTOR_LVL_INT.get(vector_levels.get('domestic_stability'), 0)
-            resource_lvl = VECTOR_LVL_INT.get(vector_levels.get('resource_sector'),   0)
-            us_lvl       = VECTOR_LVL_INT.get(vector_levels.get('us_alignment'),      0)
-            china_lvl    = VECTOR_LVL_INT.get(vector_levels.get('china_alignment'),   0)
-
-            chile_desc = f"{display} composite L{threat}"
-            vector_phrases = []
-            if domestic_lvl >= 2:
-                vector_phrases.append(f"domestic stability L{domestic_lvl}")
-            if resource_lvl >= 2:
-                vector_phrases.append(f"resource sector L{resource_lvl}")
-            if us_lvl >= 2:
-                vector_phrases.append(f"U.S. alignment L{us_lvl}")
-            if china_lvl >= 2:
-                vector_phrases.append(f"China alignment L{china_lvl}")
-            if vector_phrases:
-                chile_desc += " — " + ", ".join(vector_phrases) + "."
-            else:
-                chile_desc += " — composite pressure elevated."
-            parts.append(chile_desc)
-        elif theatre == 'venezuela' and threat >= 2:
-            # VZ uses 6-vector frame (v1.0.0 May 21 2026) — first contract-native tracker:
-            #   us_pressure, regime_legitimacy, adversary_access, oil_extraction,
-            #   migration_outflow, essequibo_dispute
-            # PLUS ceasefire-aware kinetic gate via US-VZ détente (active = L5 suppressor).
-            # VZ emits its own theatre_label/band ("Pressure Peak" at L4, "Active Crisis" at L5
-            # under canonical bands STABLE/ACTIVE/VOLATILE/CRISIS).
-            raw            = data.get('raw', {}) or {}
-            vectors        = raw.get('vectors', {}) or {}
-            l5_gate        = raw.get('l5_gate', {}) or {}
-            diplomatic_lvl = _safe_int(raw.get('diplomatic_level'))
-
-            us_pres_lvl    = _safe_int(vectors.get('us_pressure'))
-            regime_lvl     = _safe_int(vectors.get('regime_legitimacy'))
-            adversary_lvl  = _safe_int(vectors.get('adversary_access'))
-            oil_lvl        = _safe_int(vectors.get('oil_extraction'))
-            migration_lvl  = _safe_int(vectors.get('migration_outflow'))
-            essequibo_lvl  = _safe_int(vectors.get('essequibo_dispute'))
-
-            vz_desc = f"{display} composite L{threat}"
-            vector_phrases = []
-            if us_pres_lvl >= 2:
-                vector_phrases.append(f"U.S. pressure L{us_pres_lvl}")
-            if regime_lvl >= 2:
-                vector_phrases.append(f"regime legitimacy L{regime_lvl}")
-            if adversary_lvl >= 2:
-                vector_phrases.append(f"adversary access L{adversary_lvl}")
-            if oil_lvl >= 2:
-                vector_phrases.append(f"oil sector L{oil_lvl}")
-            if migration_lvl >= 2:
-                vector_phrases.append(f"migration outflow L{migration_lvl}")
-            if essequibo_lvl >= 3:
-                vector_phrases.append(f"Essequibo L{essequibo_lvl}")
-            if vector_phrases:
-                vz_desc += " — " + ", ".join(vector_phrases) + "."
-            else:
-                vz_desc += " — composite pressure elevated."
-
-            # Surface US-VZ détente status when active (acts as kinetic L5 suppressor)
-            if diplomatic_lvl >= 3:
-                vz_desc += f" US-VZ détente active (L{diplomatic_lvl}, de-escalator)."
-            # Surface ceasefire suppression if applicable
-            suppressed = l5_gate.get('l5_ceasefire_suppressed_sources') if isinstance(l5_gate, dict) else None
-            if suppressed:
-                vz_desc += " ⚠️ Underlying L5 pressure suppressed by détente."
-
-            parts.append(vz_desc)
-        elif threat >= 3:
-            # Generic treatment for other future trackers
-            parts.append(f"{display} -- {_ts_level(threat)}.")
-
-    # Cascade flag
-    if posture['theatres_at_l3plus'] >= 2:
-        parts.append(
-            f"⚠️ {posture['theatres_at_l3plus']} theatres at L3+ at the same time -- "
-            f"worth checking whether migration, sanctions and outside-power access show up in more than one."
-        )
-    elif posture['breached_count'] >= 1:
-        parts.append(
-            f"{posture['breached_count']} red line(s) breached across WHA trackers -- "
-            f"adjacent categories warrant elevated monitoring."
-        )
-
-    return ' '.join(parts)
+def _place(theatre):
+    """The country's name in the middle of a sentence."""
+    import level_reasons
+    return re.sub(r'^The ', 'the ', level_reasons.plain_name(theatre))
 
 
-# ════════════════════════════════════════════════════════════════════════
-# BLUF PROSE v2 — Human-language regional analytical summary
-# Added: May 22 2026
-# ────────────────────────────────────────────────────────────────────────
-# Design goals (per editorial decisions May 22 2026 session):
-#   Q1: Lead with regional posture, then dive into most-volatile theater
-#   Q2: Pull each tracker's so_what.factor into the prose (best signal)
-#   Q3: Add directional language ("up from L3 last cycle") via history reads
-#
-# Data contract (May 22 2026 reconciled schema):
-#   Each tracker writes 4 canonical fields to {tracker}:history Redis list:
-#     theatre_level, theatre_score, scanned_at, red_lines_count
-#   + tracker-specific vector levels (read by prose_v2 only when present)
-#
-# Graceful degradation:
-#   - Tracker has no history -> no direction language for that tracker
-#   - Tracker missing so_what.factor -> falls back to vector enumeration
-#   - All trackers missing data -> emits "data not available" version
-#
-# Reusability:
-#   This block is portable to me_regional_bluf, asia_regional_bluf,
-#   europe_regional_bluf with only theatre-name lookups customized.
-# ════════════════════════════════════════════════════════════════════════
+def _level_reason(theatre, data):
+    """Why the country is at its level (level_reasons.py): the news behind it, in
+    plain words. The map panel, the country row and this summary all read it."""
+    data = _safe_dict(data)
+    lvl = _safe_int(_safe_dict(data.get('levels')).get('threat'))
+    try:
+        import level_reasons
+        return level_reasons.build(theatre, _safe_dict(data.get('raw')), lvl, level_reasons.plain_name(theatre))
+    except Exception as e:
+        print('[WHA BLUF] level reasons unavailable: %s' % str(e)[:120])
+        return None
 
-# Theatre-display names for prose (proper-noun capitalization).
-THEATRE_DISPLAY_NAMES = {
-    'cuba':      'Cuba',
-    'peru':      'Peru',
-    'chile':     'Chile',
-    'venezuela': 'Venezuela',
-    'haiti':     'Haiti',
-    'mexico':    'Mexico',
-    'argentina': 'Argentina',
-    'canada':    'Canada',
-    'paraguay':  'Paraguay',
-    'panama':    'Panama',
-    'colombia':  'Colombia',
-    'brazil':    'Brazil',
-    'us':        'the United States',
-    'honduras':  'Honduras',
-    'bolivia':   'Bolivia',
-}
+
+def _build_bluf(posture, trackers, missing=(), stale=()):
+    """(text, blocks, reasons) for the region."""
+    whys = {t: _level_reason(t, d) for t, d in trackers.items()}
+    try:
+        import level_reasons
+        extra = []
+        for t, d in trackers.items():
+            lvl = _safe_int((d.get('levels') or {}).get('threat'))
+            move = _compute_direction(lvl, _read_history_snapshot(t, depth=3))
+            if move['direction'] in ('up', 'down') and max(lvl, _safe_int(move['previous'])) >= 2:
+                extra.append('%s is %s.' % (level_reasons.plain_name(t), move['phrase']))
+        watches = [(t, _single_source_watch(d.get('raw') or {})) for t, d in trackers.items()]
+        for t, what in [w for w in watches if w[1]][:3]:
+            extra.append('In %s, one outlet reports %s. No second outlet confirms it yet.' % (_place(t), what))
+        text, blocks = level_reasons.summary('the Western Hemisphere', whys, _safe_int(posture.get('breached_count')), extra,
+                                             _safe_list(missing), [t for t in _safe_list(stale) if t in trackers])
+        return text, blocks, whys
+    except Exception as e:
+        print('[WHA BLUF] summary fell back to levels only: %s' % str(e)[:160])
+        line = '; '.join('%s L%d' % (THEATRE_DISPLAY.get(t, t.upper()), _safe_int(d['levels']['threat']))
+                         for t, d in sorted(trackers.items(), key=lambda kv: -_safe_int(kv[1]['levels']['threat'])))
+        return 'Western Hemisphere levels this week: %s.' % line, [], whys
 
 
 def _read_history_snapshot(theatre, depth=3):
@@ -1094,124 +936,6 @@ def _compute_direction(current_level, history_snapshots):
                 'phrase': 'unchanged since the last scan'}
 
 
-def _extract_so_what_phrase(raw_data):
-    """
-    Pull a short analytical phrase from a tracker's so_what dict.
-
-    Normalizes 3 different so_what shapes:
-        - {factor, scenario, description, watch_for}  (VZ/Peru/Chile)
-        - {scenario, ...}                              (Cuba legacy)
-        - missing -> return ''
-    """
-    if not isinstance(raw_data, dict):
-        return ''
-    # v1.1.0 (Nov 4 2026): a tracker's own plain top_indicator beats any
-    # scenario code. First sentence only -- this sits inside a longer line.
-    _ti = str(raw_data.get('top_indicator') or '').strip()
-    if _ti:
-        _first = re.split(r'(?<=[.!?])\s+', _ti)[0].rstrip('.')
-        return _first[:220]
-    so_what = raw_data.get('so_what')
-    if not isinstance(so_what, dict):
-        return ''
-
-    factor = so_what.get('factor')
-    if factor and isinstance(factor, str) and factor.strip():
-        return factor.strip()
-
-    scenario = so_what.get('scenario')
-    if scenario and isinstance(scenario, str) and scenario.strip():
-        # snake_case -> readable
-        return scenario.replace('_', ' ').strip()
-
-    return ''
-
-
-def _extract_active_vectors(raw_data, threshold=2):
-    """
-    Return vector-level fields at or above threshold as (display_name, level) tuples.
-
-    Normalizes 3 different vector shapes:
-        - VZ:    raw['vectors'] = {us_pressure: 3, ...}                   (int)
-        - Peru:  raw['vector_levels'] = {'domestic_stability': 'high', ...} (string)
-        - Chile: raw['vector_levels'] = {...}                              (string)
-        - Cuba:  raw['us_pressure'] = 3 (flat top-level)                   (int)
-    """
-    if not isinstance(raw_data, dict):
-        return []
-
-    VECTOR_LVL_INT = {'low': 0, 'normal': 1, 'elevated': 2, 'high': 3, 'surge': 4}
-
-    VECTOR_DISPLAY = {
-        'us_pressure':         'U.S. pressure',
-        'regime_legitimacy':   'regime legitimacy',
-        'regime_fracture':     'street protest',
-        'adversary_access':    'Russia / China / Iran activity',
-        'oil_extraction':      'oil sector',
-        'migration_outflow':   'migration outflow',
-        'essequibo_dispute':   'Essequibo dispute',
-        'domestic_stability':  'politics and security',
-        'resource_sector':     'mining and fisheries',
-        'us_alignment':        'U.S. relations',
-        'china_alignment':     'China relations',
-    }
-
-    active = []
-
-    # VZ pattern (raw.vectors, int values)
-    vectors = raw_data.get('vectors')
-    if isinstance(vectors, dict):
-        for key, val in vectors.items():
-            try:
-                lvl = int(val)
-                if lvl >= threshold:
-                    active.append((VECTOR_DISPLAY.get(key, key.replace('_', ' ')), lvl))
-            except (ValueError, TypeError):
-                continue
-        return sorted(active, key=lambda x: -x[1])
-
-    # Peru/Chile pattern (raw.vector_levels, string OR int)
-    vector_levels = raw_data.get('vector_levels')
-    if isinstance(vector_levels, dict):
-        for key, val in vector_levels.items():
-            if isinstance(val, str):
-                lvl = VECTOR_LVL_INT.get(val, 0)
-            elif isinstance(val, int):
-                lvl = val
-            else:
-                lvl = 0
-            if lvl >= threshold:
-                active.append((VECTOR_DISPLAY.get(key, key.replace('_', ' ')), lvl))
-        return sorted(active, key=lambda x: -x[1])
-
-    # Cuba pattern (flat top-level)
-    for key in ['us_pressure', 'regime_fracture', 'adversary_access']:
-        val = raw_data.get(key)
-        try:
-            lvl = int(val) if val is not None else 0
-            if lvl >= threshold:
-                active.append((VECTOR_DISPLAY.get(key, key.replace('_', ' ')), lvl))
-        except (ValueError, TypeError):
-            continue
-    return sorted(active, key=lambda x: -x[1])
-
-
-def _cap_first(s):
-    """Capitalise the first letter of a sentence ('the United States' -> 'The United States')."""
-    return (s[0].upper() + s[1:]) if s else s
-
-
-def _join_names(names):
-    names = list(names)
-    if not names:
-        return ''
-    if len(names) == 1:
-        return names[0]
-    if len(names) == 2:
-        return '%s and %s' % (names[0], names[1])
-    return '%s, and %s' % (', '.join(names[:-1]), names[-1])
-
-
 def _is_busy_only(data):
     """v2.9.5 (Dec 21 2026): True when a shared-engine tracker reads L2 only
     because reporting is busier than usual (or one outlet reports something
@@ -1240,176 +964,6 @@ def _single_source_watch(raw):
     if not m:
         return ''
     return re.sub(r',?\s*not yet corroborated\s*$', '', m.group(1).strip())
-
-
-def _build_bluf_prose_v2(posture, trackers):
-    """
-    BLUF prose v2 -- human-language regional analytical summary.
-
-    v2.9.5 (Dec 21 2026) rework, so the paragraph reads correctly at twelve
-    trackers:
-      * Shared-engine countries at L2 on busier reporting alone are grouped
-        in one sentence ("busier than usual, nothing high-impact confirmed")
-        instead of seven separate 'pressure building' lines.
-      * L1 is no longer called "baseline": L1 countries are named as routine
-        rhetoric, L0 countries as quiet.
-      * 'the United States' is capitalised at the start of a sentence.
-      * Trackers held from their last good read are counted as such, not as
-        live.
-      * The closers describe what the trackers read; they no longer assert
-        that cascade risks "are now active".
-
-    Structure:
-        Para 1: Regional posture headline + most-notable theatre
-        Para 2: Other elevated theatres, the busy-reporting group, L1 and L0
-        Para 3: Why this matters (only at L3+)
-
-    Graceful degradation: missing data fields adapt the prose, never error.
-    """
-    if not trackers:
-        return ('Western Hemisphere Rhetoric Monitor: no live tracker data '
-                'available at this scan. BLUF will populate as trackers come online.')
-
-    today = datetime.now(timezone.utc).strftime('%B %d, %Y')
-    posture_label = posture.get('label', 'BASELINE')
-    peak_level = posture.get('peak_level', 0)
-    theatres_at_l3plus = posture.get('theatres_at_l3plus', 0)
-    breached = posture.get('breached_count', 0)
-
-    def lvl(d):
-        return _safe_int((d.get('levels') or {}).get('threat'))
-
-    def name_of(t):
-        return THEATRE_DISPLAY_NAMES.get(t, t.title())
-
-    busy = {t for t, d in trackers.items() if _is_busy_only(d)}
-    # Highest first; at the same level a real read beats a busy-only one.
-    sorted_theatres = sorted(trackers.items(), key=lambda kv: (-lvl(kv[1]), kv[0] in busy))
-
-    n_total = len(trackers)
-    n_held = sum(1 for d in trackers.values() if d.get('freshness') == 'stale')
-    n_live = n_total - n_held
-    if n_held:
-        count_txt = '%d trackers reporting (%d live, %d held from the last good read)' % (n_total, n_live, n_held)
-    else:
-        count_txt = '%d live trackers' % n_total
-
-    # ======== PARA 1: posture + most-notable theatre ========
-    para1_parts = ["**Western Hemisphere -- %s**" % today]
-    if theatres_at_l3plus >= 2:
-        posture_sentence = ("Regional posture at %s -- %d theatres at %s or above, across %s."
-                            % (posture_label, theatres_at_l3plus, _ts_level(3), count_txt))
-    elif sorted_theatres[0][0] in busy:
-        posture_sentence = ("Regional posture at %s -- %s, highest reads at L2 on news volume alone."
-                            % (posture_label, count_txt))
-    else:
-        posture_sentence = ("Regional posture at %s -- %s, highest theatre at %s."
-                            % (posture_label, count_txt, _ts_level(peak_level)))
-    if breached >= 1:
-        posture_sentence += " %d red line%s breached." % (breached, 's' if breached > 1 else '')
-    para1_parts.append(posture_sentence)
-
-    used = set()
-    busy_sorted = [t for t, _ in sorted_theatres if t in busy]
-    busy_said = False
-    top_theatre, top_data = sorted_theatres[0]
-    top_level = lvl(top_data)
-
-    def busy_sentence(lead):
-        watches = []
-        for t in busy_sorted:
-            w = _single_source_watch((trackers[t].get('raw') or {}))
-            if w:
-                watches.append('%s (%s)' % (name_of(t), w))
-        s = ("%s, with nothing high-impact confirmed by two outlets, in %s. "
-             "These read at L2 on news volume, not on events."
-             % (lead, _join_names(name_of(t) for t in busy_sorted)))
-        if watches:
-            s += " Single-outlet reports still to be corroborated: %s." % '; '.join(watches[:3])
-        return s
-
-    if top_theatre in busy:
-        para1_parts.append(busy_sentence("The highest reads come from busier-than-usual reporting"))
-        used.update(busy_sorted)
-        busy_said = True
-    elif top_level >= 1:
-        top_name = name_of(top_theatre)
-        top_raw = top_data.get('raw', {}) or {}
-        top_direction = _compute_direction(top_level, _read_history_snapshot(top_theatre, depth=3))
-        top_factor = _extract_so_what_phrase(top_raw)
-        lead = "The most volatile theatre is" if top_level >= 3 else "The highest read is"
-        dive = "%s **%s** at %s" % (lead, top_name, _ts_level(top_level))
-        if top_direction.get('phrase'):
-            dive += ", %s" % top_direction['phrase']
-        dive += (": %s." % top_factor) if top_factor else "."
-        if top_level >= 3:
-            top_vectors = _extract_active_vectors(top_raw, threshold=2)
-            if top_vectors:
-                dive += " Active vectors: %s." % ', '.join(_ts_named(n, l) for n, l in top_vectors[:3])
-        para1_parts.append(dive)
-        used.add(top_theatre)
-
-    # ======== PARA 2: everything else, grouped ========
-    para2_parts = []
-    for theatre, data in sorted_theatres:
-        if theatre in used or theatre in busy or lvl(data) < 2:
-            continue
-        level = lvl(data)
-        raw = data.get('raw', {}) or {}
-        direction = _compute_direction(level, _read_history_snapshot(theatre, depth=3))
-        factor = _extract_so_what_phrase(raw)
-        sent = "**%s** at %s" % (_cap_first(name_of(theatre)), _ts_level(level))
-        if direction.get('phrase'):
-            sent += " (%s)" % direction['phrase']
-        if factor:
-            sent += ": %s." % factor
-        else:
-            vecs = _extract_active_vectors(raw, threshold=2)
-            sent += (": %s." % _ts_named(vecs[0][0], vecs[0][1])) if vecs else "."
-        para2_parts.append(sent)
-        used.add(theatre)
-
-    if busy_sorted and not busy_said:
-        para2_parts.append(busy_sentence("Reporting is busier than usual"))
-        used.update(busy_sorted)
-
-    l1 = [name_of(t) for t, d in sorted_theatres if t not in used and lvl(d) == 1]
-    l0 = [name_of(t) for t, d in sorted_theatres if t not in used and lvl(d) <= 0]
-    if l1:
-        para2_parts.append("%s %s at %s." % (_cap_first(_join_names(l1)),
-                                             'sits' if len(l1) == 1 else 'sit', _ts_level(1)))
-    if l0:
-        para2_parts.append("%s %s quiet." % (_cap_first(_join_names(l0)),
-                                             'reads' if len(l0) == 1 else 'read'))
-
-    # ======== PARA 3: why this matters (L3+ only) ========
-    para3_parts = []
-    if theatres_at_l3plus >= 3:
-        para3_parts.append(
-            "**Why this matters:** %d Western Hemisphere theatres reading L3 or above at once "
-            "is rare. Analysts may want to check whether migration routes, sanctions-evasion "
-            "trade (oil, gold, wheat) and Russian, Chinese or Iranian access show up across "
-            "more than one of them." % theatres_at_l3plus)
-    elif theatres_at_l3plus == 2:
-        para3_parts.append(
-            "**Why this matters:** Two theatres reading L3 or above at once is the point where "
-            "migration and sanctions effects can carry from one country to the next. Watch "
-            "whether outside powers echo both.")
-    elif peak_level >= 4:
-        para3_parts.append(
-            "**Why this matters:** One theatre at L4 or above is where effects outside the "
-            "region start to matter, more so if a red line is crossed.")
-    elif peak_level >= 3:
-        para3_parts.append(
-            "**Why this matters:** L3 means direct-threat language in the reporting. It is one "
-            "country for now, so the trend is what to watch.")
-
-    paragraphs = [' '.join(para1_parts)]
-    if para2_parts:
-        paragraphs.append(' '.join(para2_parts))
-    if para3_parts:
-        paragraphs.append(' '.join(para3_parts))
-    return '\n\n'.join(paragraphs)
 
 
 # ============================================================
@@ -1549,43 +1103,6 @@ def _wha_tag_signal_axes(signals):
         s2.setdefault('pressure_type', axes[0])
         out.append(s2)
     return out
-
-def _wha_prose_v2_to_blocks(md):
-    """Parse markdown prose_v2 into {label,text} blocks. Header is
-    '**Western Hemisphere -- date**'; posture 'Regional posture at ...';
-    closer '**Why this matters:**'. Mirrors the ME converter."""
-    if not md or not isinstance(md, str):
-        return []
-    import re as _re
-    paras = [p.strip() for p in md.split('\n\n') if p.strip()]
-    blocks = []
-    for i, para in enumerate(paras):
-        hm = _re.match(r'^\*\*([^*]+)\*\*\s*(.*)$', para, _re.S)
-        if i == 0 and hm:
-            blocks.append({'label': hm.group(1).strip(), 'text': ''})
-            rest = hm.group(2).strip()
-            if rest:
-                pm = _re.match(r'^(Regional posture[^.]*\.(?:\s+\d+\s+red line[^.]*\.)?)\s*([\s\S]*)$', rest)
-                if pm:
-                    posture_txt = pm.group(1).strip()
-                    dive_txt = pm.group(2).strip()
-                    if posture_txt.lower().startswith('regional posture'):
-                        posture_txt = posture_txt[len('Regional posture'):].lstrip(' at').strip()
-                        posture_txt = posture_txt[0].upper() + posture_txt[1:] if posture_txt else posture_txt
-                    blocks.append({'label': 'Regional Posture', 'text': posture_txt})
-                    if dive_txt:
-                        blocks.append({'label': 'Theatre Reads', 'text': dive_txt})
-                else:
-                    blocks.append({'label': 'Regional Posture', 'text': rest})
-            continue
-        wm = _re.match(r'^\*\*Why this matters:\*\*\s*([\s\S]*)$', para)
-        if wm:
-            blocks.append({'label': 'Why This Matters', 'text': wm.group(1).strip()})
-            continue
-        clean = _re.sub(r'\*\*', '', para)
-        blocks.append({'label': 'Theatre Reads', 'text': clean})
-    return blocks
-
 
 # ══════════════════════════════════════════════════════════════════════
 # SHAPE-DERIVED FIELD READERS  (ported from europe_regional_bluf v3.5.x)
@@ -1922,17 +1439,7 @@ def _build_fresh_impl(force=False):
             }
 
         posture     = _determine_regional_posture(trackers)
-        bluf        = _build_bluf_prose(posture, trackers)
-        # ── prose_v2 (May 22 2026) — richer human-language synthesis ──
-        # Hybrid rollout: emit both 'bluf' (legacy) and 'bluf_v2' (new).
-        # Frontend prefers bluf_v2 if present, falls back to bluf.
-        try:
-            bluf_v2_md = _build_bluf_prose_v2(posture, trackers)
-            bluf_v2 = _wha_prose_v2_to_blocks(bluf_v2_md)   # approach B blocks
-        except Exception as e:
-            print(f"[WHA BLUF v2] prose_v2 build failed (falling back to legacy): {e}")
-            bluf_v2_md = None
-            bluf_v2 = []
+        bluf, bluf_v2, reasons = _build_bluf(posture, trackers, trackers_missing, trackers_stale)
         all_signals = _build_signals(posture, trackers)            # v2.3.0: full pool — for GPI axis aggregation
         all_signals = _merge_polar_gateway_signals(all_signals)    # v2.9.0: Arctic / Antarctic gateways
         all_signals = _wha_tag_signal_axes(all_signals)            # Jun 13 2026: multi-axis pills
@@ -1959,6 +1466,9 @@ def _build_fresh_impl(force=False):
                 'article_count':    _extract_article_count(data.get('raw', {}) or {}),
                 'vector_levels':    _extract_vector_levels(data.get('raw', {}) or {}),
                 'tracker_label':    _extract_display_label(data.get('raw', {}) or {}),
+                # Dec 24 2026: why the country is at this level. The map panel, the
+                # country row and the opened card read it.
+                'level_reason':     reasons.get(t),
                 'threat_level':     threat_lvl,
                 'influence_level':  infl_lvl,
                 'green_level':      lvls.get('green'),
@@ -1977,7 +1487,7 @@ def _build_fresh_impl(force=False):
             'from_cache':         False,
             'bluf':               bluf,
             'bluf_v2':            bluf_v2,  # Jun 13 2026 — {label,text} block array (approach B)
-            'bluf_v2_md':         bluf_v2_md,  # original markdown prose (preserved)
+            'bluf_v2_md':         bluf,       # the same summary as one string, for a page with no block drawing
             'signals':            all_signals,                # v2.3.0: FULL signal pool — for GPI axis aggregation
             'top_signals':        top_signals,                # v2.3.0: capped — for display + prose synthesis
             'posture_label':      posture['label'],

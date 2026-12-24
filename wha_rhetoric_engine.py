@@ -725,6 +725,7 @@ class CountryRhetoricTracker:
                 sev_of[(aid, tw_id)] = sev
 
         tripwires_global = []
+        green_set = {t for g in self.c.get('green_lines', []) for t in g['tripwires']}
         for aid, led in ledgers.items():
             for tw_id in led.ids():
                 r = led.result(tw_id)
@@ -733,6 +734,9 @@ class CountryRhetoricTracker:
                 sev = sev_of.get((aid, tw_id), 3)
                 tripwires_global.append({
                     'id': tw_id, 'actor': aid, 'severity': LEVEL_NAMES[max(0, min(4, sev))],
+                    # Dec 24 2026: the event in plain words, and whether it eases tension
+                    # (level_reasons.py reads both).
+                    'plain': self.tw_plain(tw_id)[0], 'green': tw_id in green_set,
                     'grade': r['grade'], 'grade_text': r.get('grade_text', ''),
                     'outlets': r.get('outlets', []), 'rumint_outlets': r.get('rumint_outlets', []),
                     'items': r.get('items', [])})
