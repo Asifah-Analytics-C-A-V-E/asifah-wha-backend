@@ -106,11 +106,11 @@ GATEWAYS = {
     'arctic': {
         'name': 'Gateway to the Arctic',
         'icon': '🧊',
-        'countries': ['canada', 'us', 'russia', 'greenland', 'denmark', 'norway'],
-        'pages': ['rhetoric-canada.html', 'rhetoric-us.html', 'rhetoric-greenland.html'],
+        'countries': ['canada', 'us', 'russia', 'greenland', 'denmark', 'norway', 'finland'],   # finland: Dec 24 2026
+        'pages': ['rhetoric-canada.html', 'rhetoric-us.html', 'rhetoric-greenland.html', 'rhetoric-finland.html'],
         'partner': {'label': 'Suez / Red Sea', 'chokepoints': ['suez', 'bab_el_mandeb']},
         'own_chokepoints': ['arctic', 'bering_strait'],
-        'relevance': ('arctic', 'arctique', 'artico', 'northwest passage', 'northern sea route',
+        'relevance': ('arctic', 'arctique', 'artico', 'northwest passage', 'northern sea route', 'kola peninsula', 'lapland',
                       'passage du nord-ouest', 'ruta del mar del norte', 'greenland', 'groenland',
                       'groenlandia', 'svalbard', 'nunavut', 'bering', 'barents', 'beaufort', 'icebreaker',
                       'brise-glace', 'rosatom', 'polar silk road'),
