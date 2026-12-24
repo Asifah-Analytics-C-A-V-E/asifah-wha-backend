@@ -1097,7 +1097,7 @@ SPOKE_TTL_HOURS = 30
 _SPOKE_LV = {'low': 0, 'normal': 1, 'elevated': 2, 'high': 3, 'surge': 4}
 
 
-def _write_chile_spokes(actor_summaries, tripwires_global):
+def _write_chile_spokes(actor_summaries, tripwires_global, articles=None):
     written = []
     now_iso = datetime.now(timezone.utc).isoformat()
     for hub, actor, rel, why in (
@@ -1105,6 +1105,14 @@ def _write_chile_spokes(actor_summaries, tripwires_global):
              "China is Chile's largest trading partner and buys about half its copper; Tianqi owns about a fifth of SQM."),
             ('us', 'us_chile', 'hemispheric_partner',
              'The Kast government (since Mar 2026) leans toward Washington on security and critical minerals.')):
+        if hub == 'us' and articles is not None:      # Dec 24 2026: us_spokes.py (shared)
+            try:
+                import us_spoke_countries
+                if us_spoke_countries.run('chile', articles):
+                    written.append(hub)
+                    continue
+            except Exception as e:
+                print(f"[Chile Rhetoric] US spoke fell back to the older read: {str(e)[:80]}")
         a = actor_summaries.get(actor) or {}
         lvl = _SPOKE_LV.get(a.get('level', 'low'), 0)
         n = a.get('article_count', 0)
@@ -1472,7 +1480,7 @@ def scan_chile_rhetoric(force=False, days=7):
     # ── Write Chile fingerprints + spokes for downstream consumers ──
     actor_levels = {a: s['level'] for a, s in actor_summaries.items()}
     _write_chile_fingerprints(actor_levels, vector_scores, corroborated_tw)
-    spokes_written = _write_chile_spokes(actor_summaries, tripwires_global)
+    spokes_written = _write_chile_spokes(actor_summaries, tripwires_global, all_articles)
 
     scan_time = round(time.time() - scan_start, 1)
 

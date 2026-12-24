@@ -2408,7 +2408,7 @@ except ImportError:                                   # pragma: no cover
     def _attach_discipline(result, **kw): return result
     _RIPPLES, _UNASKED, _RIPPLES_AS_OF = {}, {}, ''
 
-def _write_hub_spokes(hub_presence, us_level, us_sentence):
+def _write_hub_spokes(hub_presence, us_level, us_sentence, articles=None):
     written = []
     now = datetime.now(timezone.utc).isoformat()
     for hub, d in (hub_presence or {}).items():
@@ -2432,7 +2432,19 @@ def _write_hub_spokes(hub_presence, us_level, us_sentence):
         if _redis_set(f'spoke:{hub}:venezuela', payload, ttl=SPOKE_TTL):
             written.append(hub)
     # The US side: Washington is the dominant outside actor in Venezuela now.
-    if _redis_set('spoke:us:venezuela', {
+    # Dec 24 2026: read from headlines that name both sides (us_spokes.py), so
+    # the line says whether it is support, talks or pressure. The old sentence
+    # ("US pressure on Venezuela is quiet") is kept only as the fallback.
+    us_done = None
+    if articles is not None:
+        try:
+            import us_spoke_countries
+            us_done = us_spoke_countries.run('venezuela', articles)
+        except Exception as e:
+            print(f'[VZ Rhetoric] US spoke fell back to the older read: {str(e)[:80]}')
+    if us_done:
+        written.append('us')
+    elif _redis_set('spoke:us:venezuela', {
             'ts': now, 'hub': 'us', 'country': 'venezuela',
             'level': int(us_level or 0), 'top_signal': us_sentence,
             'relationship': 'transition_sponsor',
@@ -3243,7 +3255,7 @@ def run_venezuela_rhetoric_scan(force=False):
         _us_sentence = ('US: ' + ('the transition plan is the frame -- '
                                   if transition.get('stage', 0) >= 2 else '')
                         + f'US pressure on Venezuela is {LEVEL_WORDS.get(_us_lvl, "quiet")} this cycle.')
-        spokes_written = _write_hub_spokes(hub_presence, _us_lvl, _us_sentence)
+        spokes_written = _write_hub_spokes(hub_presence, _us_lvl, _us_sentence, articles)
 
         # Phase 11: build full result
         elapsed = round(time.time() - start_time, 1)

@@ -552,10 +552,21 @@ class CountryRhetoricTracker:
                           for i in items]}
 
     # ── spokes ──────────────────────────────────────────────────────
-    def write_spokes(self, summaries, tripwires_global):
+    def write_spokes(self, summaries, tripwires_global, articles=None):
         written = []
         now = datetime.now(timezone.utc).isoformat()
         for hub, actor, rel, why in self.c.get('spokes', []):
+            # Dec 24 2026: the US line reads every article that names both sides,
+            # not only the ones sorted to one actor, and says whether it is
+            # pressure, support, talks or a pullback (us_spokes.py, shared).
+            if hub == 'us' and articles is not None:
+                try:
+                    import us_spoke_countries
+                    if us_spoke_countries.run(self.slug, articles, node_class=rel, why=why):
+                        written.append(hub)
+                        continue
+                except Exception as e:
+                    self.log('US spoke fell back to the older read: %s' % str(e)[:80])
             a = summaries.get(actor) or {}
             lvl = LEVEL_INT.get(a.get('level', 'low'), 0)
             # v1.2.0: only reporting that names both sides counts for the spoke
@@ -800,7 +811,7 @@ class CountryRhetoricTracker:
                        'short_text': short, 'long_text': long_}
         top_signals = [theatre_sig] + top_signals
 
-        spokes = self.write_spokes(summaries, tripwires_global)
+        spokes = self.write_spokes(summaries, tripwires_global, kept)
         for key, ids in (self.c.get('fingerprints') or {}).items():
             hit = [i for i in ids if i in ctx['corro_ids']]
             if hit:
