@@ -50,6 +50,7 @@ import json
 import requests
 from datetime import datetime, timezone, timedelta
 from flask import request, jsonify
+from market_day_change import previous_close as _previous_close
 
 VERSION = '1.1.0'
 CACHE_KEY = 'stability:mexico:financial_pulse'
@@ -118,9 +119,8 @@ def _fetch_yahoo_chart(ticker):
     """
     Returns {'price', 'change_pct', 'sparkline'} or None.
     Pulls 1 month of daily closes; sparkline is the close series.
-    24h change logic: if the live regularMarketPrice equals the final
-    bar (market closed), compare last two completed closes; if it
-    differs (intraday), compare live price vs the last completed close.
+    24h change: against the session before the one the price belongs to
+    (market_day_change.py).
     """
     encoded = requests.utils.quote(ticker, safe='')
     for host in YAHOO_HOSTS:
@@ -145,16 +145,9 @@ def _fetch_yahoo_chart(ticker):
             if price is None:
                 price = closes[-1]
 
-            if len(closes) >= 2:
-                # 0.05% relative tolerance: Yahoo's live price and close
-                # array differ by float noise, so exact equality never
-                # matched and every tile reported +0.00%.
-                if abs(price - closes[-1]) <= abs(price) * 0.0005:
-                    prev = closes[-2]   # same bar; compare prior session
-                else:
-                    prev = closes[-1]   # intraday; compare vs last close
-            else:
-                prev = price
+            # Dec 24 2026: by session date, and within one contract month for
+            # futures (market_day_change.py).
+            prev = _previous_close(res, ticker) or price
 
             change_pct = 0.0
             if prev:

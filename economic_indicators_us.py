@@ -76,6 +76,8 @@ import json
 import time
 import requests
 from datetime import datetime, timezone, timedelta
+import urllib.parse
+from market_day_change import previous_close as _previous_close
 
 
 # ============================================================
@@ -435,7 +437,7 @@ def _yahoo_fetch(symbol):
             sym_data = sym_data[0]
             meta = sym_data.get('meta') or {}
             price = meta.get('regularMarketPrice')
-            prev_close = meta.get('previousClose') or meta.get('chartPreviousClose')
+            prev_close = _previous_close(sym_data, urllib.parse.unquote(symbol))   # Dec 24 2026: one day, not the start of the chart (market_day_change.py)
             timestamp = meta.get('regularMarketTime')
             if price is not None:
                 return {
@@ -472,7 +474,7 @@ def _yahoo_fetch(symbol):
             result = result[0]
             meta = result.get('meta') or {}
             price = meta.get('regularMarketPrice')
-            prev_close = meta.get('previousClose') or meta.get('chartPreviousClose')
+            prev_close = _previous_close(result, urllib.parse.unquote(symbol))   # Dec 24 2026: one day, not the start of the chart (market_day_change.py)
             timestamp = meta.get('regularMarketTime')
             if price is not None:
                 return {

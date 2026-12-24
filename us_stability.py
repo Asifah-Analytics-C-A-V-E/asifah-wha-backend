@@ -93,6 +93,7 @@ import requests
 import urllib.parse
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone, timedelta
+from market_day_change import previous_close as _previous_close
 
 # curl_cffi: TLS/JA3 fingerprint impersonation for sites that detect requests-library
 # at the network layer (Cloudflare bot detection). v1.5.0 (May 29 2026).
@@ -1137,7 +1138,7 @@ def _fetch_yahoo_quote(yahoo_symbol):
             result = (data.get('chart', {}).get('result') or [{}])[0]
             meta = result.get('meta', {})
             price = meta.get('regularMarketPrice')
-            prev_close = meta.get('chartPreviousClose') or meta.get('previousClose')
+            prev_close = _previous_close(result, urllib.parse.unquote(yahoo_symbol))   # Dec 24 2026: one day, not the start of the chart (market_day_change.py)
             if price is None or prev_close in (None, 0):
                 continue
             change_pct = ((price - prev_close) / prev_close) * 100
