@@ -3013,221 +3013,19 @@ print('[WHA Backend] ✅ Military tracker proxy endpoints registered (v1.1.0 wit
 # TRAVEL ADVISORY ENDPOINT
 # ========================================
 
-# v1.6.1 (Nov 3 2026): same source as the ME and Africa pages -- the State
-# Dept's own JSON feed (cadataapi.state.gov), one request for every country.
-# The old WHA code scraped each country's HTML page, which is why WHA was the
-# odd one out. Category codes are FIPS (Chile = CI, Paraguay = PA, Panama = PM).
-# Each match must ALSO name the country in its title, so a FIPS/ISO mix-up
-# (ISO PA = Panama, ISO CI = Cote d'Ivoire) can never put the wrong level on a card.
-TRAVEL_ADVISORY_API = 'https://cadataapi.state.gov/api/TravelAdvisories'
+# Dec 24 2026: read by travel_advisories.py -- one background read a day of
+# State's whole list, saved in Redis. No page view ever calls State, and no
+# level is typed in here. To add a country, add its key to this list.
+TRAVEL_ADVISORY_TARGETS = [
+    'venezuela', 'cuba', 'haiti', 'panama', 'colombia', 'mexico', 'brazil', 'chile',
+    'peru', 'argentina', 'paraguay', 'canada', 'honduras', 'bolivia',
+]
 
-WHA_TRAVEL_ADVISORY_CODES = {
-    'venezuela': (['VE'], 'venezuela'),
-    'cuba':      (['CU'], 'cuba'),
-    'haiti':     (['HA'], 'haiti'),
-    'panama':    (['PM'], 'panama'),
-    'colombia':  (['CO'], 'colombia'),
-    'mexico':    (['MX'], 'mexico'),
-    'brazil':    (['BR'], 'brazil'),
-    'chile':     (['CI'], 'chile'),
-    'peru':      (['PE'], 'peru'),
-    'argentina': (['AR'], 'argentina'),
-    'paraguay':  (['PA'], 'paraguay'),
-    'canada':    (['CA'], 'canada'),
-    'honduras':  (['HO'], 'honduras'),   # v1.7.0 -- FIPS: Honduras = HO
-    'bolivia':   (['BL'], 'bolivia'),    # v1.7.0 -- FIPS: Bolivia = BL
-}
-
-# Fallback link per country (used when the feed has no Link field).
-WHA_TRAVEL_ADVISORY_URLS = {
-    c: f'https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories/{c}-travel-advisory.html'
-    for c in WHA_TRAVEL_ADVISORY_CODES
-}
-
-# Same labels and colours as the ME backend, so every regional page matches.
-TRAVEL_ADVISORY_LEVELS = {
-    1: {'label': 'Exercise Normal Precautions', 'short': 'Normal Precautions', 'color': '#10b981'},
-    2: {'label': 'Exercise Increased Caution',  'short': 'Increased Caution',  'color': '#f59e0b'},
-    3: {'label': 'Reconsider Travel',           'short': 'Reconsider Travel',  'color': '#f97316'},
-    4: {'label': 'Do Not Travel',               'short': 'Do Not Travel',      'color': '#ef4444'},
-}
-
-_TA_DIAG = {}   # last fetch outcome (served by /api/wha/travel-advisories/debug)
-
-
-def _parse_advisory(country_id, advisory):
-    """Turn one feed record into the ME-shaped card payload."""
-    import re as _re
-    title = advisory.get('Title', '') or ''
-    m = _re.search(r'Level\s+([1-4])', title)
-    level = int(m.group(1)) if m else 0
-    info = TRAVEL_ADVISORY_LEVELS.get(level, {})
-    summary_html = advisory.get('Summary', '') or ''
-    first_p = _re.search(r'<p[^>]*>(.*?)</p>', summary_html, _re.S | _re.I)
-    short = _re.sub(r'<[^>]+>', '', first_p.group(1)).strip()[:300] if first_p else ''
-    if not short:
-        short = _re.sub(r'<[^>]+>', '', summary_html).strip()[:300]
-    short = _re.sub(r'\s+', ' ', short.replace('&nbsp;', ' '))
-    updated = advisory.get('Updated', '') or ''
-    recently_changed, change = False, ''
-    try:
-        dt = datetime.fromisoformat(updated.replace('Z', '+00:00'))
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
-        days = (datetime.now(timezone.utc) - dt).days
-        if days <= 30:
-            recently_changed = True
-            low = summary_html.lower()
-            if 'advisory level was increased' in low or 'upgraded' in low:
-                change = f'Advisory level INCREASED (updated {days} days ago)'
-            elif 'advisory level was decreased' in low or 'downgraded' in low:
-                change = f'Advisory level DECREASED (updated {days} days ago)'
-            else:
-                change = f'Updated {days} days ago'
-    except Exception:
-        pass
-    cats = advisory.get('Category', []) or []
-    return {
-        'country': country_id,
-        'country_code': cats[0] if cats else '',
-        'title': title,
-        'level': level,
-        'level_label': info.get('label', 'Unknown'),
-        'level_short': info.get('short', 'See Advisory'),
-        'level_color': info.get('color', '#6b7280'),
-        'short_summary': short,
-        'link': advisory.get('Link') or WHA_TRAVEL_ADVISORY_URLS.get(country_id),
-        'published': advisory.get('Published', ''),
-        'updated': updated,
-        'recently_changed': recently_changed,
-        'change_description': change,
-    }
-
-
-def _fetch_travel_advisories():
-    """One request to the State Dept feed. Returns {country: payload} or None."""
-    diag = {'source': TRAVEL_ADVISORY_API, 'at': datetime.now(timezone.utc).isoformat()}
-    try:
-        # Request made exactly as the ME backend makes it (no custom headers): that
-        # call is proven live, so WHA copies it rather than improving on it.
-        resp = requests.get(TRAVEL_ADVISORY_API, timeout=(5, 20))
-        diag['http'] = resp.status_code
-        if resp.status_code != 200:
-            diag['outcome'] = f'HTTP {resp.status_code}'
-            _TA_DIAG.update(diag)
-            return None
-        feed = resp.json() or []
-        diag['records'] = len(feed)
-        out, per = {}, {}
-        for cid, (codes, name) in WHA_TRAVEL_ADVISORY_CODES.items():
-            hit = None
-            for adv in feed:
-                cats = adv.get('Category', []) or []
-                if any(c in codes for c in cats) and name in (adv.get('Title', '') or '').lower():
-                    hit = adv
-                    break
-            if hit is None:   # code missing or changed: fall back to the title alone
-                for adv in feed:
-                    if (adv.get('Title', '') or '').lower().startswith(name):
-                        hit = adv
-                        break
-            if hit is None:
-                per[cid] = 'not in feed'
-                continue
-            parsed = _parse_advisory(cid, hit)
-            if parsed['level'] == 0:
-                per[cid] = 'in feed, no level in title'
-                continue
-            out[cid] = parsed
-            per[cid] = f"ok: Level {parsed['level']}"
-        diag['outcome'] = f'{len(out)}/{len(WHA_TRAVEL_ADVISORY_CODES)} read'
-        diag['countries'] = per
-        _TA_DIAG.clear()
-        _TA_DIAG.update(diag)
-        return out
-    except Exception as e:
-        diag['outcome'] = f'{type(e).__name__}: {str(e)[:100]}'
-        _TA_DIAG.update(diag)
-        print(f'[WHA TA] feed error: {e}')
-        return None
-
-
-_TA_CACHE_KEY = 'wha:travel_advisories'
-_ta_refresh_lock = threading.Lock()
-
-
-def _refresh_travel_advisories():
-    """Fetch the feed once and cache. Background thread only -- never on a page
-    request. Keeps the last good reading for any country missing this time."""
-    if not _ta_refresh_lock.acquire(blocking=False):
-        return
-    try:
-        prev = (cache_get(_TA_CACHE_KEY) or {}).get('advisories', {})
-        fresh = _fetch_travel_advisories()
-        advisories, failed = {}, []
-        for country_id in WHA_TRAVEL_ADVISORY_CODES:
-            if fresh and country_id in fresh:
-                advisories[country_id] = fresh[country_id]
-            elif country_id in prev and prev[country_id].get('level'):
-                kept = dict(prev[country_id])
-                kept['stale'] = True
-                advisories[country_id] = kept
-                failed.append(country_id)
-            else:
-                failed.append(country_id)
-        if fresh is None and not advisories:
-            return   # feed down and nothing kept: leave the cache alone
-        cache_set(_TA_CACHE_KEY, {
-            'success': True, 'source': 'cadataapi.state.gov', 'advisories': advisories,
-            'count': len(advisories), 'failed': failed,
-            'last_updated': datetime.now(timezone.utc).isoformat(), 'cached': False,
-        })
-        print(f'[WHA TA] refreshed: {len(advisories)} ok, failed={failed}')
-    finally:
-        _ta_refresh_lock.release()
-
-
-def _travel_advisory_loop():
-    # Dec 23 2026: skip the fetch when the stored advisories are under 6h old
-    # (was: every boot and every worker fetched), and a Redis lock keeps two
-    # workers from fetching the same cycle. Checks every 30 minutes.
-    time.sleep(45)
-    while True:
-        try:
-            cached = cache_get(_TA_CACHE_KEY)
-            if cached and cached.get('advisories') and is_cache_fresh(cached, max_hours=6):
-                pass
-            elif upstash_lock('refresh_lock:wha:travel_advisories', 15 * 60):
-                _refresh_travel_advisories()
-        except Exception as e:
-            print(f'[WHA TA] loop error: {str(e)[:120]}')
-        time.sleep(30 * 60)
-
-
-@app.route('/api/wha/travel-advisories', methods=['GET', 'OPTIONS'])
-def api_wha_travel_advisories():
-    """v1.6.0: reads the cache only. A cold cache returns pending=True (and kicks
-    one background refresh) instead of scraping 12 pages while the visitor waits."""
-    if request.method == 'OPTIONS':
-        return '', 200
-    force = (request.args.get('force', 'false').lower() == 'true' and _public_force_allowed(request.path))
-    cached = cache_get(_TA_CACHE_KEY)
-    if force or not cached or not is_cache_fresh(cached, max_hours=12):
-        threading.Thread(target=_refresh_travel_advisories, daemon=True).start()
-    if cached:
-        cached['cached'] = True
-        return jsonify(cached)
-    return jsonify({'success': True, 'advisories': {}, 'count': 0, 'pending': True,
-                    'message': 'Travel advisories are being fetched; refresh in a minute.'})
-
-
-@app.route('/api/wha/travel-advisories/debug', methods=['GET'])
-def api_wha_travel_advisories_debug():
-    """Why is a card missing its advisory? Feed HTTP status, record count, and
-    one line per country. Reads only -- never fetches."""
-    return jsonify({'version': VERSION, 'diag': _TA_DIAG,
-                    'note': 'Empty until the background refresh has run once (~45s after boot).'})
-
+try:
+    from travel_advisories import register_travel_advisories
+    register_travel_advisories(app, '/api/wha/travel-advisories', TRAVEL_ADVISORY_TARGETS, _public_force_allowed)
+except Exception as e:
+    print(f"[Travel Advisories] not registered: {e}")
 
 # ========================================
 # APP STARTUP
@@ -3235,8 +3033,6 @@ def api_wha_travel_advisories_debug():
 
 _start_background_refresh()
 
-# v1.6.0 -- travel advisories refresh off the request path (6h cycle, 45s boot delay)
-threading.Thread(target=_travel_advisory_loop, daemon=True).start()
 
 # Start Cuba rhetoric tracker background refresh (12h cycle, 90s boot delay)
 if CUBA_RHETORIC_AVAILABLE:
