@@ -112,7 +112,7 @@ DEFAULT_MAX_ARTICLES   = 25
 UPSTASH_URL   = os.environ.get('UPSTASH_REDIS_URL', '') or os.environ.get('UPSTASH_REDIS_REST_URL', '')
 UPSTASH_TOKEN = os.environ.get('UPSTASH_REDIS_TOKEN', '') or os.environ.get('UPSTASH_REDIS_REST_TOKEN', '')
 NEWSAPI_KEY   = os.environ.get('NEWSAPI_KEY', '')   # legacy; deleted from Render 18 Oct 2026
-TRACKER_VERSION = '1.7.2'   # Dec 22 2026: migration So What adds the US job market (jobless claims and JOLTS layoffs, via FRED) | 1.7.1 Dec 21 2026 (b): migration So What compares the administration's claims with the numbers, and the numbers with US food prices and remittances at home | 1.7.0 Dec 21 2026: migration hub block (US border encounters by origin from wha_migration_watch, read against the US wheel and the DHS/ICE actor) | 1.6.1 Nov 6 2026: chamber-control call is attributed (N outlets, not certified) | 1.6.0 Nov 4 2026 late: US wheel spoke count (how many hub spokes are reporting) + RSS with articles reads 'partial' even when some feeds 403 | 1.5.1: Nov 4 2026 pm: So What leads with the election result in the post-election window; RSS with some failed feeds reads 'partial', not 'http error' | 1.5.0 Nov 4 2026: results phase -- hedged mentions skipped, rung-2 needs corroboration, acceptance/concession lane, reported chamber control, plain headline | 1.4.1 Nov 1: pre-election gating, commentary + past-cycle guards
+TRACKER_VERSION = '1.7.3'   # 1.7.3 Dec 24 2026: story counts stop at L2; higher needs the same tripwire in two outlets | 1.7.2 Dec 22 2026: migration So What adds the US job market (jobless claims and JOLTS layoffs, via FRED) | 1.7.1 Dec 21 2026 (b): migration So What compares the administration's claims with the numbers, and the numbers with US food prices and remittances at home | 1.7.0 Dec 21 2026: migration hub block (US border encounters by origin from wha_migration_watch, read against the US wheel and the DHS/ICE actor) | 1.6.1 Nov 6 2026: chamber-control call is attributed (N outlets, not certified) | 1.6.0 Nov 4 2026 late: US wheel spoke count (how many hub spokes are reporting) + RSS with articles reads 'partial' even when some feeds 403 | 1.5.1: Nov 4 2026 pm: So What leads with the election result in the post-election window; RSS with some failed feeds reads 'partial', not 'http error' | 1.5.0 Nov 4 2026: results phase -- hedged mentions skipped, rung-2 needs corroboration, acceptance/concession lane, reported chamber control, plain headline | 1.4.1 Nov 1: pre-election gating, commentary + past-cycle guards
 # v1.4.0: NewsAPI through the shared gateway (budget, cache, stand-down).
 try:
     from newsapi_gateway import newsapi_fetch_probed as _newsapi_gw
@@ -1657,6 +1657,15 @@ def _score_article_for_actor(article, actor_key, actor_def):
     return score * base_weight, tripwire_hit
 
 
+def _outlet_of(article):
+    """The real outlet behind a story, never the feed's own label."""
+    try:
+        from evidence_gate import outlet_of
+        return outlet_of(article)
+    except Exception:
+        return str(article.get('source') or '').lower()
+
+
 def _classify_articles(articles):
     """Classify articles by actor. Returns dict {actor_key: {articles, statement_count, tripwires}}."""
     seen_links = set()
@@ -1673,6 +1682,7 @@ def _classify_articles(articles):
     actor_results = {k: {'articles': [], 'statement_count': 0, 'tripwires': 0,
                           'total_score': 0.0, 'sample_articles': []}
                      for k in ACTORS.keys()}
+    tw_outlets = {}     # actor -> tripwire -> the outlets that carried it
 
     for art in deduped:
         for actor_key, actor_def in ACTORS.items():
@@ -1683,6 +1693,10 @@ def _classify_articles(articles):
                 actor_results[actor_key]['total_score'] += score
                 if tripwire:
                     actor_results[actor_key]['tripwires'] += 1
+                    text = f"{art.get('title') or ''} {art.get('description') or ''}".lower()
+                    for tw in actor_def.get('tripwires', []):
+                        if tw.lower() in text:
+                            tw_outlets.setdefault(actor_key, {}).setdefault(tw, set()).add(_outlet_of(art))
                 if len(actor_results[actor_key]['sample_articles']) < 12:
                     actor_results[actor_key]['sample_articles'].append({
                         'title':     art.get('title', '')[:200],
@@ -1706,7 +1720,12 @@ def _classify_articles(articles):
             actor_score = 50 + (ratio - 2) * 25  # 50-75
         else:
             actor_score = min(100, 75 + (ratio - 3) * 12.5)
-        actor_score += result['tripwires'] * 8
+        # Dec 24 2026: a count of stories stops at L2 (50 is the top of that band).
+        # Going higher takes the same tripwire in two separate outlets.
+        actor_score = min(actor_score, 50)
+        confirmed = {tw: o for tw, o in tw_outlets.get(actor_key, {}).items() if len(o) >= 2}
+        result['confirmed_tripwires'] = {tw: sorted(o)[:6] for tw, o in confirmed.items()}
+        actor_score += sum(len(o) for o in confirmed.values()) * 8
         result['actor_score'] = min(100, round(actor_score, 1))
         result['baseline_ratio'] = round(ratio, 2)
         tier_lvl, tier_name, tier_band, tier_icon, tier_desc = _get_tier(result['actor_score'])
