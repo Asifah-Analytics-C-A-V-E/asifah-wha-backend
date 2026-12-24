@@ -1520,11 +1520,18 @@ def _build_peru_signal_text(theatre_level, theatre_score, vector_levels, actor_s
 SPOKE_TTL_HOURS = 30
 
 
-def _write_peru_spokes(actor_summaries, tripwires_global):
+def _write_peru_spokes(actor_summaries, tripwires_global, articles=None):
     """spoke:china:peru (Chancay / BRI) and spoke:us:peru, read by spoke_wheel_reader."""
     LV = {'low': 0, 'normal': 1, 'elevated': 2, 'high': 3, 'surge': 4}
     now_iso = datetime.now(timezone.utc).isoformat()
     for hub, actor in (('china', 'china_peru'), ('us', 'us_peru')):
+        if hub == 'us' and articles is not None:      # Dec 24 2026: us_spokes.py (shared)
+            try:
+                import us_spoke_countries
+                if us_spoke_countries.run('peru', articles):
+                    continue
+            except Exception as e:
+                print(f"[Peru Rhetoric] US spoke fell back to the older read: {str(e)[:80]}")
         a = actor_summaries.get(actor) or {}
         lvl = LV.get(a.get('level', 'low'), 0)
         n = a.get('article_count', 0)
@@ -1670,7 +1677,7 @@ def scan_peru_rhetoric(force=False, days=7):
 
     # ── Write Peru fingerprints for downstream consumers ──
     _write_peru_fingerprints(actor_levels, vector_scores, tripwires_global)
-    _write_peru_spokes(actor_summaries, tripwires_global)
+    _write_peru_spokes(actor_summaries, tripwires_global, all_articles)
 
     # ── Build executive summary + so-what + top signals via interpreter ──
     if PERU_INTERPRETER_AVAILABLE:

@@ -2347,7 +2347,7 @@ _CUBA_HUBS = {
 }
 
 
-def _write_cuba_spokes(actor_results, result):
+def _write_cuba_spokes(actor_results, result, articles=None):
     now = datetime.now(timezone.utc).isoformat()
     written = []
 
@@ -2419,7 +2419,7 @@ def _write_cuba_spokes(actor_results, result):
     vp = result.get('venezuela_pattern') or {}
     us_lvl = max(int(result.get('us_pressure', 0) or 0),
                  int(vp.get('level', 0) or 0) if vp.get('final_confirmed') else 0)
-    if _redis_set('spoke:us:cuba', {
+    us_payload = {
             'ts': now, 'hub': 'us', 'country': 'cuba', 'level': us_lvl,
             'top_signal': vp.get('short') or 'US-Cuba: fuel blockade and regime-change pressure.',
             'why': ('Stated US goal is regime change. The checklist tracks the steps that came before '
@@ -2427,7 +2427,15 @@ def _write_cuba_spokes(actor_results, result):
             'relationship': 'regime_change_pressure', 'trajectory': _traj('us', us_lvl),
             'venezuela_pattern': {k: vp.get(k) for k in ('level', 'in_place', 'total', 'final_confirmed',
                                                          'final_reported_once', 'final_rumour')} if vp else None,
-            'source': 'rhetoric_tracker_cuba v1.5.0'}, ttl=CUBA_SPOKE_TTL):
+            'source': 'rhetoric_tracker_cuba v1.5.0'}
+    # Dec 24 2026: the level stays this tracker's own (the Venezuela-pattern
+    # checklist); us_spokes.py adds the sourced headline and the plain sentence.
+    try:
+        import us_spokes
+        us_payload = us_spokes.enrich(us_payload, 'cuba', articles or [], keep_level=True, hostile=True, lean='pressure')
+    except Exception as e:
+        print(f'[Cuba Rhetoric] US spoke headline skipped: {str(e)[:80]}')
+    if _redis_set('spoke:us:cuba', us_payload, ttl=CUBA_SPOKE_TTL):
         written.append('us')
     print(f'[Cuba Rhetoric] Spoke keys written: {written}')
     return written
@@ -2923,7 +2931,7 @@ def run_cuba_rhetoric_scan(force=False):
         _redis_set(RHETORIC_CACHE_KEY, result)
         _write_canonical_spoke_fingerprint(result)   # Rim Emission Pass
         try:
-            result['spokes_written'] = _write_cuba_spokes(actor_results, result)
+            result['spokes_written'] = _write_cuba_spokes(actor_results, result, articles)
         except Exception as e:
             print(f"[Cuba Rhetoric] Spoke write error: {str(e)[:120]}")
         # ── Canonical history snapshot (May 22 2026 reconciled schema) ──
