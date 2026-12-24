@@ -701,6 +701,16 @@ _SEV_TO_LEVEL    = {'critical': 4, 'high': 3, 'medium': 2, 'low': 1}
 _SEV_TO_PRIORITY = {'critical': 12, 'high': 10, 'medium': 7, 'low': 4}
 
 
+def _no_reading(raw):
+    """True when a country has had no healthy scan for 48 hours (scan_health.py,
+    Dec 24 2026). It has no reading then. It is not calm, and it is not L0."""
+    try:
+        import scan_health
+        return scan_health.no_reading(raw)
+    except Exception:
+        return False
+
+
 def _read_all_trackers():
     """Read all WHA tracker caches and normalize via shim.
 
@@ -716,6 +726,10 @@ def _read_all_trackers():
     stale    = []   # served from last-known-good fallback
     for theatre, redis_key in TRACKER_KEYS.items():
         raw = _redis_get(redis_key)
+        if _no_reading(raw):
+            missing.append(theatre)
+            print('[WHA BLUF] %s: no healthy scan for 48 hours, so no reading' % theatre)
+            continue
         if raw:
             normalized = _normalize_tracker_data(theatre, raw)
             if normalized:
