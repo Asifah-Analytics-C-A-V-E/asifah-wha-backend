@@ -1,7 +1,7 @@
 """
 wha_regional_bluf.py
 Asifah Analytics -- Western Hemisphere Backend Module
-v2.9.5 -- Dec 21 2026  (v2.9.5: regional prose reads correctly at 12 trackers -- busy-reporting L2 countries grouped, L1 no longer called baseline, held trackers counted as held, softer closers; v2.9.4: Honduras joins TRACKER_KEYS; v2.9.3: Bolivia joins TRACKER_KEYS; v2.9.2 Dec 6 2026: Honduras + Bolivia names and flags, ready for their trackers; v2.9.1: Panama joins TRACKER_KEYS; v2.9.0 Nov 4 2026: polar gateway signals (gateway:arctic / gateway:antarctic) join the pool at L2+; v2.8.1 night: Canada + Paraguay join TRACKER_KEYS; v2.8.0 evening; v2.7.1 / v2.7.0 earlier today; v2.6.0 Nov 1 2026; v1.0.0 April 2026)
+v2.9.6 -- Dec 24 2026  (v2.9.6: a tracker that sends no count of confirmed events is no longer called busy-only, so Cuba keeps its own line; v2.9.5: regional prose reads correctly at 12 trackers -- busy-reporting L2 countries grouped, L1 no longer called baseline, held trackers counted as held, softer closers; v2.9.4: Honduras joins TRACKER_KEYS; v2.9.3: Bolivia joins TRACKER_KEYS; v2.9.2 Dec 6 2026: Honduras + Bolivia names and flags, ready for their trackers; v2.9.1: Panama joins TRACKER_KEYS; v2.9.0 Nov 4 2026: polar gateway signals (gateway:arctic / gateway:antarctic) join the pool at L2+; v2.8.1 night: Canada + Paraguay join TRACKER_KEYS; v2.8.0 evening; v2.7.1 / v2.7.0 earlier today; v2.6.0 Nov 1 2026; v1.0.0 April 2026)
 
 v2.8.0 (Nov 4 2026, evening): Mexico and Argentina join TRACKER_KEYS. Both run
   on the shared engine (wha_rhetoric_engine.py) and emit the canonical contract
@@ -1219,11 +1219,13 @@ def _is_busy_only(data):
     outlets before an event counts in full, and it says so in its own
     evidence_rules. Seven countries reading 'pressure building' on volume
     alone overstated the region, so the prose groups them instead.
-    Trackers that do not emit evidence_rules (Cuba, Venezuela, US, Peru,
-    Chile) are never treated as busy-only."""
+    Only a tracker that reports its own count of corroborated events can be
+    called busy-only. v2.9.6 (Dec 24 2026): Cuba, Venezuela and Peru now send
+    evidence_rules without that count, and the missing count was read as zero,
+    so the banner said NOTHING CONFIRMED above confirmed US moves near Cuba."""
     raw = data.get('raw') or {}
     ev = raw.get('evidence_rules')
-    if not isinstance(ev, dict):
+    if not isinstance(ev, dict) or ev.get('corroborated_tripwires') is None:
         return False
     if _safe_int((data.get('levels') or {}).get('threat')) != 2:
         return False
