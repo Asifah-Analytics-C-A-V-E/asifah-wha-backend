@@ -437,6 +437,14 @@ check('Lula on tariffs is', 'brazil_state' in sorts('Lula diz que Brasil vai res
 check('a "most read in June" list does not fire', fires('Mais lida de junho: EUA descartam ação militar após classificarem PCC e CV como terroristas') == [], fires('Mais lida de junho: EUA descartam ação militar após classificarem PCC e CV como terroristas'))
 check('the label itself still fires', 'terror_label' in fires('EUA classificam PCC e Comando Vermelho como organizações terroristas estrangeiras'))
 
+print('EARTHQUAKES IN BRAZIL, NOT IN THE ANDES')
+import wha_hazard_watch as HW
+q = [{'place': x} for x in ('54 km NNE of Tarauac\u00e1, Brazil', 'Peru-Brazil border region', '81 km NW of San Antonio de los Cobres, Argentina', '27 km S of Pucallpa, Peru', '20 km W of Potos\u00ed, Bolivia')]
+check('two of five are in Brazil', [e['place'] for e in HW.in_place(q, HW.COUNTRIES['brazil']['place_names'])] == [q[0]['place'], q[1]['place']])
+check('other countries keep their box', HW.in_place(q, HW.COUNTRIES['bolivia'].get('place_names')) == q)
+feed = '<item><title>Flood in Peru</title><description>Amazonas region, Peru</description><gdacs:country>Peru</gdacs:country></item><item><title>Flood in Brazil</title><gdacs:country>Brazil</gdacs:country></item>'
+check('an alert for Peru is not an alert for Brazil', [g['title'] for g in HW.parse_gdacs(feed, HW.COUNTRIES['brazil']['aliases'])] == ['Flood in Brazil'])
+
 print('PAGE TEXT')
 c = BR.CONFIG
 txt = json.dumps({k: c[k] for k in ('meanings', 'red_lines', 'green_lines', 'so_what_rules', 'standing_so_what', 'ripples')}, ensure_ascii=False)

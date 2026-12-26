@@ -52,7 +52,7 @@ from datetime import datetime, timezone, timedelta
 
 import requests
 
-__version__ = '1.0.4'   # Dec 26 2026 (b): Brazil | 1.0.3 Dec 26 2026: a saved read that lacks a country on the list counts as old, so a new country does not stay unread until the save expires | 1.0.2 Dec 21 2026 (c): the cycle lock now uses Upstash's path form (SET key 1 EX n NX); the query-string form never acquired, so no cycle ever ran. New lock key so nothing stale blocks it. | 1.0.1 Dec 21 2026 (b): a worker that finds the lock held retries in 20 minutes instead of 12 hours (a redeploy mid-cycle left the first read waiting half a day)
+__version__ = '1.0.5'   # Dec 26 2026 (c): Brazil's map box also holds the Andes, so its card counts only earthquakes that USGS places in Brazil, and a saved read from an older version is read again | 1.0.4 Dec 26 2026 (b): Brazil | 1.0.3 Dec 26 2026: a saved read that lacks a country on the list counts as old, so a new country does not stay unread until the save expires | 1.0.2 Dec 21 2026 (c): the cycle lock now uses Upstash's path form (SET key 1 EX n NX); the query-string form never acquired, so no cycle ever ran. New lock key so nothing stale blocks it. | 1.0.1 Dec 21 2026 (b): a worker that finds the lock held retries in 20 minutes instead of 12 hours (a redeploy mid-cycle left the first read waiting half a day)
 
 UPSTASH_REDIS_URL = os.environ.get('UPSTASH_REDIS_URL') or os.environ.get('UPSTASH_REDIS_REST_URL')
 UPSTASH_REDIS_TOKEN = os.environ.get('UPSTASH_REDIS_TOKEN') or os.environ.get('UPSTASH_REDIS_REST_TOKEN')
@@ -124,7 +124,9 @@ COUNTRIES = {
         'name': 'Brazil', 'iso3': 'bra',
         'bbox': {'minlatitude': -33.8, 'maxlatitude': 5.3,
                  'minlongitude': -74.0, 'maxlongitude': -34.7},
-        'aliases': ['brazil', 'brasil', 'rio grande do sul', 'sao paulo', 's\u00e3o paulo', 'rio de janeiro', 'minas gerais', 'amazonas', 'bahia'],
+        # The box round Brazil takes in parts of Peru, Bolivia, Chile and Argentina. The place name decides.
+        'place_names': ['brazil'],
+        'aliases': ['brazil', 'brasil', 'rio grande do sul', 'sao paulo', 's\u00e3o paulo', 'rio de janeiro', 'minas gerais'],
         'seasons': [
             'Rainy season in the south-east, with floods and landslides: about October to March.',
             'Dry season in the Amazon and the centre, with drought and fires: about June to October.',
@@ -189,16 +191,23 @@ def _acquire_lock():
 
 
 # -- sources -------------------------------------------------------------
-def fetch_usgs(bbox):
+def fetch_usgs(bbox, place_names=None):
     params = dict(bbox)
     params.update({
-        'format': 'geojson', 'minmagnitude': USGS_MIN_MAG, 'orderby': 'time', 'limit': 40,
+        'format': 'geojson', 'minmagnitude': USGS_MIN_MAG, 'orderby': 'time', 'limit': 300 if place_names else 40,
         'starttime': (datetime.now(timezone.utc) - timedelta(days=USGS_WINDOW_DAYS)).strftime('%Y-%m-%d'),
     })
     r = requests.get(USGS_URL, params=params, timeout=15, headers={'User-Agent': UA})
     if r.status_code != 200:
         raise RuntimeError('USGS HTTP %s' % r.status_code)
-    return parse_usgs(r.json())
+    return in_place(parse_usgs(r.json()), place_names)
+
+
+def in_place(events, place_names):
+    """Keep the events whose USGS place names the country. With no names, the map box decides."""
+    if not place_names:
+        return events
+    return [e for e in events if any(n in (e.get('place') or '').lower() for n in place_names)]
 
 
 def parse_usgs(doc):
@@ -304,7 +313,7 @@ def run_cycle():
         row = {'name': cfg['name'], 'seasons': cfg['seasons'],
                'reliefweb_country_url': cfg['reliefweb_country_url']}
         try:
-            ev = fetch_usgs(cfg['bbox'])
+            ev = fetch_usgs(cfg['bbox'], cfg.get('place_names'))
             row['quakes'] = ev[:8]
             row['quake_summary'] = quake_summary(ev)
         except Exception as e:
@@ -372,7 +381,7 @@ def _bg_loop():
         have_fresh = False
         try:
             stored = _redis_get(CACHE_KEY)
-            if stored and _age_hours(stored) < FRESH_HOURS and has_every_country(stored):
+            if stored and _age_hours(stored) < FRESH_HOURS and has_every_country(stored) and stored.get('version') == __version__:
                 _mem.update(data=stored, at=time.time())
                 have_fresh = True
             elif _acquire_lock():
