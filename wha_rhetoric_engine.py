@@ -57,7 +57,7 @@ from urllib.parse import quote_plus
 
 import requests
 
-__version__ = '1.4.1'   # Dec 26 2026 (d): a country with a held level (Haiti, Colombia) no longer reads "not a crisis" in a week with no new event | 1.4.0 Dec 26 2026 (c): a country's options for a line can be a function of the week's articles (Colombia: a US strike with Bogota's approval is support), and Colombia's armed groups use hub_spokes.py | 1.3.1 Dec 26 2026 (b): an actor can ask that a story names the country itself (requires_home) | 1.3.0 Dec 26 2026: a country can carry a held level (config 'hold', Haiti: haiti_hold.py), a tripwire can be a pattern as well as a phrase, French GDELT searches, and three more hubs use hub_spokes.py | Dec 23 2026: a spoke's evidence must name BOTH sides (hub and home country); with none, the spoke reports no evidence and the wheel shows it quiet | 1.1.2 Dec 21 2026: spoke lines name the reporting behind them (headline + outlet, or tripwire + outlets) and carry up to 3 evidence items | 1.1.1 Dec 6 2026 (b): optional 4th item on a Google query = edition code (Chinese-language search for Panama) | 1.1.0 Dec 6 2026: voice-of lane, historical-year guard, ripple chains, unasked question (wha_discipline) | v1.0.2 Nov 11 2026: the theatre read names what happened instead of 'X reads level N this cycle' | v1.0.1 Nov 4 2026 night: no duplicate So What when an event bullet already covers its vector
+__version__ = '1.4.2'   # Dec 26 2026 (e): a red line can wait for the hold's own trigger (Haiti: a force that leaves is not a vacuum) | 1.4.1 Dec 26 2026 (d): a country with a held level (Haiti, Colombia) no longer reads "not a crisis" in a week with no new event | 1.4.0 Dec 26 2026 (c): a country's options for a line can be a function of the week's articles (Colombia: a US strike with Bogota's approval is support), and Colombia's armed groups use hub_spokes.py | 1.3.1 Dec 26 2026 (b): an actor can ask that a story names the country itself (requires_home) | 1.3.0 Dec 26 2026: a country can carry a held level (config 'hold', Haiti: haiti_hold.py), a tripwire can be a pattern as well as a phrase, French GDELT searches, and three more hubs use hub_spokes.py | Dec 23 2026: a spoke's evidence must name BOTH sides (hub and home country); with none, the spoke reports no evidence and the wheel shows it quiet | 1.1.2 Dec 21 2026: spoke lines name the reporting behind them (headline + outlet, or tripwire + outlets) and carry up to 3 evidence items | 1.1.1 Dec 6 2026 (b): optional 4th item on a Google query = edition code (Chinese-language search for Panama) | 1.1.0 Dec 6 2026: voice-of lane, historical-year guard, ripple chains, unasked question (wha_discipline) | v1.0.2 Nov 11 2026: the theatre read names what happened instead of 'X reads level N this cycle' | v1.0.1 Nov 4 2026 night: no duplicate So What when an event bullet already covers its vector
 
 try:
     import feedparser
@@ -575,6 +575,22 @@ class CountryRhetoricTracker:
                 'items': [{'title': i.get('title'), 'url': i.get('url'), 'source': i.get('outlet')}
                           for i in items]}
 
+    @staticmethod
+    def held_line(line, status, held):
+        """A red line that names a hold trigger ('hold') is crossed only when the hold says so. The news alone can bring it
+        near. Haiti: a foreign force that leaves is near the line; gangs that take back the ground cross it."""
+        want = line.get('hold')
+        if not want:
+            return status
+        info = (held or {}).get('info') or {}
+        if info.get('trigger') == want:
+            it = info.get('item') or {}
+            return dict(status, status='BREACHED', outlets=info.get('outlets') or [],
+                        items=[{'title': it.get('title'), 'url': it.get('url'), 'source': it.get('source')}] if it else [])
+        if status['status'] == 'BREACHED' or info.get('left_since'):
+            return dict(status, status='APPROACHING')
+        return status
+
     # ── spokes ──────────────────────────────────────────────────────
     def write_spokes(self, summaries, tripwires_global, articles=None):
         written = []
@@ -836,7 +852,14 @@ class CountryRhetoricTracker:
             cur = tw_by_id.get(t['id'])
             if cur is None or rank.get(t['grade'], 3) < rank.get(cur['grade'], 3):
                 tw_by_id[t['id']] = t
-        red_lines = [self.line_status(dict(l, kind='red'), tw_by_id) for l in self.c.get('red_lines', [])]
+        # A standing condition can hold the level (Haiti rests at L4). Read once, here, so a red line can use it too.
+        held = {}
+        if self.c.get('hold'):
+            try:
+                held = self.c['hold'](kept, redis_get, redis_set) or {}
+            except Exception as ex:
+                self.log('hold skipped: %s' % str(ex)[:80])
+        red_lines = [self.held_line(l, self.line_status(dict(l, kind='red'), tw_by_id), held) for l in self.c.get('red_lines', [])]
         green_lines = [self.line_status(dict(l, kind='green'), tw_by_id) for l in self.c.get('green_lines', [])]
 
         extras = {}
@@ -935,7 +958,6 @@ class CountryRhetoricTracker:
             # Dec 26 2026: a standing condition can hold the level (Haiti rests at L4).
             floor_kw = {}
             if self.c.get('hold'):
-                held = self.c['hold'](kept, redis_get, redis_set)
                 floor_kw = {'floor': held.get('floor'), 'floor_reason': held.get('reason', '')}
                 result['level_hold'] = held.get('info') or {}
                 if self.c.get('hold_l5_note'):

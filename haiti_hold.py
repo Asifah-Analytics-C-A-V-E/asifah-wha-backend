@@ -1,6 +1,6 @@
 """
 haiti_hold.py -- Asifah Analytics -- WHA backend
-v1.0.0 -- 26 December 2026
+v1.1.0 -- 26 December 2026 -- a departure is a watch; only a security vacuum after it brings L5
 
 HAITI'S HELD LEVEL (Rachel, Dec 26 2026)
 
@@ -11,7 +11,8 @@ HAITI'S HELD LEVEL (Rachel, Dec 26 2026)
   UP TO L5, when 2 or more outlets report one of these in the last 72 hours:
     government  the prime minister or the government falls
     ports       gangs take the airport or the fuel port in Port-au-Prince
-    pullout     the foreign forces leave, and no report names a replacement
+    vacuum      a foreign force left in the last 30 days, and gangs take back ground
+                or a named place has no force to hold it
   L5 stays for 7 days after the newest such report. Then the level goes back to L4.
 
   DOWN TO L3, when both of these are true:
@@ -27,8 +28,15 @@ HOW IT READS
     home" does not count.
   * Soldiers who rotate or choose to go home are not a pull-out. On Dec 23 2026,
     293 Salvadorans went home and others took their places. That is not L5.
-  * El Salvador's troops are most of the foreign force. If all of them leave and no
-    replacement is reported, that counts, even if the UN force stays.
+  * A FORCE THAT LEAVES DOES NOT CHANGE THE LEVEL. It can leave a security vacuum,
+    or it can leave because the ground is calmer. Two outlets on a departure start
+    a 30-day watch at L4. L5 needs a second fact in that watch: two outlets on
+    ground that was lost. If the ground stays quiet, the days count toward L3 as
+    they always do.
+  * The reason that a government gives for leaving is a claim, not proof. What
+    happens to the ground is the test.
+  * "Security vacuum" in a headline with no gang move and no named place is
+    comment, not an event. It does not count.
   * No reading is not quiet: more than 72 hours between two good scans starts the
     30 days again.
   * On any error, with no saved record, L4 holds.
@@ -43,11 +51,12 @@ import re
 import unicodedata
 from datetime import datetime, timedelta, timezone
 
-__version__ = '1.0.0'
+__version__ = '1.1.0'
 
 KEY = 'haiti:hold_state'
 WINDOW_HOURS = 72
 KEEP_L5_DAYS = 7
+LEFT_WATCH_DAYS = 30
 QUIET_DAYS = 30
 RECORD_TTL_HOURS = 24 * 400
 MASS_KILLING = 10
@@ -95,7 +104,7 @@ _PORTS = [
 _NOT_PORTS = _c(r"\bretak\w*|\bretook\b|\brecaptur\w*|\bregain\w*|\brecover\w*|\bfrom gangs?\b|\bback from\b|\broads?\b|\broutes?\b|\bcarreter\w*|\bnear\b|\bpres de\b|\bcerca\b|\bneighbou?rhood\b|\bbuses?\b|\btrucks?\b|"
                 r"\breprennent\b|\breprend\b|\brecuper\w*|\baim\b|\bfire (?:at|on)\b|\bpolice (?:seize|take|capture)\w*")
 
-_FORCE_SV = r"(?:el salvador|salvadoran|salvadorian|salvadore[nñ]\w*|salvadorien\w*|bukele)"
+_FORCE_SV = r"(?:[el]{2} salvador|salvadoran|salvadorian|salvadore[nñ]\w*|salvadorien\w*|bukele)"
 _FORCE_UN = r"(?:gang suppression force|\bgsf\b|\bfrg\b|\bun(?:-backed)? force|u\.n\.(?:-backed)? force|multinational force|international force|foreign (?:troops|forces)|force multinationale|force de repression|fuerza multinacional|fuerza de represion|tropas extranjeras)"
 _PULLOUT = [
     _c(_FORCE_SV + r"[^?]*?\b(?:withdraws?|withdrew|withdrawn|pulls? out|pulled out|pull(?:s|ed)? (?:all )?(?:its |his )?(?:troops|soldiers|forces) out|ends? (?:its |the )?(?:haiti )?(?:mission|deployment)|"
@@ -103,9 +112,37 @@ _PULLOUT = [
     _c(r"\b(?:last|all|toutes? les|todas las|todos los|ultimas?|ultimos?|derniers?|dernieres?)(?: of)?(?: the)?(?: remaining)? (?:" + _FORCE_SV + r" )?(?:troops|soldiers|forces|soldats|troupes|tropas|soldados|militares)(?: " + _FORCE_SV + r")?\b[^?]*?\b(?:left|leave|leaves|gone|home|withdrawn|quitt\w+|salen|salieron|abandon\w+|regresan|regresaron)\b"),
     _c(_FORCE_UN + r"[^?]*?\b(?:withdraws?|withdrew|withdrawn|pulls? out|pulled out|leaves? haiti|left haiti|ends? (?:its )?mission|disband\w*|mandate (?:expires|expired|ends|ended|lapses|lapsed)|se retire|quitte haiti|se retira|sale de haiti)\b"),
 ]
+# A departure lifts nothing by itself, so the plain wordings count too.
+_PULLOUT += [
+    _c(_FORCE_SV + r"(?:'s)?(?: (?:troops|soldiers|forces|army|military|contingent|soldats|troupes|tropas|soldados|militares|ejercito|armee))?(?: have| has)? (?:leaves?|left|quit(?:s|tent|te)?|exits?|depart(?:s|ed)?|salen de|salieron de|sale de|abandonan?|abandonaron|dejan?|dejaron) (?:de )?haiti\b(?! (?:base|hospital|hotel|mission talks))"),
+    _c(r"\b(?:tropas|soldados|militares|troupes|soldats|armee|ejercito) " + _FORCE_SV + r"(?: \w+)? (?:leaves?|quittent|quitte|salen de|salieron de|sale de|abandonan?|abandonaron|dejan?|dejaron) (?:de )?haiti\b"),
+    _c(_FORCE_SV + r"[^?]*?\b(?:(?:completes?|completed|finishes|finished|ends?|ended|orders?|ordered|completa|ordena|acheve|ordonne) (?:the |its |full |total |a |el |la |le |full |su )*(?:withdrawal|pull-?out|exit|retirada|retiro|retrait)|"
+       r"(?:(?:brings?|brought) (?:back )?home (?:all |the |its |his |remaining )*(?:troops|soldiers|forces)|(?:brings?|brought|orders?|ordered) (?:all |the |its |his |remaining )*(?:troops|soldiers|forces) (?:back )?(?:home|out of haiti))|retire (?:ses|toutes ses) (?:troupes|soldats|forces))\b"),
+]
+SV_EXIT = _PULLOUT[-3:]      # rhetoric_tracker_haiti.py and rhetoric_tracker_el_salvador.py read these too
 _NOT_PULLOUT = _c(r"\brotat\w*|\brelie(?:f|v\w+)\b|\brel[eo]v\w*|\brotaci\w*|\bvolunt\w*|\bchose\w*|\bchoose\w*|\boptar\w*|\bgroup of\b|\bgrupo de\b|\bcontingents?\b|\bcontingente\b|\bwounded\b|\bherid\w*|\binjured\b|\bbodies\b|\bremains\b|"
-                  r"\bsome\b|\balgunos\b|\b\d{1,3}(?:,\d{3})?\b(?: \w+){0,2} (?:troops|soldiers|soldados|militares|soldats)|\bfrom (?:\w+ ){1,3}(?:district|neighbou?rhood|base|plant)\b|\bmandate (?:extended|renewed)|\brenew\w*|\bextend\w*|\bprorrog\w*|\bprolong\w*")
+                  r"\b(?:two|three|four|five|six|dos|tres|cuatro|cinco|seis|deux|trois|quatre|cinq) (?:\w+ )?(?:troops|soldiers|soldados|militares|soldats)\b|\bsome\b|\balgunos\b|\b\d{1,3}(?:,\d{3})?\b(?: \w+){0,2} (?:troops|soldiers|soldados|militares|soldats)|\bfrom (?:\w+ ){1,3}(?:district|neighbou?rhood|base|plant)\b|\bmandate (?:extended|renewed)|\brenew\w*|\bextend\w*|\bprorrog\w*|\bprolong\w*")
 _REPLACED = _c(r"\breplac\w*|\breempla\w*|\bremplac\w*|\btake(?:s|n)? over from\b|\bnew (?:troops|contingent|force) (?:arrive|deploy|land)\w*|\breliev\w*|\breleva\w*")
+
+# Ground that the foreign forces fight for or hold (Dec 2026).
+_NAMED = (r"(?:martissant|village[- ]de[- ]dieu|carrefour|fontamara|grand[- ]?ravine|gressier|bel[- ]air|delmas|solino|nazon|kenscoff|petion-?ville|"
+          r"cite soleil|croix-des-bouquets|canaan|tabarre|leogane|mirebalais)")
+_GROUND = (r"(?:" + _NAMED + r"|port-au-prince|puerto principe|(?:district|neighbou?rhood|area|town|base|outpost|position|street|road|quartier|zone|barrio|calle)s?\b)")
+_SITE = r"(?:airport|aeroport\w*|aeropuerto|varreux|(?:fuel |oil )?(?:terminal|depot)|national palace|palais national|palacio nacional)"
+_REGAIN = (r"(?:(?:have |has |had |ont |han )?(?:retak(?:es?|en)|retook|recaptur(?:es?|ed)|regain(?:s|ed)?(?: control(?: of)?)?|reclaim(?:s|ed)?|reoccup(?:y|ies|ied)|return(?:s|ed)? to|"
+           r"(?:moves?|moved|comes?|came|push|pushed) back (?:into|in|to)|(?:takes?|took|seizes?|seized|wins?|won) back|"
+           r"repren(?:d|nent)(?: le controle d\w+)?|repris(?: le controle d\w+)?|reviennent (?:a|dans)|reoccupent|"
+           r"recuperan|recuperaron|retoman|retomaron|vuelven a|volvieron a|regresan a|regresaron a))")
+_VACUUM = [
+    # The gang is the subject. "Troops fight gangs, retake Martissant" and "from gangs" are not.
+    _c(r"(?:^|[:;,] |\b(?:as|after|and|where|the|les|des|las|los) )(?:\w+ )?" + _GANG + r"(?: [\w'.-]+){0,2}? " + _REGAIN + r"(?: [\w'.-]+){0,4}?[\s,'-]+" + _GROUND),
+    _c(_GROUND + r"(?: [\w'.-]+){0,3}? (?:falls?|fell|retombe\w*|vuelve\w*|cae|cayo) (?:back )?(?:to|under|into|aux? mains?|en manos|bajo)(?: [\w'.-]+){0,3}? " + _GANG),
+    _c(r"\b(?:police|troops|soldiers|forces?|policia|soldados|soldats)(?: [\w'.-]+){0,2}? (?:abandon(?:s|ed|nent|an|aron)?|desert(?:s|ed)?)(?: [\w'.-]+){0,4}?[\s,'-]+(?:" + _GROUND + r"|" + _SITE + r")"),
+    _c(r"(?:" + _NAMED + r"|" + _SITE + r")(?: [\w'.-]+){0,3}? (?:(?:is |was |are )?(?:left )?(?:unguarded|undefended|unprotected|abandoned)|sans protection|sin (?:proteccion|vigilancia)|(?:left |is |now )?without (?:police|troops|soldiers|guards|security))\b"),
+    _c(r"\bno (?:police|troops|soldiers|force|one)\b(?: [\w'.-]+){0,2}? (?:holds?|guards?|controls?|patrols?|left in|remains? in)(?: [\w'.-]+){0,3}?[\s,'-]+(?:" + _GROUND + r"|" + _SITE + r")"),
+]
+_NOT_VACUUM = _c(r"\b(?:against|fight\w*|battl\w*|driv\w*|drove|beat|push(?:es|ed)? (?:out|back)|oust\w*|clear\w*|kill\w*|captur\w*|arrest\w*|contra|contre|from)\s+(?:the |de |les |las |los |armed |out )*(?:gangs?|pandill\w+|bandas|bandits)\b|"
+                 r"\bresidents?\b|\bfamil\w+\b|\bschools?\b|\btalks?\b|\bnegotiat\w*|\bdialog\w*|\bceasefire\b|\bhostages?\b|\breleased\b")
 
 _VOTE = _c(r"\b(?:vote[sd]?|voters|voting|polls? (?:open\w*|clos\w*)|goes? to the polls|went to the polls|ballots? count\w*|turnout|(?:first[- ]round|election|preliminary|provisional|official) results|held (?:its |the |a )?(?:\w+ )?elections?|"
            r"vot(?:an|aron|o)\b|acud\w+ a las urnas|resultados|escrutinio|participacion|votent|ont vote|aux urnes|resultats|depouillement|premier tour)\b")
@@ -149,6 +186,15 @@ def trigger(title):
     return None
 
 
+def is_vacuum(title):
+    """Gangs take back ground, or a named place has no force to hold it. Pure.
+    It matters only after a foreign force left (state)."""
+    t = fold(title)
+    if _HEDGE.search(t) or _NOT_VACUUM.search(t) or not (_HAITI.search(t) or re.search(_NAMED, t)):
+        return False
+    return any(rx.search(t) for rx in _VACUUM)
+
+
 def is_vote(title):
     t = fold(title)
     return bool(_HAITI.search(t) and _VOTE.search(t) and not _NOT_VOTE.search(t) and not _HEDGE.search(t))
@@ -167,12 +213,12 @@ def is_loud(title):
 SAYS = {
     'government': 'the government of Haiti has fallen, and no elected body can replace it',
     'ports': 'gangs hold the airport or the fuel port, and the capital depends on both',
-    'pullout': 'the foreign forces that hold the front line left, and no report names a replacement',
+    'vacuum': 'a foreign force left, and gangs take back ground that no other force holds',
 }
 SAYS_LEAD = {
     'government': 'The government of Haiti fell.',
     'ports': 'Gangs took the airport or the fuel port in Port-au-Prince.',
-    'pullout': 'The foreign forces left Haiti, and no report names a replacement.',
+    'vacuum': 'A foreign force left Haiti, and gangs take back the ground.',
 }
 
 
@@ -212,7 +258,7 @@ def state(articles, redis_get, redis_set, now=None):
         record = redis_get(KEY)
         record = dict(record) if isinstance(record, dict) else {}
         found = {'government': [], 'ports': [], 'pullout': []}
-        votes, loud, replaced = [], [], False
+        votes, loud, vacuum, replaced = [], [], [], False
         for a in articles or []:
             if not isinstance(a, dict) or banner_gate.is_social(a):
                 continue
@@ -220,6 +266,8 @@ def state(articles, redis_get, redis_set, now=None):
             k = trigger(t)
             if k:
                 found[k].append(a)
+            if is_vacuum(t):
+                vacuum.append(a)
             if is_vote(t):
                 votes.append(a)
             if is_loud(t):
@@ -229,10 +277,24 @@ def state(articles, redis_get, redis_set, now=None):
                 replaced = True
 
         # ── up to L5 ──
+        # A departure alone only starts a watch. It lifts nothing.
+        left = _ts(record, 'left_last')
+        gone = _backed(found['pullout'], now) if found['pullout'] else None
+        if gone:
+            if left is None:
+                record['left_since'] = gone[0].isoformat()
+            left = max(gone[0], left or gone[0])
+            record['left_last'] = left.isoformat()
+            if any(re.search(_FORCE_SV, _headline(a)) for a in found['pullout']):
+                record['sv_left'] = left.isoformat()      # rhetoric_tracker_el_salvador.py reads this
+        if left and now - left > timedelta(days=LEFT_WATCH_DAYS):
+            left = None
+            for f in ('left_since', 'left_last'):
+                record.pop(f, None)
+        found['vacuum'] = vacuum if left else []
+
         five, five_last = str(record.get('five') or ''), _ts(record, 'five_last')
-        for k in ('government', 'ports', 'pullout'):
-            if k == 'pullout' and replaced:
-                continue
+        for k in ('government', 'ports', 'vacuum'):
             hit = _backed(found[k], now) if found[k] else None
             if hit and (five_last is None or hit[0] > five_last or not five):
                 newest, lead, outlets = hit
@@ -244,8 +306,6 @@ def state(articles, redis_get, redis_set, now=None):
                                        'language': str(lead.get('language') or 'en')[:2],
                                        'published': newest.isoformat()}
                 record['five_outlets'] = outlets[:5]
-                if k == 'pullout' and re.search(_FORCE_SV, _headline(lead)):
-                    record['sv_left'] = newest.isoformat()      # rhetoric_tracker_el_salvador.py reads this
                 break
         if five and five_last and now - five_last > timedelta(days=KEEP_L5_DAYS):
             for f in ('five', 'five_last', 'five_since', 'five_item', 'five_outlets'):
@@ -272,6 +332,12 @@ def state(articles, redis_get, redis_set, now=None):
             else:
                 record.pop(k, None)
         saved = redis_set(KEY, record, RECORD_TTL_HOURS)
+        watch = ''
+        if left:
+            end = left + timedelta(days=LEFT_WATCH_DAYS)
+            info.update(left_since=record.get('left_since'), left_watch_until=end.isoformat(), replaced=replaced)
+            watch = (' A foreign force left. That alone does not change the level. If gangs take back ground by %s, the level goes to L5.'
+                     % _day(end)) + (' Reports name a replacement.' if replaced else '')
 
         if five:
             until = five_last + timedelta(days=KEEP_L5_DAYS)
@@ -288,14 +354,14 @@ def state(articles, redis_get, redis_set, now=None):
             info.update(vote_held=vote.isoformat(), quiet_since=since.isoformat(), quiet_days=days)
             if days >= QUIET_DAYS and saved is not False:
                 info['floor'] = 3
-                info['line'] = 'Haiti voted, and %d days passed with no mass killing and no major battle.' % days
+                info['line'] = 'Haiti voted, and %d days passed with no mass killing and no major battle.' % days + watch
                 out.update(floor=3, reason='it is a country with armed gangs and foreign soldiers, even after a vote and %d quiet days' % days)
                 return out
             info['line'] = ('Haiti voted. The level can go to L3 after %d days with no mass killing and no major battle. So far: %d.'
-                            % (QUIET_DAYS, days))
+                            % (QUIET_DAYS, days)) + watch
             out['reason'] = REST.replace('and no elected government is in office', 'and the peace after the vote is not yet %d days old' % QUIET_DAYS)
             return out
-        info['line'] = 'The level rests at L4 until Haiti votes and 30 days pass with no mass killing and no major battle.'
+        info['line'] = 'The level rests at L4 until Haiti votes and 30 days pass with no mass killing and no major battle.' + watch
         return out
     except Exception as e:
         print('[Haiti Hold] failed closed at L4: %s' % str(e)[:100])

@@ -101,8 +101,7 @@ check('L4 holds with no articles', r['theatre_level'] == 4, r['theatre_level'])
 
 for name, two, key in (
         ('government falls', [("Haiti's prime minister resigns as gangs advance", 'AP'), ('Haiti PM Fils-Aimé steps down', 'Reuters')], 'government'),
-        ('gangs take the airport', [("Gangs seize Haiti's main airport", 'AP'), ('Haiti airport falls to gangs', 'Reuters')], 'ports'),
-        ('all Salvadoran troops leave', [('El Salvador withdraws troops from Haiti', 'AP'), ('Last Salvadoran soldiers leave Haiti', 'Reuters')], 'pullout')):
+        ('gangs take the airport', [("Gangs seize Haiti's main airport", 'AP'), ('Haiti airport falls to gangs', 'Reuters')], 'ports')):
     STORE.clear()
     r = scan(HT, rows(two[:1]))
     check('one outlet is not enough: ' + name, r['theatre_level'] == 4, r['theatre_level'])
@@ -120,10 +119,64 @@ for name, two, key in (
     check('back to L4 after 7 days', r['theatre_level'] == 4, r['theatre_level'])
     print('     ', why['text'][:260])
 
+print('A FORCE THAT LEAVES')
+EXIT = [('El Salvador withdraws troops from Haiti', 'AP'), ('Last Salvadoran soldiers leave Haiti', 'Reuters')]
+LOST = [('Gangs retake Martissant after Salvadoran troops leave', 'AP'), ('Haiti gangs return to Village-de-Dieu', 'Reuters')]
+red = lambda r: next(l['status'] for l in r['red_lines'] if l['id'] == 'vacuum')
 STORE.clear()
-r = scan(HT, rows([('El Salvador withdraws troops from Haiti', 'AP'), ('Last Salvadoran soldiers leave Haiti', 'Reuters'),
-                   ('Chilean troops replace Salvadoran soldiers in Haiti', 'EFE')]))
-check('a named replacement stops L5', r['theatre_level'] == 4, r['theatre_level'])
+r = scan(HT, HAITI_WEEK)
+check('a normal week: the vacuum line is only watched', red(r) == 'WATCHING', red(r))
+STORE.clear()
+r = scan(HT, rows(EXIT))
+check('an exit alone stays L4', r['theatre_level'] == 4 and not r['level_hold']['trigger'], (r['theatre_level'], r['level_hold']))
+check('an exit alone brings the red line near, not across', red(r) == 'APPROACHING', red(r))
+check('the page says what would change it', 'If gangs take back ground by' in r['level_hold']['line'], r['level_hold']['line'])
+print('     ', r['bluf'])
+print('     ', r['level_hold']['line'])
+check("El Salvador's own hold ends", bool(STORE[H.KEY].get('sv_left')), STORE[H.KEY])
+r = scan(HT, rows(LOST[:1]))
+check('one outlet on lost ground is not enough', r['theatre_level'] == 4, r['theatre_level'])
+r = scan(HT, rows(LOST))
+check('two outlets on lost ground after the exit: L5', r['theatre_level'] == 5 and r['level_hold']['trigger'] == 'vacuum' and red(r) == 'BREACHED', (r['theatre_level'], red(r)))
+print('     ', r['bluf'])
+why = B._level_reason('haiti', {'raw': r, 'levels': {'threat': 5}})
+check('the summary names it', why['level'] == 5 and 'A foreign force left Haiti' in why['text'], why['text'])
+print('     ', why['text'][:260])
+r = scan(HT, rows([('Haiti market reopens', 'AP')]))
+check('L5 stays the next day', r['theatre_level'] == 5, r['theatre_level'])
+STORE[H.KEY]['five_last'] = (NOW - timedelta(days=9)).isoformat()
+r = scan(HT, rows([('Haiti market reopens', 'AP')]))
+check('back to L4 after 7 days', r['theatre_level'] == 4, r['theatre_level'])
+STORE.clear()
+r = scan(HT, rows(LOST))
+check('lost ground with nobody gone stays L4', r['theatre_level'] == 4, r['theatre_level'])
+STORE.clear()
+scan(HT, rows(EXIT))
+STORE[H.KEY]['left_last'] = (NOW - timedelta(days=31)).isoformat()
+r = scan(HT, rows(LOST))
+check('the watch ends after 30 days', r['theatre_level'] == 4 and 'left_since' not in r['level_hold'], r['level_hold'])
+STORE.clear()
+r = scan(HT, rows(EXIT + [('Chilean troops replace Salvadoran soldiers in Haiti', 'EFE')]))
+check('a named replacement: L4, and the page says so', r['theatre_level'] == 4 and 'name a replacement' in r['level_hold']['line'], r['level_hold']['line'])
+r = scan(HT, rows(LOST))
+check('a replacement that loses the ground: L5', r['theatre_level'] == 5, r['theatre_level'])
+STORE.clear()
+scan(HT, rows(EXIT))
+r = scan(HT, rows([("Haiti's airport left unguarded after Salvadoran exit", 'AP'), ('Police abandon Varreux terminal in Haiti', 'Reuters')]))
+check('a key site with nobody to hold it: L5', r['theatre_level'] == 5, r['theatre_level'])
+STORE.clear()
+scan(HT, rows(EXIT))
+r = scan(HT, rows([("Bukele's exit leaves a security vacuum in Haiti", 'AP'), ('Security vacuum in Haiti after Salvadoran exit', 'CNN')]))
+check('comment about a vacuum is not an event', r['theatre_level'] == 4, r['theatre_level'])
+STORE.clear()
+r = scan(HT, rows([('293 Salvadoran troops choose to leave Haiti', 'Rio Times'), ('293 Salvadoran soldiers leave Haiti', 'Latin Times'), ('Regresan otros 293 militares salvadoreños de Haití', 'Diario Libre')]))
+check('a rotation starts no watch', not STORE[H.KEY].get('left_last') and red(r) == 'WATCHING', (STORE[H.KEY], red(r)))
+for t in ('Gangs retake Martissant', 'Les gangs reprennent le contrôle de Martissant', 'Pandillas recuperan Martissant', 'Martissant falls back under gang control', 'No force holds Carrefour'):
+    check('lost ground: ' + t, H.is_vacuum(t))
+for t in ('Salvadoran troops fight gangs, retake Martissant', 'Police retake Solino from gangs in Haiti', 'Port-au-Prince residents reclaim public park', 'Could gangs retake Martissant if Bukele leaves?',
+          'Displaced families return to Martissant as gangs retreat', 'Haiti police repel gangs that tried to retake Kenscoff', 'Haiti airport reopens without incident'):
+    check('not lost ground: ' + t, not H.is_vacuum(t))
+STORE.clear()
 
 print('AFTER THE VOTE')
 get, put, mem = (lambda k: mem.get(k)), (lambda k, v, t=0: mem.__setitem__(k, v) or True), {}
@@ -177,7 +230,7 @@ r = scan(HT, rows([('293 Salvadoran soldiers deployed in Haiti choose to return 
                    ('More than 300 Bangladeshi police arrive in Haiti to join anti-gang force', 'AP')]))
 g = [t for t in r['tripwires_global'] if t['id'] == 'force_grows']
 check('soldiers who go home do not make the UN-backed force bigger', len(g) == 1 and g[0]['grade'] == 'single_source', g)
-check('Haiti names its own path to L5', 'gangs take the airport' in r['l5_gate']['reason'], r['l5_gate'])
+check('Haiti names its own path to L5', 'after a foreign force leaves' in r['l5_gate']['reason'], r['l5_gate'])
 r = scan(HT, rows([('More than 300 Bangladeshi police arrive in Haiti to join anti-gang force', 'AP'), ('Chadian soldiers arrive in Haiti for the Gang Suppression Force', 'Reuters')]))
 check('UN stays in capitals', 'the UN-backed force grows' in json.dumps(r, default=str), '')
 
