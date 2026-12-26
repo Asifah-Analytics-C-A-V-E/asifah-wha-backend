@@ -410,6 +410,33 @@ for t, want_t in (('China suspende importação de carne de três frigoríficos 
     check('China: ' + t, cn(t) == want_t, cn(t))
 check('another country does not get the Portuguese words', us('Governo americano retira sobretaxa sobre carne da Argentina', 'argentina') == ['not both'], us('Governo americano retira sobretaxa sobre carne da Argentina', 'argentina'))
 
+print('THE CHINA LINE READS CHINA AND BRAZIL, NOT A MARKET REPORT')
+def china_line(titles):
+    arts = [{'title': x, 'source': 'Outlet %d' % n, 'url': 'https://o%d.example/%d' % (n, n), 'published': NOW.isoformat()} for n, x in enumerate(titles)]
+    opt = dict(BR.CONFIG['spoke_options']['china'](arts))
+    return hub_spokes.build('china', 'brazil', opt.pop('articles'), **opt)
+FIRST_SCAN = ['China Again Accounts for Over Half of Brazilian Beef Exports', 'Brasil supera EUA e China em avanço nas exportações', 'Brazil finally says sorry to 9 Chinese citizens jailed and tortured in 1964 coup',
+              'Tarifas, exportações e investimentos: como a disputa EUA-China afeta o Brasil', 'Grains Collapse as China Trade Tensions Trump Brazil Weather: Live Cattle Correct', 'Brazil-China Business Ties Drive Surge in Corporate Travel in 2026',
+              'Business ties between Brazil and China strengthen, driving international travel in 2026', 'Grains See Profit Taking on Brazil Rain Chances, China Trade Woes: Cattle Follow Higher Cash',
+              'Cota de carne bovina do Brasil na China pode acabar em agosto de 2027 e pressionar mercado do boi gordo', 'Cota da China para carne do Brasil deve pressionar preço da arroba', 'Brasil fatura US$ 697 milhões com exportação de sorgo à China']
+p = china_line(FIRST_SCAN)
+check('the first live scan: support at L2, not a quarrel at L3', (p['level'], p['lean']) == (2, 'support'), (p['level'], p['lean'], p['basis']))
+p = china_line(['China threatens US tariffs, soybeans turn to Brazil', 'China threatens to retaliate against US, Brazil watches'])
+check('the US-China quarrel is not on this line', p['level'] == 0, (p['level'], p['basis']))
+p = china_line(['China suspende importação de carne de três frigoríficos do Brasil', 'China bans imports of Brazilian beef', 'China suspende importação de carne do Brasil e pressiona preços'])
+check('a real Chinese limit still shows as pressure', p['lean'] == 'pressure' and p['level'] >= 2 and p['items'] == 3, (p['level'], p['lean'], p['items']))
+p = china_line(['China invests in Brazil ports as Trump tariffs bite', 'China investe em ferrovia no Brasil apesar das tarifas de Trump'])
+check('Chinese money during the US quarrel still counts', p['lean'] == 'support', (p['level'], p['lean']))
+
+print("BRAZIL'S ANSWER IS ABOUT TRADE, AND A YEAR-END LIST IS NOT NEWS")
+from wha_rhetoric_engine import fold as efold
+sorts = lambda x: BR.tracker.classify(efold(x))
+fires = lambda x: [f[1] for f in BR.tracker.tripwires(efold(x))]
+check('the plot is not an answer to the tariffs', 'brazil_state' not in sorts("Brazil police foil group alleged to be plotting violence before Lula's inauguration"))
+check('Lula on tariffs is', 'brazil_state' in sorts('Lula diz que Brasil vai responder às tarifas dos EUA') and 'brazil_state' in sorts('Gecex estuda reciprocidade contra sobretaxa'))
+check('a "most read in June" list does not fire', fires('Mais lida de junho: EUA descartam ação militar após classificarem PCC e CV como terroristas') == [], fires('Mais lida de junho: EUA descartam ação militar após classificarem PCC e CV como terroristas'))
+check('the label itself still fires', 'terror_label' in fires('EUA classificam PCC e Comando Vermelho como organizações terroristas estrangeiras'))
+
 print('PAGE TEXT')
 c = BR.CONFIG
 txt = json.dumps({k: c[k] for k in ('meanings', 'red_lines', 'green_lines', 'so_what_rules', 'standing_so_what', 'ripples')}, ensure_ascii=False)
