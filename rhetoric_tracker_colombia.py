@@ -209,6 +209,7 @@ ACTORS = {
         'name': 'Coca, Oil & Trade', 'flag': '🌿', 'icon': '🛢️', 'vector': 'economy',
         'role': 'About 261,000 hectares of coca at the end of 2024 on the UN count, plus the oil, coal, gold and coffee that pay for the state',
         'baseline': 6,
+        'requires_home': True,   # A Colombian paper's story about inflation in Iran is not about Colombia.
         'keywords': ['coca', 'cocaina', 'cocaine', 'narcotrafico', 'glifosato', 'glyphosate', 'fumigacion', 'erradicacion', 'eradication', 'oleoducto', 'pipeline', 'ecopetrol', 'cafe', 'coffee',
                      'exportaciones', 'exports', 'banco de la republica', 'inflacion', 'deficit fiscal', 'illegal mining', 'mineria ilegal'],
         'tripwires': [
@@ -460,7 +461,8 @@ CONFIG = {
     'scrub': ['british colombia', 'district of colombia'],
     'context_terms': ('colombia', 'colombian', 'colombians', 'colombiano', 'colombiana', 'colombianos', 'colombianas', 'bogota', 'medellin', 'catatumbo', 'cucuta', 'norte de santander',
                       'arauca', 'narino', 'cauca', 'tibu', 'el tarra', 'abrego', 'ocana', 'choco', 'putumayo', 'caqueta', 'buenaventura', 'tumaco', 'clan del golfo', 'de la espriella', 'mordisco',
-                      'guainia', 'vichada', 'guaviare', 'segunda marquetalia', 'disidencias de las farc', 'saravena', 'jamundi', 'popayan', 'eln', 'defensoria del pueblo'),
+                      'guainia', 'vichada', 'guaviare', 'segunda marquetalia', 'disidencias de las farc', 'saravena', 'jamundi', 'popayan', 'eln', 'defensoria del pueblo',
+                      'antioquia', 'uraba', 'barranquilla', 'buenaventura', 'ecopetrol', 'cano limon', 'cafeteros'),
     'own_outlets': ('eltiempo.com', 'el tiempo', 'elespectador', 'el espectador', 'semana.com', 'elcolombiano', 'el colombiano', 'caracol', 'blu radio', 'bluradio', 'la fm', 'lafm.com', 'rcn',
                     'elheraldo.co', 'laopinion.co', 'cambiocolombia', 'lasillavacia', 'la silla vacia', 'colombiaone', 'colombia reports'),
     'foreign_markers': ('mexico', 'sheinbaum', 'argentina', 'milei', 'peru', 'chile', 'kast', 'brasil', 'lula', 'haiti', 'bukele', 'gaza', 'ucrania', 'champions', 'la liga', 'world cup', 'mundial'),
@@ -470,7 +472,7 @@ CONFIG = {
         'us_pressure': _p(r"\blifts?\b|\blevanta\b|\bcuba\b|\biran\b|\bnicaragua\b"),
         'us_trade_signed': _p(r"\bwill\b|\bto be signed\b|\bnot (?:yet )?signed\b|\bsin firmar\b|\bfirmara\b|\bmexico\b|\becuador\b|\bargentina\b|\bframework\b"),
         'border_closed': _p(r"\becuador\b|\bpanama\b"),
-        'forces_killed': _p(r"\b20(?:0\d|1\d|2[0-5])\b|\bso far this year\b|\ben lo (?:que va|corrido)\b"),
+        'forces_killed': _p(r"\bvenezuelan (?:soldiers?|troops|marines?|police)\b", r"\b(?:soldados?|militares|policias?) venezolanos?\b", r"\b20(?:0\d|1\d|2[0-5])\b|\bso far this year\b|\ben lo (?:que va|corrido)\b"),
     },
     'hold_l5_note': 'No rule here takes Colombia to L5. This tracker stops at L4, and the card above says what moves the level.',
     'red_lines': RED_LINES, 'green_lines': GREEN_LINES,
