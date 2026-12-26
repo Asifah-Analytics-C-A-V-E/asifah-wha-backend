@@ -1188,6 +1188,11 @@ def _drop_stale(articles, max_age_days=MAX_ARTICLE_AGE_DAYS):
     check only removes what it can prove is old. Returns (fresh, dropped_n).
     """
     fresh, dropped = [], 0
+    try:                            # Dec 26 2026: year-end lists are not this week's news
+        from look_back import drop_look_backs
+        articles, dropped = drop_look_backs(articles)
+    except Exception:
+        dropped = 0
     for a in articles:
         age = _article_age_days(a)
         if age is not None and age > max_age_days:
