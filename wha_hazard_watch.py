@@ -52,7 +52,7 @@ from datetime import datetime, timezone, timedelta
 
 import requests
 
-__version__ = '1.0.2'   # Dec 21 2026 (c): the cycle lock now uses Upstash's path form (SET key 1 EX n NX); the query-string form never acquired, so no cycle ever ran. New lock key so nothing stale blocks it. | 1.0.1 Dec 21 2026 (b): a worker that finds the lock held retries in 20 minutes instead of 12 hours (a redeploy mid-cycle left the first read waiting half a day)
+__version__ = '1.0.3'   # Dec 26 2026: a saved read that lacks a country on the list counts as old, so a new country does not stay unread until the save expires | 1.0.2 Dec 21 2026 (c): the cycle lock now uses Upstash's path form (SET key 1 EX n NX); the query-string form never acquired, so no cycle ever ran. New lock key so nothing stale blocks it. | 1.0.1 Dec 21 2026 (b): a worker that finds the lock held retries in 20 minutes instead of 12 hours (a redeploy mid-cycle left the first read waiting half a day)
 
 UPSTASH_REDIS_URL = os.environ.get('UPSTASH_REDIS_URL') or os.environ.get('UPSTASH_REDIS_REST_URL')
 UPSTASH_REDIS_TOKEN = os.environ.get('UPSTASH_REDIS_TOKEN') or os.environ.get('UPSTASH_REDIS_REST_TOKEN')
@@ -350,13 +350,18 @@ def get_payload():
 RETRY_SECONDS = 20 * 60
 
 
+def has_every_country(payload):
+    """False when the saved read is older than a country on the list, so a new country is read at once."""
+    return set(COUNTRIES) <= set((payload or {}).get('countries') or {})
+
+
 def _bg_loop():
     time.sleep(BOOT_DELAY_SECONDS)
     while True:
         have_fresh = False
         try:
             stored = _redis_get(CACHE_KEY)
-            if stored and _age_hours(stored) < FRESH_HOURS:
+            if stored and _age_hours(stored) < FRESH_HOURS and has_every_country(stored):
                 _mem.update(data=stored, at=time.time())
                 have_fresh = True
             elif _acquire_lock():

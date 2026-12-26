@@ -57,7 +57,7 @@ from urllib.parse import quote_plus
 
 import requests
 
-__version__ = '1.4.0'   # Dec 26 2026 (c): a country's options for a line can be a function of the week's articles (Colombia: a US strike with Bogota's approval is support), and Colombia's armed groups use hub_spokes.py | 1.3.1 Dec 26 2026 (b): an actor can ask that a story names the country itself (requires_home) | 1.3.0 Dec 26 2026: a country can carry a held level (config 'hold', Haiti: haiti_hold.py), a tripwire can be a pattern as well as a phrase, French GDELT searches, and three more hubs use hub_spokes.py | Dec 23 2026: a spoke's evidence must name BOTH sides (hub and home country); with none, the spoke reports no evidence and the wheel shows it quiet | 1.1.2 Dec 21 2026: spoke lines name the reporting behind them (headline + outlet, or tripwire + outlets) and carry up to 3 evidence items | 1.1.1 Dec 6 2026 (b): optional 4th item on a Google query = edition code (Chinese-language search for Panama) | 1.1.0 Dec 6 2026: voice-of lane, historical-year guard, ripple chains, unasked question (wha_discipline) | v1.0.2 Nov 11 2026: the theatre read names what happened instead of 'X reads level N this cycle' | v1.0.1 Nov 4 2026 night: no duplicate So What when an event bullet already covers its vector
+__version__ = '1.4.1'   # Dec 26 2026 (d): a country with a held level (Haiti, Colombia) no longer reads "not a crisis" in a week with no new event | 1.4.0 Dec 26 2026 (c): a country's options for a line can be a function of the week's articles (Colombia: a US strike with Bogota's approval is support), and Colombia's armed groups use hub_spokes.py | 1.3.1 Dec 26 2026 (b): an actor can ask that a story names the country itself (requires_home) | 1.3.0 Dec 26 2026: a country can carry a held level (config 'hold', Haiti: haiti_hold.py), a tripwire can be a pattern as well as a phrase, French GDELT searches, and three more hubs use hub_spokes.py | Dec 23 2026: a spoke's evidence must name BOTH sides (hub and home country); with none, the spoke reports no evidence and the wheel shows it quiet | 1.1.2 Dec 21 2026: spoke lines name the reporting behind them (headline + outlet, or tripwire + outlets) and carry up to 3 evidence items | 1.1.1 Dec 6 2026 (b): optional 4th item on a Google query = edition code (Chinese-language search for Panama) | 1.1.0 Dec 6 2026: voice-of lane, historical-year guard, ripple chains, unasked question (wha_discipline) | v1.0.2 Nov 11 2026: the theatre read names what happened instead of 'X reads level N this cycle' | v1.0.1 Nov 4 2026 night: no duplicate So What when an event bullet already covers its vector
 
 try:
     import feedparser
@@ -1088,6 +1088,13 @@ class CountryRhetoricTracker:
             m = (self.c.get('meanings') or {}).get(mk) or {}
             main = 'Confirmed by more than one outlet: %s. %s' % (self.tw_plain(t['id'])[0],
                                                                   m.get('global') or m.get('plain') or '')
+        elif self.c.get('hold'):
+            # A standing condition holds this country's level, so "not a crisis" and "reads quiet" would be wrong.
+            main = 'No new high-impact event is confirmed in %s this scan' % self.name
+            main += ('. Reporting is busier than usual on %s.' % ' and '.join(a['name'] for _, a in busy[:2]) if busy
+                     else ', and no area is unusually busy.')
+            if self.c.get('standing_note'):
+                main += ' ' + self.c['standing_note']
         elif busy:
             main = ('Nothing high-impact is confirmed in %s. Reporting is busier than usual on %s -- '
                     'more news, not a crisis.' % (self.name, ' and '.join(a['name'] for _, a in busy[:2])))

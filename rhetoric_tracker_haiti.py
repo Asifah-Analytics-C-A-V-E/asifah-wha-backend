@@ -45,7 +45,7 @@ import haiti_hold
 from wha_rhetoric_engine import CountryRhetoricTracker
 from wha_ripples import RIPPLES, UNASKED, RIPPLES_AS_OF
 
-VERSION = '1.0.1'
+VERSION = '1.0.2'
 
 
 def _p(*patterns):
@@ -377,6 +377,7 @@ CONFIG = {
         'famine': _p(r"\brisk\b|\bbrink\b|\bcould\b|\bwarn\w*|\bsudan\b|\bgaza\b"),
         'vote_postponed': _p(r"\bnot\b|\bno\b|\bwill not\b|\bn'est pas\b|\bcould\b|\bmay\b|\bif\b"),
     },
+    'standing_note': 'That does not mean calm: gangs still hold about half of the capital, and foreign soldiers fight there.',
     'hold_l5_note': ('L5 needs one of three events, reported by two or more outlets: the government falls, gangs take the airport or '
                      'the fuel port, or a foreign force leaves with no replacement. This scan found none.'),
     'red_lines': RED_LINES, 'green_lines': GREEN_LINES,

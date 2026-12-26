@@ -181,6 +181,17 @@ check('Haiti names its own path to L5', 'gangs take the airport' in r['l5_gate']
 r = scan(HT, rows([('More than 300 Bangladeshi police arrive in Haiti to join anti-gang force', 'AP'), ('Chadian soldiers arrive in Haiti for the Gang Suppression Force', 'Reuters')]))
 check('UN stays in capitals', 'the UN-backed force grows' in json.dumps(r, default=str), '')
 
+print('A HELD LEVEL IS NOT A CALM WEEK')
+r = scan(HT, rows([('Haiti celebrates Christmas mass in Cap-Haïtien', 'AP'), ('Haiti football team wins friendly match', 'BBC')]))
+check('the bottom line never says "not a crisis" while Haiti rests at L4', 'not a crisis' not in r['bluf'] and 'reads quiet' not in r['bluf']
+      and 'does not mean calm' in r['bluf'], r['bluf'])
+r = scan(HT, rows([('Gang patrols a street in Port-au-Prince, Haiti (%d)' % i, 'Outlet %d' % i) for i in range(40)]))
+check('a busy week with no new event says so', 'Reporting is busier than usual on' in r['bluf'] and 'not a crisis' not in r['bluf'], r['bluf'])
+print('     ', r['bluf'])
+import wha_hazard_watch as HZ
+check('a saved hazard read with no Haiti row is read again', not HZ.has_every_country({'countries': {'bolivia': {}, 'honduras': {}}}))
+check('a full hazard read is kept', HZ.has_every_country({'countries': {k: {} for k in HZ.COUNTRIES}}))
+
 print('PAGE TEXT')
 for m in (HT, SV):
     c = m.CONFIG
