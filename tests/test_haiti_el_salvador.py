@@ -168,6 +168,19 @@ check('a massacre at home reads L3', r['theatre_level'] == 3, (r['theatre_level'
 r = scan(SV, rows([('Haiti massacre leaves 40 dead, El Salvador says', 'AP'), ('Massacre in Haiti; El Salvador sends help', 'Reuters')]))
 check('a massacre in Haiti is not one in El Salvador', not any(t['id'] == 'massacre_home' for t in r['tripwires_global']))
 
+print('AFTER THE FIRST LIVE SCANS')
+r = scan(SV, rows([('Measles cases rise in the United States', 'Diario El Mundo'), ('Estados Unidos: juicio por asesinato en Texas', 'Diario El Mundo'),
+                   ('Trump recibe a Sam Altman en la Casa Blanca', 'Diario El Mundo'), ('Estados Unidos deporta a salvadorenos a El Salvador', 'La Prensa Grafica')]))
+n = r['actor_summaries']['us_el_salvador']['article_count'] if 'us_el_salvador' in r.get('actor_summaries', {}) else -1
+check('a story on the US alone is not on the US line', n == 1, (n, list(r)[:60]))
+r = scan(HT, rows([('293 Salvadoran soldiers deployed in Haiti choose to return to their country, announces Nayib Bukele', 'Le Nouvelliste'),
+                   ('More than 300 Bangladeshi police arrive in Haiti to join anti-gang force', 'AP')]))
+g = [t for t in r['tripwires_global'] if t['id'] == 'force_grows']
+check('soldiers who go home do not make the UN-backed force bigger', len(g) == 1 and g[0]['grade'] == 'single_source', g)
+check('Haiti names its own path to L5', 'gangs take the airport' in r['l5_gate']['reason'], r['l5_gate'])
+r = scan(HT, rows([('More than 300 Bangladeshi police arrive in Haiti to join anti-gang force', 'AP'), ('Chadian soldiers arrive in Haiti for the Gang Suppression Force', 'Reuters')]))
+check('UN stays in capitals', 'the UN-backed force grows' in json.dumps(r, default=str), '')
+
 print('PAGE TEXT')
 for m in (HT, SV):
     c = m.CONFIG

@@ -147,6 +147,7 @@ ACTORS = {
         'baseline': 7,
         'keywords': ['united states', 'estados unidos', 'eeuu', 'ee.uu.', 'ee. uu.', 'washington', 'trump', 'rubio', 'hegseth', 'southcom', 'comando sur', 'state department', 'fbi', 'dea', 'green berets',
                      'estadounidense', 'estadounidenses', 'arancel', 'aranceles', 'tariff', 'tariffs', 'embajada de estados unidos'],
+        'requires_home': True,
         'requires_any': ['united states', 'estados unidos', 'eeuu', 'ee.uu.', 'ee. uu.', 'ee uu', 'u.s.', 'us', 'washington', 'trump', 'rubio', 'hegseth', 'southcom', 'comando sur', 'fbi', 'dea',
                          'estadounidense', 'estadounidenses', 'american'],
         'tripwires': [
@@ -169,6 +170,7 @@ ACTORS = {
         'role': 'A border of about 2,200 km that the ELN uses as its rear base. Venezuela bombed an ELN camp in Apure on October 30, 2026, with US help on press reports.',
         'baseline': 7,
         'keywords': ['venezuela', 'venezolano', 'venezolanos', 'venezolana', 'venezuelan', 'caracas', 'delcy rodriguez', 'apure', 'zulia', 'tachira', 'cucuta', 'frontera', 'border', 'guajira', 'maicao'],
+        'requires_home': True,
         'requires_any': ['venezuela', 'venezolano', 'venezolanos', 'venezolana', 'venezolanas', 'venezuelan', 'venezuelans', 'caracas', 'delcy rodriguez', 'apure', 'zulia', 'tachira'],
         'tripwires': [
             ('border_clash', 3, [G.Any(H.border)]),
@@ -184,6 +186,7 @@ ACTORS = {
         'role': 'Colombia\'s largest supplier, with 28.8% of its imports in January to September 2026, and the lead builder of the Bogotá metro',
         'baseline': 4,
         'keywords': ['china', 'chino', 'chinos', 'chinese', 'beijing', 'pekin', 'belt and road', 'franja y la ruta', 'ruta de la seda', 'metro de bogota', 'huawei', 'taiwan'],
+        'requires_home': True,
         'requires_any': ['china', 'chino', 'chinos', 'chinese', 'beijing', 'pekin', 'franja y la ruta', 'belt and road', 'ruta de la seda'],
         'tripwires': [
             ('china_break', 2, _p(
@@ -195,6 +198,7 @@ ACTORS = {
         'role': 'Ties are back since August 2026. Colombia opened an embassy in Jerusalem in October, and the two defence ministries talk about drone defence.',
         'baseline': 3,
         'keywords': ['israel', 'israeli', 'israelies', 'israelis', 'jerusalen', 'jerusalem', 'herzog', 'eisenkot', 'netanyahu', 'pegasus'],
+        'requires_home': True,
         'requires_any': ['israel', 'israeli', 'israelies', 'israelis', 'jerusalen', 'jerusalem'],
         'tripwires': [
             ('israel_defence', 2, _p(
@@ -468,6 +472,7 @@ CONFIG = {
         'border_closed': _p(r"\becuador\b|\bpanama\b"),
         'forces_killed': _p(r"\b20(?:0\d|1\d|2[0-5])\b|\bso far this year\b|\ben lo (?:que va|corrido)\b"),
     },
+    'hold_l5_note': 'No rule here takes Colombia to L5. This tracker stops at L4, and the card above says what moves the level.',
     'red_lines': RED_LINES, 'green_lines': GREEN_LINES,
     'meanings': MEANINGS, 'tripwire_plain': TRIPWIRE_PLAIN, 'tripwire_meaning': TRIPWIRE_MEANING,
     'actor_meaning': {'attacks': 'attacks', 'eln': 'groups', 'farc_dissidents': 'groups', 'clan_del_golfo': 'groups', 'colombia_state': 'state', 'us_colombia': 'us',
