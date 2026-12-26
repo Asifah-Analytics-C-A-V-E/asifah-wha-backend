@@ -265,7 +265,7 @@ CORS(app, resources={r"/*": {"origins": "*"}})
 # CONFIGURATION
 # ========================================
 
-VERSION = '1.9.0'   # Dec 26 2026 (b): Colombia -- rhetoric tracker, hazard and migration rows, landing card brought up to date | 1.8.0 Dec 26 2026: El Salvador landing card; Haiti and El Salvador rhetoric trackers; Haiti's searches and text brought up to date | 1.7.7 Dec 24 2026 (c): adult and spam posts dropped before scoring | 1.7.6 Dec 24 2026 (b): public headline lists show news outlets only (saved reads too) | 1.7.5 Dec 24 2026: threat reads carry 'articles', the plain article list the stability pages print (no extra requests, never scored) | 1.7.4 Dec 23 2026: landing cards -- refresh twice a day per country (skip-if-fresh + Redis lock, no rescan per deploy), page views never scan a stale read, force gate per window, 24h/48h/30d scans stored apart from the 7-day read | 1.7.3 Dec 21 2026 (c): shared hazard watch (USGS quakes, GDACS alerts, ReliefWeb v2 when an appname is set) for the Bolivia and Honduras stability pages | 1.7.2 Dec 21 2026 (b): Honduras rhetoric tracker + shared migration watch | 1.7.1 Dec 21 2026: Bolivia rhetoric tracker (shared engine) | 1.7.0 Dec 6 2026 (b): Honduras + Bolivia landing cards (threat scan, travel advisory, military pressure) | 1.6.9 Dec 6 2026: Panama -- rhetoric tracker (shared engine) + canal watch (Gatun Lake, draft limits, PortWatch ship counts) | 1.6.8 Nov 6 2026: card scores kept 36h, page loads never scan, no made-up % for unscanned cards, /api/wha/cache-status | 1.6.7 Nov 4 2026 (late night): polar gateways | 1.6.6 Canada + Paraguay rhetoric trackers | 1.6.5 Nov 4 2026 (eve): Mexico + Argentina rhetoric trackers (shared engine) | 1.6.4 Nov 4 2026 (late): Hizballah LatAm module | 1.6.3 Nov 4 2026: regional sweep drops stale items (>10d) and counts real outlets behind Google News (evidence_gate) | 1.6.2 Nov 3 2026: WHA market quotes (6 pulses) | advisories from the State Dept JSON feed (matches ME) | Argentina/Paraguay/Canada, NOTAM route, military key, advisories | Nov 1 2026: Flight Watch (first flight sensor) | Oct 3 2026 -- one derived User-Agent (was hardcoded 1.0)
+VERSION = '1.10.0'   # Dec 26 2026 (c): Brazil -- rhetoric tracker, its own English and Portuguese news searches, hazard row, landing card brought up to date | 1.9.0 Dec 26 2026 (b): Colombia -- rhetoric tracker, hazard and migration rows, landing card brought up to date | 1.8.0 Dec 26 2026: El Salvador landing card; Haiti and El Salvador rhetoric trackers; Haiti's searches and text brought up to date | 1.7.7 Dec 24 2026 (c): adult and spam posts dropped before scoring | 1.7.6 Dec 24 2026 (b): public headline lists show news outlets only (saved reads too) | 1.7.5 Dec 24 2026: threat reads carry 'articles', the plain article list the stability pages print (no extra requests, never scored) | 1.7.4 Dec 23 2026: landing cards -- refresh twice a day per country (skip-if-fresh + Redis lock, no rescan per deploy), page views never scan a stale read, force gate per window, 24h/48h/30d scans stored apart from the 7-day read | 1.7.3 Dec 21 2026 (c): shared hazard watch (USGS quakes, GDACS alerts, ReliefWeb v2 when an appname is set) for the Bolivia and Honduras stability pages | 1.7.2 Dec 21 2026 (b): Honduras rhetoric tracker + shared migration watch | 1.7.1 Dec 21 2026: Bolivia rhetoric tracker (shared engine) | 1.7.0 Dec 6 2026 (b): Honduras + Bolivia landing cards (threat scan, travel advisory, military pressure) | 1.6.9 Dec 6 2026: Panama -- rhetoric tracker (shared engine) + canal watch (Gatun Lake, draft limits, PortWatch ship counts) | 1.6.8 Nov 6 2026: card scores kept 36h, page loads never scan, no made-up % for unscanned cards, /api/wha/cache-status | 1.6.7 Nov 4 2026 (late night): polar gateways | 1.6.6 Canada + Paraguay rhetoric trackers | 1.6.5 Nov 4 2026 (eve): Mexico + Argentina rhetoric trackers (shared engine) | 1.6.4 Nov 4 2026 (late): Hizballah LatAm module | 1.6.3 Nov 4 2026: regional sweep drops stale items (>10d) and counts real outlets behind Google News (evidence_gate) | 1.6.2 Nov 3 2026: WHA market quotes (6 pulses) | advisories from the State Dept JSON feed (matches ME) | Argentina/Paraguay/Canada, NOTAM route, military key, advisories | Nov 1 2026: Flight Watch (first flight sensor) | Oct 3 2026 -- one derived User-Agent (was hardcoded 1.0)
 
 # v1.3.1 (Oct 3 2026) -- the UA now derives from VERSION above.
 # WHA was already the cleanest backend on the platform: two call sites, both
@@ -599,7 +599,8 @@ _PI_EXTRA_TERMS = {
     'panama': ('panamanian', 'panama canal', 'mulino'),
     'colombia': ('colombian', 'bogota', 'de la espriella', 'farc', 'eln', 'clan del golfo', 'catatumbo'),
     'mexico': ('mexican', 'mexico city', 'sheinbaum', 'cartel', 'sinaloa', 'cjng'),
-    'brazil': ('brazilian', 'brasilia', 'lula', 'bolsonaro', 'sao paulo', 'rio de janeiro'),
+    'brazil': ('brazilian', 'brasilia', 'lula', 'bolsonaro', 'sao paulo', 'rio de janeiro', 'brasil', 'brasileiro', 'brasileira', 'brasileiros',
+               'brasileiras', 'itamaraty', 'pcc', 'comando vermelho', 'embraer'),
     'us': ('u.s.', 'united states', 'american', 'washington', 'white house', 'pentagon',
            'trump', 'congress'),
     'chile': ('chilean', 'santiago', 'boric', 'kast'),
@@ -1007,47 +1008,55 @@ COUNTRY_CONFIG = {
         'name': 'Brazil',
         'flag': '🇧🇷',
         'base_conflict_pct': 20,
-        'context': 'Regional power. Low kinetic risk nationally. Amazon military operations active. PCC organized crime significant in urban areas. Democratic institutions stressed but holding.',
+        'context': ('Brazil sells most to China and argues most with the United States. US tariffs reach 37.5% on some Brazilian goods, and a hearing on '
+                    'sugar and aircraft opens on January 14, 2027. China buys more than a quarter of Brazil\'s exports. Washington calls the PCC and '
+                    'Comando Vermelho gangs terrorist groups. President Lula starts a new term on January 5, 2027.'),
         'labels': {
             'low':    'Stable',
             'medium': 'Elevated',
             'high':   'Stressed',
             'surge':  'Crisis'
         },
+        # v1.10.0 (Dec 26 2026): Brazil's own news. The old searches were all about the army and the Amazon, so the
+        # card led with a fire and a pop concert. Four Portuguese searches take the place of four Spanish ones.
         'gdelt_queries_en': [
-            'brazil amazon military operation',
-            'brazil armed forces exercise',
-            'brazil organized crime PCC violence',
-            'brazil political instability military',
-            'brazil coup attempt military',
-            'brazil favela military operation',
-            'brazil venezuela border military',
-            'brazil democratic institutions',
+            'brazil us tariffs',
+            'brazil china trade',
+            'brazil rare earths minerals',
+            'brazil lula trump',
+            'brazil PCC comando vermelho',
+            'brazil police operation gang',
+            'brazil supreme court bolsonaro',
+            'brazil military government plot',
         ],
-        'gdelt_queries_es': [
-            'brasil militares operacion amazonia',
-            'brasil crimen organizado pcc violencia',
-            'brasil golpe militares',
-            'brasil favela operacion policial',
+        'gdelt_queries_pt': [
+            'brasil eua tarifas',
+            'brasil china',
+            'pcc comando vermelho ataque',
+            'stf bolsonaro golpe',
         ],
         'newsapi_queries': [
-            'Brazil Amazon military operation',
-            'Brazil political instability military',
-            'Brazil PCC organized crime violence',
-            'Brazil armed forces exercise',
+            'Brazil US tariffs Lula Trump',
+            'Brazil China trade minerals',
+            'Brazil PCC Comando Vermelho',
+            'Brazil Supreme Court Bolsonaro',
         ],
         'rss_feeds': [
-            'https://news.google.com/rss/search?q=brazil+military+OR+amazon+military+OR+armed+forces+operation&hl=en&gl=US&ceid=US:en',
+            'https://news.google.com/rss/search?q=brazil+tariffs+OR+china+OR+PCC+OR+%22supreme+court%22+OR+army&hl=en&gl=US&ceid=US:en',
+            'https://news.google.com/rss/search?q=brasil+tarifas+EUA+OR+china+OR+%22terras+raras%22&hl=pt-BR&gl=BR&ceid=BR:pt-419',
+            'https://news.google.com/rss/search?q=PCC+OR+%22Comando+Vermelho%22+ataque+OR+opera%C3%A7%C3%A3o&hl=pt-BR&gl=BR&ceid=BR:pt-419',
         ],
         'keywords_escalation': [
-            'brazil coup', 'military coup brazil', 'brazil political crisis',
-            'pcc attack', 'brazil organized crime attack', 'brazil favela war',
-            'brazil democratic crisis', 'brazil institutions crisis',
-            'brazil amazon conflict', 'brazil border military conflict',
+            'brazil coup', 'military coup brazil', 'golpe militar', 'brazil political crisis',
+            'us strike in brazil', 'us strikes in brazil', 'us military action in brazil', 'ataque dos eua ao brasil',
+            'pcc attack', 'ataque do pcc', 'ataque do comando vermelho', 'ataque da facção', 'buses burned', 'ônibus incendiados',
+            'police officers killed in brazil', 'policiais mortos', 'chacina', 'plot to attack', 'plano de ataque', 'planejar ataques',
+            'new us tariff on brazil', 'new tariffs on brazil', 'nova tarifa dos eua', 'novo tarifaço',
+            'brazil retaliates', 'brasil retalia', 'brazil border military conflict',
         ],
         'keywords_stability': [
-            'brazil stability', 'brazil democracy', 'brazil economy',
-            'brazil lula stability', 'brazil institutions', 'brazil elections',
+            'end diplomatic standoff', 'restore ambassadors', 'approves us ambassador', 'approval for us ambassador', 'encerra crise diplomática',
+            'brazil trade deal', 'acordo comercial', 'tariffs lifted', 'lifts tariffs', 'retira tarifas', 'tariff relief for brazil',
         ],
         'score_modifiers': {
             'coup_attempt': -20,
@@ -2139,6 +2148,13 @@ def scan_country(country_id, days=7):
         gdelt_count += len(articles)
         time.sleep(0.5)
 
+    # GDELT Portuguese (v1.10.0: Brazil)
+    for query in config.get('gdelt_queries_pt', []):
+        articles = fetch_gdelt(query, days=days, language='por')
+        all_articles.extend(articles)
+        gdelt_count += len(articles)
+        time.sleep(0.5)
+
     # NewsAPI
     newsapi_count = 0
     for query in config['newsapi_queries']:
@@ -2190,7 +2206,7 @@ def scan_country(country_id, days=7):
             time.sleep(1.1)
         # Portuguese queries for Brazil (when applicable)
         if country_id == 'brazil':
-            for query in config.get('newsapi_queries', [])[:1]:  # Use english query, search PT-BR
+            for query in config.get('gdelt_queries_pt', [])[:2]:  # v1.10.0: Portuguese words for the Portuguese search
                 articles = fetch_brave_news(query, count=15, freshness='pw',
                                              search_lang='pt', country='br')
                 all_articles.extend(articles)
@@ -2699,6 +2715,13 @@ try:
     register_colombia_rhetoric_endpoints(app, force_gate=_public_force_allowed)
 except Exception as _cor_err:
     print(f'[WHA Backend] WARNING: Colombia rhetoric tracker unavailable ({_cor_err})')
+# v1.10.0 (Dec 26 2026): Brazil on the shared engine. It rests at L2 while the extra US tariffs are in force
+# (brazil_hold.py). One scan every 12 hours, the first about 14 minutes after a start.
+try:
+    from rhetoric_tracker_brazil import register_brazil_rhetoric_endpoints
+    register_brazil_rhetoric_endpoints(app, force_gate=_public_force_allowed)
+except Exception as _brr_err:
+    print(f'[WHA Backend] WARNING: Brazil rhetoric tracker unavailable ({_brr_err})')
 # v1.7.3 (Dec 21 2026): shared hazard watch for WHA stability pages (stats only): USGS
 # earthquakes by bounding box, GDACS alerts naming the country, ReliefWeb v2 reports once
 # RELIEFWEB_APPNAME is set. One cycle every 12 hours, skipped when the stored read is fresh.

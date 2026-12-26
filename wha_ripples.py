@@ -24,7 +24,7 @@ claims are attributed. '--' means the scale genuinely does not apply.
 COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 """
 
-__version__ = '1.5.0'   # Dec 26 2026 (b): Colombia | 1.4.0 Dec 26 2026: Haiti and El Salvador | 1.3.0 Dec 21 2026 (b): Honduras | 1.2.0 Dec 21 2026: Bolivia | 1.1.0 Dec 6 2026 (b): Panama
+__version__ = '1.6.0'   # Dec 26 2026 (c): Brazil | 1.5.0 Dec 26 2026 (b): Colombia | 1.4.0 Dec 26 2026: Haiti and El Salvador | 1.3.0 Dec 21 2026 (b): Honduras | 1.2.0 Dec 21 2026: Bolivia | 1.1.0 Dec 6 2026 (b): Panama
 RIPPLES_AS_OF = '2026-12-19'
 
 
@@ -62,6 +62,9 @@ UNASKED = {
     'haiti': ('If Bukele pulls his troops out after his vote on February 28, 2027, who holds the ground before Haiti votes on '
               'July 18? No report says that he plans to. But the UN-backed force is a little over half full, its mandate ends on '
               'March 31, and nobody has named a third option.'),
+    'brazil': ('If Brazil limits its minerals to the United States, does China gain a supplier, or does Brazil gain a price? Brazil has the '
+               'second-largest known reserves of rare earths. Its only commercial mine belongs to an American company, and China refines most of the '
+               'world\u2019s supply. The answer decides who can build magnets, cars and missiles without Beijing.'),
     'colombia': ('If the United States helps to strike the ELN on both sides of the Venezuelan border, where do the fighters go next? '
                  'They have moved before, across that border and back. Ecuador, Brazil, Panama and Nicaragua are all on the map, and none '
                  'of them asked for this war.'),
@@ -289,6 +292,57 @@ RIPPLES = {
     },
     # ═══════════════════════════════════════════════════════════════════
     # Dec 21 2026 (b): Honduras (facts as of Dec 21 2026; re-verify ~Feb 4 2027)
+    # Dec 26 2026 (c): Brazil (facts as of Dec 26 2026; re-verify ~Feb 9 2027)
+    'brazil': {
+        'us_brazil': _r('Factories and farms that sell to the US pay up to 37.5% more at the border, and some look for new buyers.',
+                        'Argentina, with its own US trade deal, can win US orders that Brazil loses.',
+                        'Every government in Latin America watches whether a large country can say no to Washington and keep its market.',
+                        'Aircraft are next on the US list. Embraer builds small jets that American airlines fly.',
+                        'Do the aircraft and sugar tariffs get a start date after the hearing on January 14?',
+                        'Which goods does Washington leave out, because American shoppers would pay for them?'),
+        'brazil_state': _r('An answer to the tariffs would please voters. It would also raise prices for firms that buy American machines.',
+                           'Mercosur partners would have to choose whether to follow.',
+                           'Brazil was the only country at the G20 summit in December 2026 that did not sign the final text.',
+                           'A tax on minerals or on US technology companies would be new, and others could copy it.',
+                           'Does Brazil use its Reciprocity Law, or only show it?'),
+        'china_brazil': _r('China buys most of the soy and a large share of the iron ore, oil and beef. One buyer that large can set terms.',
+                           'Chinese goods that the US shuts out come to Brazil and press local factories.',
+                           'China was the largest trade partner of most of South America before this fight, and the tariffs push the same way.',
+                           'Each tonne of Brazilian soy is a tonne that China does not need from the US.',
+                           'Does Beijing use its beef quota as a warning, or only to protect its own farmers?',
+                           'What happens to Brazil\u2019s soy if China keeps its promise to buy more from the US?'),
+        'critical_minerals': _r('Goi\u00e1s has the only commercial rare earth mine. The new law wants more of the refining done in Brazil.',
+                                'Argentina, Bolivia and Chile hold lithium and watch what price Brazil gets.',
+                                'If Brazil wins better terms, other mining countries will ask for them too.',
+                                'Rare earth magnets go into cars, wind turbines and missiles. China refines most of the world\u2019s supply.',
+                                'If Brazil limits minerals to the US, does China gain a supplier, or does Brazil gain a price?',
+                                'Who pays for a refinery in Brazil: Washington, Beijing or Brazil itself?'),
+        'farm_exports': _r('Farm exports pay for much of what Brazil buys abroad.',
+                           'Paraguay and Argentina sell the same crops, so a poor harvest in Brazil lifts their price.',
+                           '--',
+                           'Brazil is the largest exporter of soy, coffee, sugar and beef, so its weather reaches kitchens everywhere.',
+                           'Does El Ni\u00f1o hurt the soy harvest that starts in January?'),
+        'us_security': _r('Banks and fuel companies must check that no money reaches a listed group.',
+                          'Paraguay has a deal that lets US forces in, and the PCC works on both sides of that border.',
+                          'Brazil stayed out of the US security group for the Americas. A US strike there would test every neighbor.',
+                          'It shows how far the US stretches a law on terrorism to fight drug gangs in a country that did not ask.',
+                          'Would Washington tell Bras\u00edlia before it acts?'),
+        'pcc_cv': _r('The groups run prisons, city districts, and part of the fuel trade.',
+                     'The PCC buys cocaine in Bolivia and moves it through Paraguay.',
+                     'Gangs from Brazil work in several of the countries that share its border.',
+                     'Much of the cocaine that reaches Europe leaves from Brazilian ports such as Santos.',
+                     'Does the new federal ministry for public security work with Washington, or in its place?'),
+        'political_violence': _r('It tests whether police and courts can stop a plot before it becomes an attack.',
+                                 'Leaders from the region come to Bras\u00edlia for the inauguration on January 5.',
+                                 'A calm transfer in the largest country helps every democracy near it.',
+                                 'Brazil and the US both saw a crowd storm their capital. The two countries dealt with it in different ways.',
+                                 'Was this a small group, or part of a larger one?'),
+        'courts_congress': _r('A Congress with a strong opposition decides on amnesty, taxes and the budget from February 1.',
+                              '--',
+                              'Other courts in the region study how Brazil put a former president on trial.',
+                              'Washington named the Bolsonaro case when it punished Brazil in 2025, so a court ruling can reach the tariffs.',
+                              'Does a shorter sentence for Bolsonaro calm the fight, or start a new one?'),
+    },
     # Dec 26 2026 (b): Colombia (facts as of Dec 26 2026; re-verify ~Feb 9 2027)
     'colombia': {
         'attacks': _r('Soldiers, police and villages live under small drones that drop explosives.',

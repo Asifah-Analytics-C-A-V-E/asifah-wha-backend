@@ -10,7 +10,7 @@ starts a scan.
 THE QUESTION THIS BOARD ANSWERS
   IS WASHINGTON PRESSING ONE FRONT IN THE HEMISPHERE OR SEVERAL AT ONCE --
   AND WHERE ARE CHINA, RUSSIA AND IRAN BUYING IN?
-  US -> Venezuela, Mexico, Panama, Cuba and Canada are read side by side, next
+  US -> Venezuela, Mexico, Panama, Cuba, Canada and Brazil are read side by side, next
   to the outside powers' footholds (Chinese ports, loans and lithium; Russian
   and Iranian patronage of Caracas and Havana; the Hizballah money network in
   the Tri-Border Area) and the region's armed groups pressing their own states.
@@ -47,7 +47,7 @@ TWO HONESTY RULES
 NOT A SOURCE
   The US tracker: it reads Washington's own branches, and its outbound_targets
   are mention counts, not levels. US pressure is read from each target
-  country's own tracker instead. No tracker yet for Brazil.
+  country's own tracker instead.
 
 ABSENCE-HONEST
   No tracker -> 'unread'. Tracker read but the actor absent -> 'not sensed'.
@@ -68,7 +68,7 @@ from datetime import datetime, timezone
 
 import requests
 
-MATRIX_VERSION = '1.2.0'   # Dec 26 2026: Haiti, El Salvador and Colombia
+MATRIX_VERSION = '1.3.0'   # Dec 26 2026 (b): Brazil, also as a US front | 1.2.0 Dec 26 2026: Haiti, El Salvador and Colombia
 CACHE_KEY = 'actor_matrix:wha:latest'
 PREV_KEY = 'actor_matrix:wha:previous_levels'
 CACHE_SEC = 15 * 60
@@ -87,7 +87,7 @@ KIND_LABELS = {'pressure': 'Who is pressing whom',
 DEFAULT_TRACKER_KEYS = {
     'argentina': 'rhetoric:argentina:latest', 'bolivia': 'rhetoric:bolivia:latest',
     'canada': 'rhetoric:canada:latest', 'chile': 'rhetoric:chile:latest',
-    'colombia': 'rhetoric:colombia:latest',
+    'brazil': 'rhetoric:brazil:latest', 'colombia': 'rhetoric:colombia:latest',
     'el_salvador': 'rhetoric:el_salvador:latest', 'haiti': 'rhetoric:haiti:latest',
     'cuba': 'rhetoric:cuba:latest', 'honduras': 'rhetoric:honduras:latest',
     'mexico': 'rhetoric:mexico:latest', 'panama': 'rhetoric:panama:latest',
@@ -123,9 +123,9 @@ def _P(pid, kind, actor, a_flag, target, t_flag, keys, sources, theatre, note=''
 #   ('path', tracker, 'a.b', 'int4nz')    the same, but 0 means "nothing reported" -> not sensed
 
 # The US fronts: the core question counts how many are hot at once.
-US_FRONTS = ['us>venezuela', 'us>mexico', 'us>panama', 'us>cuba', 'us>canada']
+US_FRONTS = ['us>venezuela', 'us>mexico', 'us>panama', 'us>cuba', 'us>canada', 'us>brazil']
 FRONT_LABELS = {'us>venezuela': 'Venezuela', 'us>mexico': 'Mexico', 'us>panama': 'Panama',
-                'us>cuba': 'Cuba', 'us>canada': 'Canada'}
+                'us>cuba': 'Cuba', 'us>canada': 'Canada', 'us>brazil': 'Brazil'}
 OUTSIDE_POWERS = ('china>', 'china<>', 'russia>', 'iran>', 'hizballah>')
 
 PAIRS = [
@@ -144,6 +144,9 @@ PAIRS = [
     _P('us>cuba', 'pressure', 'United States', US, 'Cuba (sanctions · force posture)', CU, ['cuba', 'us'],
        [('actor', 'cuba', 'us_government'), ('actor', 'cuba', 'us_sanctions_regulatory'),
         ('actor', 'cuba', 'us_military_posture')], 'cuba'),
+    _P('us>brazil', 'pressure', 'United States', US, 'Brazil (tariffs · the terrorist label on gangs)', BR, ['brazil', 'us'],
+       [('actor', 'brazil', 'us_brazil', 'pair'), ('actor', 'brazil', 'us_security')], 'brazil',
+       note='Extra US tariffs of up to 37.5% since July 2026. Ambassadors and talks came back in December, and the tariffs stay.'),
     _P('us>canada', 'pressure', 'United States', US, 'Canada (tariffs · "51st state")', CA, ['canada', 'us'],
        [('actor', 'canada', 'us_trade', 'pair'), ('actor', 'canada', 'us_security')], 'canada',
        note='The closest ally as a pressure target: tariffs since August 2026 and sovereignty talk.'),
@@ -161,6 +164,9 @@ PAIRS = [
        [('actor', 'colombia', 'attacks'), ('actor', 'colombia', 'eln'), ('actor', 'colombia', 'farc_dissidents'),
         ('actor', 'colombia', 'clan_del_golfo')], 'colombia',
        note='Seven organized groups, about 29,000 members on the army count of July 2026. Drones are their new weapon.'),
+    _P('gangs>brazil', 'pressure', 'Gangs (PCC · Comando Vermelho)', GROUP, 'Brazil (the state)', BR, ['brazil'],
+       [('actor', 'brazil', 'pcc_cv')], 'brazil',
+       note='Gang fights with each other stay at L2. Attacks on the state in several places, or a raid with 20 or more dead, lift Brazil to L3.'),
     _P('pcc>paraguay', 'pressure', 'PCC & organised crime', GROUP, 'Paraguay (border cities · prisons)', PY,
        ['paraguay'],
        [('actor', 'paraguay', 'pcc_crime')], 'paraguay',
@@ -198,6 +204,9 @@ PAIRS = [
        [('actor', 'argentina', 'china_argentina', 'pair')], 'argentina'),
     _P('china>chile', 'patron', 'China', CN, 'Chile (lithium · copper)', CL, ['chile'],
        [('actor', 'chile', 'china_chile')], 'chile'),
+    _P('china>brazil', 'patron', 'China', CN, 'Brazil (soy · iron ore · rare earths)', BR, ['brazil'],
+       [('actor', 'brazil', 'china_brazil', 'pair')], 'brazil',
+       note='China took 28.5% of Brazil\'s trade from January to November 2026. The United States took 10%.'),
     _P('china>colombia', 'patron', 'China', CN, 'Colombia (Bogotá metro · imports · Belt and Road)', CO, ['colombia'],
        [('actor', 'colombia', 'china_colombia', 'pair')], 'colombia',
        note='China sold Colombia more than the United States did from January to September 2026.'),
@@ -270,7 +279,6 @@ PAIRS = [
 ]
 
 COVERAGE_GAPS = [
-    'No tracker yet for Brazil: it shows only the Itaipú row (Paraguay tracker) and the Hizballah row.',
     'The US tracker is not a source here: it reads Washington\'s own branches, and its outbound targets are '
     'mention counts, not levels. US pressure is read from each target country\'s own tracker.',
 ]

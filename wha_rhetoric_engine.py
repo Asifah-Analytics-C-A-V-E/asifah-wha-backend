@@ -57,7 +57,7 @@ from urllib.parse import quote_plus
 
 import requests
 
-__version__ = '1.4.2'   # Dec 26 2026 (e): a red line can wait for the hold's own trigger (Haiti: a force that leaves is not a vacuum) | 1.4.1 Dec 26 2026 (d): a country with a held level (Haiti, Colombia) no longer reads "not a crisis" in a week with no new event | 1.4.0 Dec 26 2026 (c): a country's options for a line can be a function of the week's articles (Colombia: a US strike with Bogota's approval is support), and Colombia's armed groups use hub_spokes.py | 1.3.1 Dec 26 2026 (b): an actor can ask that a story names the country itself (requires_home) | 1.3.0 Dec 26 2026: a country can carry a held level (config 'hold', Haiti: haiti_hold.py), a tripwire can be a pattern as well as a phrase, French GDELT searches, and three more hubs use hub_spokes.py | Dec 23 2026: a spoke's evidence must name BOTH sides (hub and home country); with none, the spoke reports no evidence and the wheel shows it quiet | 1.1.2 Dec 21 2026: spoke lines name the reporting behind them (headline + outlet, or tripwire + outlets) and carry up to 3 evidence items | 1.1.1 Dec 6 2026 (b): optional 4th item on a Google query = edition code (Chinese-language search for Panama) | 1.1.0 Dec 6 2026: voice-of lane, historical-year guard, ripple chains, unasked question (wha_discipline) | v1.0.2 Nov 11 2026: the theatre read names what happened instead of 'X reads level N this cycle' | v1.0.1 Nov 4 2026 night: no duplicate So What when an event bullet already covers its vector
+__version__ = '1.5.0'   # Dec 26 2026 (f): Portuguese GDELT searches, and a hold can also set the highest level of the week (config 'hold' returns 'cap', Brazil: brazil_hold.py) | 1.4.2 Dec 26 2026 (e): a red line can wait for the hold's own trigger (Haiti: a force that leaves is not a vacuum) | 1.4.1 Dec 26 2026 (d): a country with a held level (Haiti, Colombia) no longer reads "not a crisis" in a week with no new event | 1.4.0 Dec 26 2026 (c): a country's options for a line can be a function of the week's articles (Colombia: a US strike with Bogota's approval is support), and Colombia's armed groups use hub_spokes.py | 1.3.1 Dec 26 2026 (b): an actor can ask that a story names the country itself (requires_home) | 1.3.0 Dec 26 2026: a country can carry a held level (config 'hold', Haiti: haiti_hold.py), a tripwire can be a pattern as well as a phrase, French GDELT searches, and three more hubs use hub_spokes.py | Dec 23 2026: a spoke's evidence must name BOTH sides (hub and home country); with none, the spoke reports no evidence and the wheel shows it quiet | 1.1.2 Dec 21 2026: spoke lines name the reporting behind them (headline + outlet, or tripwire + outlets) and carry up to 3 evidence items | 1.1.1 Dec 6 2026 (b): optional 4th item on a Google query = edition code (Chinese-language search for Panama) | 1.1.0 Dec 6 2026: voice-of lane, historical-year guard, ripple chains, unasked question (wha_discipline) | v1.0.2 Nov 11 2026: the theatre read names what happened instead of 'X reads level N this cycle' | v1.0.1 Nov 4 2026 night: no duplicate So What when an event bullet already covers its vector
 
 try:
     import feedparser
@@ -120,6 +120,7 @@ ESCALATORY = {'elevated', 'high', 'surge'}
 PRIORITY_BY_LEVEL = {0: 2, 1: 4, 2: 7, 3: 10, 4: 12}
 WHA_LABEL = {0: 'Monitoring', 1: 'Rhetoric', 2: 'Warning', 3: 'Direct Threat',
              4: 'Imminent Crisis', 5: 'Active Crisis'}
+_ISO = {'eng': 'en', 'spa': 'es', 'fra': 'fr', 'por': 'pt'}   # GDELT's language names to ours
 UA = 'Mozilla/5.0 (compatible; AsifahAnalytics-WHA/rhetoric-engine-%s; +https://asifahanalytics.com)' % __version__
 
 
@@ -231,6 +232,7 @@ def redis_lpush_trim(key, value, max_len=336):
 HOME_WORDS = {
     'argentina': ('argentina', 'argentino', 'argentinos', 'argentinas', 'argentine', 'buenos aires', 'casa rosada'),
     'bolivia':   ('bolivia', 'boliviano', 'boliviana', 'bolivianos', 'bolivianas', 'bolivian', 'la paz'),
+    'brazil':    ('brazil', 'brazilian', 'brazilians', 'brasil', 'brasileiro', 'brasileira', 'brasileiros', 'brasileiras', 'lula', 'brasilia', 'planalto', 'itamaraty', 'embraer'),
     'canada':    ('canada', 'canadian', 'canadians', 'canadien', 'canadienne', 'ottawa'),
     'colombia':  ('colombia', 'colombian', 'colombians', 'colombiano', 'colombiana', 'colombianos', 'colombianas', 'bogota'),
     'el_salvador': ('el salvador', 'salvadoran', 'salvadorans', 'salvadoreno', 'salvadorena', 'salvadorenos', 'bukele', 'san salvador'),
@@ -243,8 +245,8 @@ HOME_WORDS = {
 HUB_WORDS = {
     'us':     ('estados unidos', 'eeuu', 'ee.uu.', 'united states', 'u.s.', 'washington', 'trump', 'rubio',
                'pentagon', 'pentagono', 'casa blanca', 'white house', 'southcom', 'comando sur',
-               'estadounidense', 'estadounidenses', 'american', 'americans', 'etats-unis'),
-    'china':  ('china', 'chino', 'china', 'chinos', 'chinese', 'beijing', 'pekin', 'xi jinping', 'taiwan', 'taipei'),
+               'estadounidense', 'estadounidenses', 'american', 'americans', 'etats-unis', 'eua', 'norte-americano', 'norte-americana'),
+    'china':  ('china', 'chino', 'china', 'chinos', 'chinese', 'beijing', 'pekin', 'xi jinping', 'taiwan', 'taipei', 'pequim', 'chines', 'chinesa', 'chineses', 'chinesas'),
     'russia': ('rusia', 'russia', 'ruso', 'rusa', 'rusos', 'russian', 'moscu', 'moscow', 'kremlin', 'putin'),
     'iran':   ('iran', 'irani', 'iranian', 'iranies', 'teheran', 'tehran', 'hezbollah', 'hizbollah',
                'hizballah', 'hezbola', 'hizbola'),
@@ -355,14 +357,14 @@ class CountryRhetoricTracker:
 
     def fetch_gdelt(self, days=7):
         out = []
-        for lang, key in (('eng', 'gdelt_en'), ('spa', 'gdelt_es'), ('fra', 'gdelt_fr')):
+        for lang, key in (('eng', 'gdelt_en'), ('spa', 'gdelt_es'), ('fra', 'gdelt_fr'), ('por', 'gdelt_pt')):
             for q in self.c.get(key, []):
                 try:
                     if _GDELT_GATEWAY:
                         raw = _gw_fetch(q, language=lang, timespan='%dd' % days, maxrecords=40,
                                         label='%s/%s' % (self.slug, lang))
                         out.extend({'title': (a.get('title') or '')[:300], 'url': a.get('url', ''),
-                                    'source': a.get('source') or 'GDELT', 'language': lang[:2],
+                                    'source': a.get('source') or 'GDELT', 'language': _ISO.get(lang, lang[:2]),
                                     'published': a.get('published', ''), 'feed_type': 'gdelt'} for a in raw)
                     else:
                         r = requests.get('https://api.gdeltproject.org/api/v2/doc/doc',
@@ -371,7 +373,7 @@ class CountryRhetoricTracker:
                                                  'sourcelang': lang}, timeout=(5, 15))
                         if r.status_code == 200:
                             out.extend({'title': (a.get('title') or '')[:300], 'url': a.get('url', ''),
-                                        'source': a.get('domain', 'GDELT'), 'language': lang[:2],
+                                        'source': a.get('domain', 'GDELT'), 'language': _ISO.get(lang, lang[:2]),
                                         'published': a.get('seendate', ''), 'feed_type': 'gdelt'}
                                        for a in r.json().get('articles', []))
                 except Exception:
@@ -959,6 +961,8 @@ class CountryRhetoricTracker:
             floor_kw = {}
             if self.c.get('hold'):
                 floor_kw = {'floor': held.get('floor'), 'floor_reason': held.get('reason', '')}
+                if held.get('cap') is not None:      # v1.5.0: only the hold's own events go above this
+                    floor_kw['cap'] = held['cap']
                 result['level_hold'] = held.get('info') or {}
                 if self.c.get('hold_l5_note'):
                     result['l5_gate'] = dict(result['l5_gate'], reason=self.c['hold_l5_note'])
@@ -969,6 +973,14 @@ class CountryRhetoricTracker:
                                          'diplomatic': False, 'reason': held.get('reason', '')}
             result = level_gate.apply(result, self.slug, ladder={k: {'label': v} for k, v in WHA_LABEL.items()},
                                       name=self.name, **floor_kw)
+            # v1.5.0: the reason is the standing condition or the act that set the level, not the week's loudest headline.
+            if self.c.get('hold') and held.get('say_rest') and result.get('theatre_level') == held.get('floor'):
+                rest = level_gate.explain(self.slug, held['floor'], name=self.name, floor_note=held.get('reason', ''))
+                if held.get('act'):
+                    says = rest['sentence'].replace(' It stays at L%d or above because ' % held['floor'], " It's at L%d because " % held['floor'])
+                    result['level_explainer'] = dict(result.get('level_explainer') or {}, sentence=says)
+                else:
+                    result['level_explainer'] = dict(result.get('level_explainer') or {}, sentence=rest['sentence'], headline='', outlet='')
             # Threats aimed at the country (SCORING_NOTES.md): a flag first, and L3 at most from a pattern.
             import threat_pairs
             result = threat_pairs.apply(result, self.slug, kept, ladder={k: {'label': v} for k, v in WHA_LABEL.items()})
@@ -1253,7 +1265,7 @@ class CountryRhetoricTracker:
                 'actors': len(self.actors), 'vectors': len(self.vectors),
                 'rss_feeds': list(self.c.get('rss_feeds', {}).keys()),
                 'google_queries': len(self.c.get('google_queries', [])),
-                'gdelt_queries': sum(len(self.c.get(k, [])) for k in ('gdelt_en', 'gdelt_es', 'gdelt_fr')),
+                'gdelt_queries': sum(len(self.c.get(k, [])) for k in ('gdelt_en', 'gdelt_es', 'gdelt_fr', 'gdelt_pt')),
                 'newsapi_configured': bool(NEWSAPI_KEY), 'brave_configured': bool(BRAVE_API_KEY),
                 'redis_configured': bool(UPSTASH_REDIS_URL and UPSTASH_REDIS_TOKEN),
                 'feedparser': FEEDPARSER_AVAILABLE, 'evidence_gate': EVIDENCE_GATE_AVAILABLE,

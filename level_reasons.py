@@ -32,7 +32,7 @@ import unicodedata
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 
-VERSION = '1.3.0'   # Dec 26 2026: Colombia | 1.2.0 Dec 24 2026: threats aimed at the country (threat_pairs.py)
+VERSION = '1.4.0'   # Dec 26 2026: Brazil | 1.3.0 Colombia | 1.2.0 Dec 24 2026: threats aimed at the country (threat_pairs.py)
 
 _WORD = {0: 'monitoring', 1: 'rhetoric', 2: 'warning', 3: 'confrontation', 4: 'coercion', 5: 'active conflict',
          6: 'red line breached'}
@@ -54,6 +54,7 @@ _C = {
     # Western Hemisphere
     'argentina': ('Argentina', r"argentin\w*|milei|buenos aires|caputo|kirchner"),
     'bolivia': ('Bolivia', r"bolivi\w*|la paz|santa cruz|rodrigo paz|evo morales|cochabamba"),
+    'brazil': ('Brazil', r"brazil\w*|brasil\w*|\blula\b|bolsonaro|rio de janeiro|sao paulo|planalto|itamaraty|embraer|\bpcc\b|comando vermelho|amazonia|goias|\bbahia\b"),
     'canada': ('Canada', r"canad\w*|ottawa|carney|alberta|quebec|ontario|trudeau|poilievre|toronto"),
     'chile': ('Chile', r"chile\w*|santiago|kast|boric|codelco"),
     'colombia': ('Colombia', r"(?<!british )colombia\w*|bogota|medellin|\bcali\b|catatumbo|arauca\b|\bcauca\b|narino|cucuta|choco\b|putumayo|guaviare|\beln\b|clan del golfo|de la espriella|mordisco"),
@@ -88,6 +89,7 @@ _WHO = {
     'car': [(r"wagner|mercenaires russes|russian mercenar\w*", 'Russian Wagner fighters')],
     'ghana': [(r"jnim|al-?qaeda", 'the al-Qaeda group JNIM')],
     'cote_d_ivoire': [(r"jnim|al-?qaeda", 'the al-Qaeda group JNIM')],
+    'brazil': [(r"comando vermelho|red command", 'the Comando Vermelho gang'), (r"\bpcc\b|first capital command|primeiro comando", 'the PCC gang')],
     'colombia': [(r"\beln\b|ejercito de liberacion nacional", 'the ELN guerrillas'), (r"clan del golfo|gulf clan", 'the Clan del Golfo'),
                  (r"mordisco|calarca|disiden\w*|dissident\w*|segunda marquetalia", 'FARC dissidents')],
 }
@@ -328,6 +330,8 @@ _AT = {
     'haiti': [(r"carrefour", 'Carrefour, west of the capital'), (r"martissant|village-de-dieu", 'the south of Port-au-Prince'), (r"croix-des-bouquets", 'Croix-des-Bouquets, near the capital'),
               (r"kenscoff", 'Kenscoff, above the capital'), (r"artibonite", 'the Artibonite valley'), (r"cap-haitien", 'Cap-Ha\u00eftien'), (r"port-au-prince|puerto principe", 'Port-au-Prince')],
     'mexico': [(r"sinaloa", 'Sinaloa'), (r"jalisco", 'Jalisco'), (r"michoacan", 'Michoac\u00e1n'), (r"tamaulipas", 'Tamaulipas'), (r"chiapas", 'Chiapas')],
+    'brazil': [(r"brasilia|planalto", 'Bras\u00edlia'), (r"rio de janeiro", 'Rio de Janeiro'), (r"sao paulo", 'S\u00e3o Paulo'), (r"\bbahia\b|salvador\b", 'Bahia'), (r"ceara|fortaleza", 'Cear\u00e1'),
+               (r"amazonas|manaus|amazonia", 'the Amazon')],
     'colombia': [(r"catatumbo|el tarra|\btibu\b|abrego|ocana", 'Catatumbo, near Venezuela'), (r"cucuta", 'C\u00facuta, on the Venezuelan border'), (r"arauca\b|saravena", 'Arauca, near Venezuela'),
                  (r"valle del cauca|\bcali\b|jamundi|yumbo", 'the Cali area'), (r"\bcauca\b|popayan|padilla|\binza\b", 'Cauca in the south-west'), (r"narino\b|\bpasto\b|tumaco", 'Nari\u00f1o, near Ecuador'),
                  (r"antioquia", 'Antioquia'), (r"choco\b", 'Choc\u00f3 on the Pacific coast'), (r"putumayo", 'Putumayo, near Ecuador'), (r"guaviare", 'Guaviare'), (r"bogota", 'Bogot\u00e1')],
@@ -338,7 +342,7 @@ _LEADER = {'niger': (r"tiani", 'President Tiani'), 'mali': (r"goita", 'President
            'car': (r"touadera", 'President Touad\u00e9ra'), 'rwanda': (r"kagame", 'President Kagame'), 'drc': (r"tshisekedi|kinshasa", 'The Congolese government'),
            'argentina': (r"milei", 'President Milei'), 'cuba': (r"diaz-?canel", 'President D\u00edaz-Canel'), 'venezuela': (r"delcy|rodriguez", 'President Delcy Rodr\u00edguez'),
            'mexico': (r"sheinbaum", 'President Sheinbaum'), 'canada': (r"carney|ottawa", 'The Canadian government'), 'ghana': (r"mahama", 'President Mahama'),
-           'colombia': (r"espriella", 'President De la Espriella'),
+           'brazil': (r"\blula\b|planalto", 'President Lula'), 'colombia': (r"espriella", 'President De la Espriella'),
            'el_salvador': (r"bukele", 'President Bukele'), 'haiti': (r"fils-aime", 'Prime Minister Fils-Aim\u00e9')}
 _LEADER = {k: (re.compile(rx), n) for k, (rx, n) in _LEADER.items()}
 _LANDS = [(re.compile(r"(?<!\w)(?:%s)(?!\w)" % rx), n) for rx, n in (
@@ -659,6 +663,8 @@ def _language(item):
     es, fr, pt = (len(rx.findall(t)) for rx in (_SPANISH, _FRENCH, _PORTUG))
     top = max(es, fr, pt)
     en = len(re.findall(r"\b(?:the|of|in|to|and|for|on|as|after|over|with|says?|at|by|from|is|are)\b", t, re.I))
+    if top > en and {'fr': fr, 'es': es, 'pt': pt}.get(code) == top:
+        return _LANG[code]                       # a tie goes to the language the search asked for
     if top > en:
         return 'French' if fr == top else 'Spanish' if es == top else 'Portuguese'
     return _LANG.get(code, '') if code not in ('', 'en') and en == 0 else ''

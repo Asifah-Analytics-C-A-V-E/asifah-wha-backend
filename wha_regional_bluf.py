@@ -1,7 +1,7 @@
 """
 wha_regional_bluf.py
 Asifah Analytics -- Western Hemisphere Backend Module
-v2.11.0 -- Dec 26 2026  (v2.11.0: Colombia joins TRACKER_KEYS, and an act that sets the level is named before a held level; v2.10.0: Haiti and El Salvador join TRACKER_KEYS, and a country with a held level says what moves it; v2.9.6: a tracker that sends no count of confirmed events is no longer called busy-only, so Cuba keeps its own line; v2.9.5: regional prose reads correctly at 12 trackers -- busy-reporting L2 countries grouped, L1 no longer called baseline, held trackers counted as held, softer closers; v2.9.4: Honduras joins TRACKER_KEYS; v2.9.3: Bolivia joins TRACKER_KEYS; v2.9.2 Dec 6 2026: Honduras + Bolivia names and flags, ready for their trackers; v2.9.1: Panama joins TRACKER_KEYS; v2.9.0 Nov 4 2026: polar gateway signals (gateway:arctic / gateway:antarctic) join the pool at L2+; v2.8.1 night: Canada + Paraguay join TRACKER_KEYS; v2.8.0 evening; v2.7.1 / v2.7.0 earlier today; v2.6.0 Nov 1 2026; v1.0.0 April 2026)
+v2.12.0 -- Dec 26 2026  (v2.12.0: Brazil joins TRACKER_KEYS; v2.11.0: Colombia joins TRACKER_KEYS, and an act that sets the level is named before a held level; v2.10.0: Haiti and El Salvador join TRACKER_KEYS, and a country with a held level says what moves it; v2.9.6: a tracker that sends no count of confirmed events is no longer called busy-only, so Cuba keeps its own line; v2.9.5: regional prose reads correctly at 12 trackers -- busy-reporting L2 countries grouped, L1 no longer called baseline, held trackers counted as held, softer closers; v2.9.4: Honduras joins TRACKER_KEYS; v2.9.3: Bolivia joins TRACKER_KEYS; v2.9.2 Dec 6 2026: Honduras + Bolivia names and flags, ready for their trackers; v2.9.1: Panama joins TRACKER_KEYS; v2.9.0 Nov 4 2026: polar gateway signals (gateway:arctic / gateway:antarctic) join the pool at L2+; v2.8.1 night: Canada + Paraguay join TRACKER_KEYS; v2.8.0 evening; v2.7.1 / v2.7.0 earlier today; v2.6.0 Nov 1 2026; v1.0.0 April 2026)
 
 v2.8.0 (Nov 4 2026, evening): Mexico and Argentina join TRACKER_KEYS. Both run
   on the shared engine (wha_rhetoric_engine.py) and emit the canonical contract
@@ -41,11 +41,10 @@ Architecture mirrors me_regional_bluf.py v2.0 + asia_regional_bluf.py v2.1
 
 Live trackers (Dec 21 2026, see TRACKER_KEYS): Cuba, Peru, Chile, Venezuela,
 United States, Mexico, Argentina, Canada, Paraguay, Panama, Bolivia, Honduras,
-Haiti, El Salvador, Colombia (the last three added Dec 26 2026).
+Haiti, El Salvador, Colombia, Brazil (the last four added Dec 26 2026).
 
 Roadmap (slot in via TRACKER_KEYS as they come online; keep the "In
 Development" list on rhetoric-wha.html in step):
-  - Brazil (stability page live, no rhetoric tracker yet)
   - Guatemala (planned; reuse wha_migration_watch)
 
 v1.0.0 design choices:
@@ -102,7 +101,7 @@ TRACKER_KEYS = {
     'haiti':      'rhetoric:haiti:latest',        # v2.10.0 Dec 26 2026
     'el_salvador': 'rhetoric:el_salvador:latest',  # v2.10.0 Dec 26 2026
     'colombia':   'rhetoric:colombia:latest',     # v2.11.0 Dec 26 2026
-    # 'brazil':     'rhetoric:brazil:latest',
+    'brazil':     'rhetoric:brazil:latest',       # v2.12.0 Dec 26 2026
 }
 
 THEATRE_FLAGS = {
