@@ -250,6 +250,23 @@ FACTS = {
              'termination is treated as in force while the appeal runs.', 'Fragomen summary of NTPSA v. Noem, Feb 10 2026'),
         ],
     },
+    'el_salvador': {
+        'as_of': '2026-12-26',
+        'lines': [
+            ('Remittances were US$9,289.5 million in January-November 2026, up 2.9% on a year earlier. They were about 27% of '
+             'GDP in 2025, and about 92% come from the United States.', 'Banco Central de Reserva de El Salvador, Dec 2026'),
+            ('US Temporary Protected Status for El Salvador expired on Sep 9 2026. Protections continue while no decision is '
+             'published.', 'US government notices and press reports, as read Dec 26 2026'),
+        ],
+    },
+    'haiti': {
+        'as_of': '2026-12-26',
+        'lines': [
+            ('About 283,000 people were sent back to Haiti in 2026, almost all from the Dominican Republic.', 'IOM and OCHA figures, Dec 2026'),
+            ('US Temporary Protected Status for Haiti ended on Jul 27 2026.', 'US Department of Homeland Security notice, 2026'),
+            ('US border data does not break Haitians out: CBP counts them under "Other".', 'CBP encounters data'),
+        ],
+    },
     'bolivia': {
         'as_of': '2026-12-21',
         'lines': [

@@ -68,7 +68,7 @@ from datetime import datetime, timezone
 
 import requests
 
-MATRIX_VERSION = '1.0.0'
+MATRIX_VERSION = '1.1.0'   # Dec 26 2026: Haiti and El Salvador
 CACHE_KEY = 'actor_matrix:wha:latest'
 PREV_KEY = 'actor_matrix:wha:previous_levels'
 CACHE_SEC = 15 * 60
@@ -87,6 +87,7 @@ KIND_LABELS = {'pressure': 'Who is pressing whom',
 DEFAULT_TRACKER_KEYS = {
     'argentina': 'rhetoric:argentina:latest', 'bolivia': 'rhetoric:bolivia:latest',
     'canada': 'rhetoric:canada:latest', 'chile': 'rhetoric:chile:latest',
+    'el_salvador': 'rhetoric:el_salvador:latest', 'haiti': 'rhetoric:haiti:latest',
     'cuba': 'rhetoric:cuba:latest', 'honduras': 'rhetoric:honduras:latest',
     'mexico': 'rhetoric:mexico:latest', 'panama': 'rhetoric:panama:latest',
     'paraguay': 'rhetoric:paraguay:latest', 'peru': 'rhetoric:peru:latest',
@@ -100,9 +101,10 @@ CAP = 4   # nothing here asserts L5
 
 US, MX, PA, CU, VE, CA, CN, RU, IR = '🇺🇸', '🇲🇽', '🇵🇦', '🇨🇺', '🇻🇪', '🇨🇦', '🇨🇳', '🇷🇺', '🇮🇷'
 AR, BO, CL, HN, PY, PE, BR, GB, GY, TW = '🇦🇷', '🇧🇴', '🇨🇱', '🇭🇳', '🇵🇾', '🇵🇪', '🇧🇷', '🇬🇧', '🇬🇾', '🇹🇼'
+HT, SV, DO, UN = '🇭🇹', '🇸🇻', '🇩🇴', '🇺🇳'
 GROUP = '💀'
 
-CARD_IDS = ['argentina', 'bolivia', 'brazil', 'canada', 'chile', 'colombia', 'cuba', 'haiti',
+CARD_IDS = ['argentina', 'bolivia', 'brazil', 'canada', 'chile', 'colombia', 'cuba', 'el_salvador', 'haiti',
             'honduras', 'mexico', 'panama', 'paraguay', 'peru', 'us', 'venezuela']
 CARD_ALIASES = {'usa': 'us', 'united_states': 'us', 'unitedstates': 'us'}
 
@@ -150,6 +152,9 @@ PAIRS = [
     _P('gangs>honduras', 'pressure', 'Gangs & cocaine networks (MS-13 · Barrio 18)', GROUP, 'Honduras (the state)', HN,
        ['honduras'],
        [('actor', 'honduras', 'gangs_security'), ('actor', 'honduras', 'narco')], 'honduras'),
+    _P('gangs>haiti', 'pressure', 'Gangs (Viv Ansanm)', GROUP, 'Haiti (the capital · the July 18 vote)', HT, ['haiti'],
+       [('actor', 'haiti', 'gangs')], 'haiti',
+       note='Gangs hold about half of Port-au-Prince. The vote on July 18, 2027 needs those streets.'),
     _P('pcc>paraguay', 'pressure', 'PCC & organised crime', GROUP, 'Paraguay (border cities · prisons)', PY,
        ['paraguay'],
        [('actor', 'paraguay', 'pcc_crime')], 'paraguay',
@@ -195,7 +200,21 @@ PAIRS = [
        [('actor', 'honduras', 'russia_honduras', 'pair')], 'honduras',
        note='Small and diplomatic so far; kept in case it grows.'),
 
+    # ---------------- WHO HOLDS THE GROUND IN HAITI ----------------
+    _P('el_salvador>haiti', 'patron', 'El Salvador', SV, 'Haiti (2,000+ soldiers in the fight)', HT, ['haiti', 'el_salvador'],
+       [('actor', 'haiti', 'el_salvador_force', 'pair')], 'haiti',
+       note='If Bukele\'s troops leave before July 18, 2027, someone else must hold those streets for the vote.'),
+    _P('un>haiti', 'patron', 'The UN-backed force', UN, 'Haiti (a little over half of 5,500 in place)', HT, ['haiti'],
+       [('actor', 'haiti', 'un_force')], 'haiti',
+       note='The mandate ends on March 31, 2027 unless the Security Council extends it.'),
+
     # ---------------- DISPUTES (both directions) ----------------
+    _P('gangs<>el_salvador', 'dyad', 'Haiti\'s gangs', GROUP, 'El Salvador (its army in Port-au-Prince)', SV, ['el_salvador'],
+       [('actor', 'el_salvador', 'haiti_mission', 'pair')], 'el_salvador',
+       note='The fight is in Haiti, not in El Salvador. Four Salvadoran technicians are still missing.'),
+    _P('dominican_republic<>haiti', 'dyad', 'Dominican Republic', DO, 'Haiti (the border · deportations)', HT, ['haiti'],
+       [('actor', 'haiti', 'dominican_republic', 'pair')], 'haiti',
+       note='About 380,000 deportations in 2026, and 10,000 soldiers on the border since October.'),
     _P('china<>panama', 'dyad', 'China', CN, 'Panama (the ports fight)', PA, ['panama'],
        [('actor', 'panama', 'china_panama', 'pair')], 'panama',
        note='Panama left the Belt and Road and annulled the Hutchison concessions; Beijing warned of a "heavy price".'),
@@ -221,6 +240,10 @@ PAIRS = [
        [('actor', 'argentina', 'us_argentina', 'pair')], 'argentina'),
     _P('us>honduras', 'patron', 'United States', US, 'Honduras (Soto Cano · deportations)', HN, ['honduras'],
        [('actor', 'honduras', 'us_honduras', 'pair')], 'honduras'),
+    _P('us>haiti', 'patron', 'United States', US, 'Haiti (supply flights · sanctions · deportations)', HT, ['haiti'],
+       [('actor', 'haiti', 'us_haiti', 'pair')], 'haiti'),
+    _P('us>el_salvador', 'patron', 'United States', US, 'El Salvador (deportees · prison deal · tariffs)', SV, ['el_salvador'],
+       [('actor', 'el_salvador', 'us_el_salvador', 'pair')], 'el_salvador'),
     _P('us>paraguay', 'patron', 'United States', US, 'Paraguay (counter-narcotics · Tri-Border)', PY, ['paraguay'],
        [('actor', 'paraguay', 'us_paraguay', 'pair')], 'paraguay'),
     _P('us>bolivia', 'patron', 'United States', US, 'Bolivia (the reset · DEA return)', BO, ['bolivia'],
@@ -232,8 +255,8 @@ PAIRS = [
 ]
 
 COVERAGE_GAPS = [
-    'No tracker yet for Brazil, Colombia or Haiti: Brazil shows only the Itaipú row (Paraguay tracker) and the '
-    'Hizballah row; Colombia and Haiti show no pairs.',
+    'No tracker yet for Brazil or Colombia: Brazil shows only the Itaipú row (Paraguay tracker) and the '
+    'Hizballah row; Colombia shows no pairs.',
     'The US tracker is not a source here: it reads Washington\'s own branches, and its outbound targets are '
     'mention counts, not levels. US pressure is read from each target country\'s own tracker.',
 ]

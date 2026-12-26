@@ -24,7 +24,7 @@ claims are attributed. '--' means the scale genuinely does not apply.
 COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 """
 
-__version__ = '1.3.0'   # Dec 21 2026 (b): Honduras | 1.2.0 Dec 21 2026: Bolivia | 1.1.0 Dec 6 2026 (b): Panama
+__version__ = '1.4.0'   # Dec 26 2026: Haiti and El Salvador | 1.3.0 Dec 21 2026 (b): Honduras | 1.2.0 Dec 21 2026: Bolivia | 1.1.0 Dec 6 2026 (b): Panama
 RIPPLES_AS_OF = '2026-12-19'
 
 
@@ -59,6 +59,11 @@ UNASKED = {
     'bolivia': ('Does Bolivia\'s lithium end up feeding Chinese batteries, Russian state industry or a US-aligned '
                 'supply chain -- and can a government at 21% approval decide that without the street deciding for it, '
                 'when the answer reaches every carmaker and battery buyer in the world?'),
+    'haiti': ('If Bukele pulls his troops out after his vote on February 28, 2027, who holds the ground before Haiti votes on '
+              'July 18? No report says that he plans to. But the UN-backed force is a little over half full, its mandate ends on '
+              'March 31, and nobody has named a third option.'),
+    'el_salvador': ('If Bukele pulls his troops out of Haiti after his vote on February 28, 2027, who holds the ground before Haiti '
+                    'votes on July 18? And if they stay, how many soldiers can he lose before the war abroad costs him at home?'),
     'honduras': ('If Honduras goes back to Taiwan, does Beijing make it pay -- and if Washington keeps deporting '
                  'Hondurans while remittances keep the economy afloat, how long does the alignment with Washington '
                  'hold at home, and what does the answer tell Guatemala, El Salvador and every capital still weighing '
@@ -281,6 +286,84 @@ RIPPLES = {
     },
     # ═══════════════════════════════════════════════════════════════════
     # Dec 21 2026 (b): Honduras (facts as of Dec 21 2026; re-verify ~Feb 4 2027)
+    # Dec 26 2026: Haiti and El Salvador (facts as of Dec 26 2026; re-verify ~Feb 9 2027)
+    'haiti': {
+        'gangs': _r('Whole districts empty in days. The July 18 vote cannot happen in streets that gangs hold.',
+                    'People flee to Cap-Ha\u00eftien, to the Dominican border, or to sea toward the Bahamas and Florida.',
+                    'Guns move south from the United States and cocaine moves north through the same ports.',
+                    'It shows other armed groups what they gain when no foreign force stays long enough.',
+                    'Do the gangs still control the roads to the airport and to the Varreux fuel port?',
+                    'Which districts could hold a polling place today?'),
+        'el_salvador_force': _r('El Salvador\'s soldiers take ground that the police then have to hold.',
+                                'A Central American army fights in the Caribbean with Dominican help. That is new for the region.',
+                                'Leaders from Ecuador to Honduras watch whether the "Bukele model" works away from home.',
+                                'Most of these troops are outside UN command, so no council sets their limits.',
+                                'Does any other country offer to replace these troops?',
+                                'What happens in a district the week after the soldiers move on?'),
+        'un_force': _r('It guards key sites and is the only named answer if El Salvador goes home.',
+                       'Its troops come from other regions, so its strength depends on planes, money and politics far away.',
+                       'The mandate vote before March 31 tests how much Washington will pay for security in the Caribbean.',
+                       'China and Russia have a veto. A vote on Haiti is also a vote about how the UN works.',
+                       'Does the Security Council extend the mandate past March 31, and through the vote?'),
+        'haiti_state': _r('One man governs with no parliament and no president to replace him.',
+                          'The Dominican Republic and El Salvador both deal with a government that no one elected.',
+                          'A vote on time would be the first since 2016. A delay makes the next delay easier.',
+                          '--',
+                          'Is there a legal plan if the prime minister leaves office before July 18?'),
+        'us_haiti': _r('US flights bring supplies in, and US deportations bring people back.',
+                       'The US flight ban on the capital pushes trade and travel through Cap-Ha\u00eftien.',
+                       'Washington backs others to fight. That is the approach it may use elsewhere in the hemisphere.',
+                       'It shows what US support looks like when no US soldier is on the ground.',
+                       'Does the US flight ban end on March 2, or does it get longer again?'),
+        'dominican_republic': _r('A closed crossing raises food and fuel prices on the Haitian side within days.',
+                                 'About 380,000 deportations in eleven months strain both sides of the island.',
+                                 'The Dominican Republic is one of the main tourist and trade hubs of the Caribbean, and it shares this border.',
+                                 '--',
+                                 'What does Santo Domingo do if fighting reaches the border?'),
+        'humanitarian': _r('Half of the country does not have enough to eat.',
+                           'More people move toward the Dominican border, Cap-Ha\u00eftien and the sea.',
+                           'It is the largest displacement crisis in the Caribbean.',
+                           'Haiti competes with Sudan, Gaza and Ukraine for the same aid money.',
+                           'Which hospitals in Port-au-Prince still work this week?'),
+    },
+    'el_salvador': {
+        'bukele': _r('Power sits with one man and the party that controls the Assembly and the courts.',
+                     'Leaders in the region copy his prisons and mass arrests, or promise to.',
+                     'A third term shows that term limits can go when voters feel safe.',
+                     'His image reaches far beyond a country of six million people.',
+                     'Who can say no to the president now?'),
+        'haiti_mission': _r('Each loss is felt in a small country, and the vote is on February 28.',
+                            'If the troops leave, Haiti\'s police and a half-full UN-backed force hold the line.',
+                            'It is the first test of the "Bukele model" outside El Salvador.',
+                            'A small state fights abroad mostly outside UN command. Others may copy that too.',
+                            'Do the troops stay through Haiti\'s vote on July 18?',
+                            'What does "mission complete" mean if the four technicians are not found?'),
+        'election': _r('There is no limit on terms and no second round, so one vote decides six years.',
+                       'Honduras and Guatemala watch how far a popular president can go.',
+                       'Washington\'s answer to a one-sided vote sets a line for others.',
+                       '--',
+                       'Can the opposition campaign under emergency powers?'),
+        'exception_state': _r('More than 90,000 people were jailed, and many still wait for a trial.',
+                              'Gang members who left moved to Honduras, Guatemala and Mexico.',
+                              'Ecuador and Honduras used parts of the same plan.',
+                              'It is the world\'s best-known trade of rights for safety, and the numbers are the police\'s own.',
+                              'What happens to the prisoners, and to the homicide rate, when the powers end?'),
+        'us_el_salvador': _r('US goodwill protects trade, visas and the money that families send home.',
+                             'The prison deal set a price for taking other countries\' deportees.',
+                             'It is the closest partnership that Washington has in Central America.',
+                             '--',
+                             'Does Washington decide on protected status before or after the February vote?'),
+        'migration': _r('Money from abroad is about 27% of the economy.',
+                        'Honduras and Guatemala carry the same risk.',
+                        'A US decision on protected status would send people back to all three.',
+                        '--',
+                        'Do families send more money now because they fear that they will be sent home?'),
+        'economy': _r('The IMF loan sets limits on the budget that also pays for the war in Haiti.',
+                      '--',
+                      '--',
+                      'It was the first country to adopt bitcoin, and lenders made it step back.',
+                      'Does the cost of Haiti break the budget targets that the IMF set?'),
+    },
     'honduras': {
         'asfura_government': _r('Asfura took office in Jan 2026 after a close election and turned firmly toward Washington.',
                                 'Central America\'s governments read Honduras as a test of the new US alignment.',

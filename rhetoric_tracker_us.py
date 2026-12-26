@@ -2660,7 +2660,7 @@ _MIG_ORIGINS = [
     ('mexico', '\U0001F1F2\U0001F1FD Mexico', 'mexico-stability.html'),
     ('guatemala', '\U0001F1EC\U0001F1F9 Guatemala', None),
     ('honduras', '\U0001F1ED\U0001F1F3 Honduras', 'honduras-stability.html'),
-    ('el_salvador', '\U0001F1F8\U0001F1FB El Salvador', None),
+    ('el_salvador', '\U0001F1F8\U0001F1FB El Salvador', 'el_salvador-stability.html'),
     ('other', '\U0001F30E Every other nationality', None),
 ]
 _MIG_LOW_SHARE_OF_PEAK = 0.15

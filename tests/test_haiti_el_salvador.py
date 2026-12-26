@@ -1,0 +1,183 @@
+"""Run: python tests/test_haiti_el_salvador.py. No network. Headlines written in the style of Dec 2026 news,
+plus made-up ones for events that have not happened."""
+import contextlib
+import io
+import os
+import sys
+import threading
+from datetime import datetime, timedelta, timezone
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+threading.Thread.start = lambda self: None
+import wha_rhetoric_engine as E
+import haiti_hold as H
+import level_reasons
+import us_spokes
+import wha_regional_bluf as B
+import rhetoric_tracker_haiti as HT
+import rhetoric_tracker_el_salvador as SV
+
+NOW = datetime.now(timezone.utc)
+bad = 0
+STORE = {}
+
+
+def check(name, ok, got=''):
+    global bad
+    bad += not ok
+    print('   [%s] %s %s' % ('PASS' if ok else 'FAIL', name, '' if ok else got))
+
+
+def rows(items, days=1, now=None):
+    when = ((now or NOW) - timedelta(days=days)).isoformat()
+    return [{'title': t, 'source': o, 'url': 'https://%s.example/%d' % (o.lower().replace(' ', ''), i), 'published': when,
+             'feed_type': 'google_news', 'language': 'en'} for i, (t, o) in enumerate(items)]
+
+
+E.redis_get = lambda k: STORE.get(k)
+E.redis_set = lambda k, v, ttl_hours=13: STORE.__setitem__(k, v) or True
+E.redis_lpush_trim = lambda *a, **k: True
+
+
+def _fake_cmd(args):
+    if args[0] == 'GET':
+        return STORE.get(args[1])
+    if args[0] == 'SET':
+        STORE[args[1]] = args[2]
+        return 'OK'
+
+
+us_spokes._cmd = _fake_cmd
+
+
+def scan(mod, items):
+    t = mod.tracker
+    for f in ('fetch_rss', 'fetch_gdelt', 'fetch_newsapi', 'fetch_brave', 'fetch_social'):
+        setattr(t, f, lambda *a, **k: [])
+    t.fetch_google = lambda: items
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        r = t._scan(7)
+    r['_log'] = out.getvalue()
+    return r
+
+
+HAITI_WEEK = rows([
+    ('Salvadoran troops launch offensive against 5 Segond gang in Village-de-Dieu, Port-au-Prince', 'Haiti Libre'),
+    ('Haiti: Salvadoran soldiers storm gang positions in Martissant', 'Diario Libre'),
+    ('Gang attacks killed 297 people in Carrefour, Haiti, UN says', 'UN News'),
+    ('Haiti: 297 killed in gang attacks in Carrefour in eight days', 'Reuters'),
+    ('Dominican Republic deports 31,000 Haitians in November', 'Listin Diario'),
+    ('Haitians expelled from the Dominican Republic say they lost everything', 'AP'),
+    ('El Salvador replaces 293 soldiers who chose to leave Haiti', 'EFE'),
+    ('293 Salvadoran soldiers leave Haiti, volunteers take their place', 'Latin Times'),
+    ('Haiti electoral council publishes list of candidates for July vote', 'Le Nouvelliste'),
+    ('US sends C-130 flights with supplies to Haiti police', 'Miami Herald'),
+    ('More than 39,000 people displaced by gang violence in Haiti', 'OCHA'),
+    ('300 Bangladeshi soldiers arrive in Haiti for the Gang Suppression Force', 'Le Nouvelliste'),
+])
+
+print('HAITI')
+r = scan(HT, HAITI_WEEK)
+check('L4 on the December news', r['theatre_level'] == 4, (r['theatre_level'], r['_log'][-800:]))
+check('the rotation of 293 soldiers is not L5', r['level_hold']['floor'] == 4, r['level_hold'])
+check('mass killing seen by two outlets', any(t['id'] == 'mass_killing' and t['grade'] == 'corroborated' for t in r['tripwires_global']),
+      [(t['id'], t['grade']) for t in r['tripwires_global']])
+check('no pull-out trigger', not any(t['id'] == 'salvadoran_pullout' for t in r['tripwires_global']))
+check('four lines written', set(r['spokes_written']) == {'el_salvador', 'haiti_gangs', 'us', 'dominican_republic'}, r['spokes_written'])
+import json
+line = lambda h, c: json.loads(STORE['spoke:%s:%s' % (h, c)])
+for hub, lean in (('el_salvador', 'support'), ('haiti_gangs', 'pressure'), ('dominican_republic', 'migration')):
+    p = line(hub, 'haiti')
+    check('%s line is lit with a headline and an outlet (%s)' % (hub, lean), p['level'] >= 2 and p['lean'] == lean and '"' in p['top_signal'], (p['level'], p['lean'], p['top_signal']))
+    check('%s line has a plain sentence' % hub, bool(p['plain']), p)
+print('   ', r['level_explainer']['sentence'])
+
+STORE.clear()
+r = scan(HT, rows([('Haiti celebrates Christmas mass in Cap-Haïtien', 'AP'), ('Haiti football team wins friendly match', 'BBC')]))
+check('L4 holds in a quiet week', r['theatre_level'] == 4, r['theatre_level'])
+r = scan(HT, [])
+check('L4 holds with no articles', r['theatre_level'] == 4, r['theatre_level'])
+
+for name, two, key in (
+        ('government falls', [("Haiti's prime minister resigns as gangs advance", 'AP'), ('Haiti PM Fils-Aimé steps down', 'Reuters')], 'government'),
+        ('gangs take the airport', [("Gangs seize Haiti's main airport", 'AP'), ('Haiti airport falls to gangs', 'Reuters')], 'ports'),
+        ('all Salvadoran troops leave', [('El Salvador withdraws troops from Haiti', 'AP'), ('Last Salvadoran soldiers leave Haiti', 'Reuters')], 'pullout')):
+    STORE.clear()
+    r = scan(HT, rows(two[:1]))
+    check('one outlet is not enough: ' + name, r['theatre_level'] == 4, r['theatre_level'])
+    STORE.clear()
+    r = scan(HT, rows(two))
+    check('L5 on two outlets: ' + name, r['theatre_level'] == 5 and r['level_hold']['trigger'] == key, (r['theatre_level'], r['level_hold']))
+    data = {'raw': r, 'levels': {'threat': r['theatre_level']}}
+    why = B._level_reason('haiti', data)
+    check('the summary names it', why['level'] == 5 and H.SAYS_LEAD[key][:20] in why['text'], why['text'])
+    r = scan(HT, rows([('Haiti market reopens', 'AP')]))
+    check('L5 stays the next day', r['theatre_level'] == 5, r['theatre_level'])
+    rec = STORE[H.KEY]
+    rec['five_last'] = (NOW - timedelta(days=9)).isoformat()
+    r = scan(HT, rows([('Haiti market reopens', 'AP')]))
+    check('back to L4 after 7 days', r['theatre_level'] == 4, r['theatre_level'])
+    print('     ', why['text'][:260])
+
+STORE.clear()
+r = scan(HT, rows([('El Salvador withdraws troops from Haiti', 'AP'), ('Last Salvadoran soldiers leave Haiti', 'Reuters'),
+                   ('Chilean troops replace Salvadoran soldiers in Haiti', 'EFE')]))
+check('a named replacement stops L5', r['theatre_level'] == 4, r['theatre_level'])
+
+print('AFTER THE VOTE')
+get, put, mem = (lambda k: mem.get(k)), (lambda k, v, t=0: mem.__setitem__(k, v) or True), {}
+day0 = datetime(2027, 7, 19, 12, tzinfo=timezone.utc)
+vote = [('Haitians vote for the first time in a decade in Haiti', 'AP'), ('Haïti: les électeurs votent dans le calme', 'Le Nouvelliste')]
+s = H.state(rows(vote, 0.5, day0), get, put, day0)
+check('L4 on voting day', s['floor'] == 4 and s['info']['vote_held'], s)
+d = day0
+floors = []
+for i in range(1, 33):
+    d = day0 + timedelta(days=i)
+    floors.append(H.state(rows([('Haiti counts ballots', 'AP')], 0.2, d), get, put, d)['floor'])
+check('L4 for 29 days, then L3', floors[28 - 1] == 4 and floors[-1] == 3, floors)
+d += timedelta(days=1)
+s = H.state(rows([('Gangs kill 40 people in Haiti', 'AP'), ('Haiti: massacre in Kenscoff', 'Reuters')], 0.2, d), get, put, d)
+check('a mass killing brings L4 back', s['floor'] == 4, s)
+early = H.state(rows(vote, 0.5), lambda k: None, lambda *a: True, NOW)
+check('a vote headline before July 2027 does not count', NOW >= H.EARLIEST_VOTE or not early['info']['vote_held'], early['info'])
+
+print('EL SALVADOR')
+STORE.clear()
+SV_WEEK = rows([
+    ('Bukele leads polls two months before El Salvador election', 'AFP'), ('Three Salvadoran soldiers killed in Haiti clash', 'AP'),
+    ('Haiti gang kills three Salvadoran soldiers', 'Reuters'), ('Salvadoran troops fight gangs in Port-au-Prince, Haiti', 'BBC'), ('El Salvador replaces 293 soldiers in Haiti', 'EFE'),
+    ('El Salvador: Asamblea prorroga régimen de excepción', 'La Prensa Grafica'), ('Remesas a El Salvador suben 2.9%', 'elsalvador.com'),
+    ('Dominican Republic helps Salvadoran troops reach Haiti', 'Listin Diario'), ('Trump praises Bukele for Haiti mission', 'Fox News'),
+    ('US deports migrants to El Salvador', 'CNN')])
+r = scan(SV, SV_WEEK)
+check('L2 on the December news', r['theatre_level'] == 2, (r['theatre_level'], [(t['id'], t['grade'], t['severity']) for t in r['tripwires_global']]))
+check('three lines written', set(r['spokes_written']) == {'us', 'haiti_gangs', 'dominican_republic'}, r['spokes_written'])
+p = line('haiti_gangs', 'el_salvador')
+check('the gangs line names El Salvador and Haiti', p['level'] >= 2 and 'Haiti' in p['top_signal'], (p['level'], p['top_signal']))
+why = B._level_reason('el_salvador', {'raw': r, 'levels': {'threat': 2}})
+print('     ', why['text'][:300])
+r = scan(SV, rows([('El Salvador coffee harvest begins', 'AP')]))
+check('L2 holds while the army is in Haiti', r['theatre_level'] == 2, r['theatre_level'])
+STORE[H.KEY] = {'sv_left': NOW.isoformat()}
+r = scan(SV, rows([('El Salvador coffee harvest begins', 'AP')]))
+check('no hold after the troops come home', r['theatre_level'] < 2, r['theatre_level'])
+r = scan(SV, rows([('Prison riot in El Salvador leaves 30 dead: massacre in El Salvador', 'AP'), ('El Salvador massacre: 30 killed', 'Reuters')]))
+check('a massacre at home reads L3', r['theatre_level'] == 3, (r['theatre_level'], r['level_gate']['basis']))
+r = scan(SV, rows([('Haiti massacre leaves 40 dead, El Salvador says', 'AP'), ('Massacre in Haiti; El Salvador sends help', 'Reuters')]))
+check('a massacre in Haiti is not one in El Salvador', not any(t['id'] == 'massacre_home' for t in r['tripwires_global']))
+
+print('PAGE TEXT')
+for m in (HT, SV):
+    c = m.CONFIG
+    txt = json.dumps({k: c[k] for k in ('meanings', 'red_lines', 'green_lines', 'so_what_rules', 'standing_so_what', 'ripples')}, ensure_ascii=False)
+    check('%s: no unknown trigger, actor or meaning' % c['name'],
+          {t for l in c['red_lines'] + c['green_lines'] + c['so_what_rules'] for t in l['tripwires']} <= set(c['tripwire_plain'])
+          and {t[0] for a in c['actors'].values() for t in a['tripwires']} <= set(c['tripwire_plain'])
+          and set(c['tripwire_meaning'].values()) <= set(c['meanings']) and set(c['ripples']) <= set(c['actors'])
+          and {a for v in c['vectors'].values() for a in v['actors']} == set(c['actors']))
+    check('%s: no double dash or Hezbollah spelling' % c['name'], ' -- ' not in txt.replace('"--"', '') and 'Hezbollah' not in txt)
+
+print('%d failed' % bad if bad else 'ALL PASS')
+sys.exit(1 if bad else 0)

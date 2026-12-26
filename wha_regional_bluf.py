@@ -1,7 +1,7 @@
 """
 wha_regional_bluf.py
 Asifah Analytics -- Western Hemisphere Backend Module
-v2.9.6 -- Dec 24 2026  (v2.9.6: a tracker that sends no count of confirmed events is no longer called busy-only, so Cuba keeps its own line; v2.9.5: regional prose reads correctly at 12 trackers -- busy-reporting L2 countries grouped, L1 no longer called baseline, held trackers counted as held, softer closers; v2.9.4: Honduras joins TRACKER_KEYS; v2.9.3: Bolivia joins TRACKER_KEYS; v2.9.2 Dec 6 2026: Honduras + Bolivia names and flags, ready for their trackers; v2.9.1: Panama joins TRACKER_KEYS; v2.9.0 Nov 4 2026: polar gateway signals (gateway:arctic / gateway:antarctic) join the pool at L2+; v2.8.1 night: Canada + Paraguay join TRACKER_KEYS; v2.8.0 evening; v2.7.1 / v2.7.0 earlier today; v2.6.0 Nov 1 2026; v1.0.0 April 2026)
+v2.10.0 -- Dec 26 2026  (v2.10.0: Haiti and El Salvador join TRACKER_KEYS, and a country with a held level says what moves it; v2.9.6: a tracker that sends no count of confirmed events is no longer called busy-only, so Cuba keeps its own line; v2.9.5: regional prose reads correctly at 12 trackers -- busy-reporting L2 countries grouped, L1 no longer called baseline, held trackers counted as held, softer closers; v2.9.4: Honduras joins TRACKER_KEYS; v2.9.3: Bolivia joins TRACKER_KEYS; v2.9.2 Dec 6 2026: Honduras + Bolivia names and flags, ready for their trackers; v2.9.1: Panama joins TRACKER_KEYS; v2.9.0 Nov 4 2026: polar gateway signals (gateway:arctic / gateway:antarctic) join the pool at L2+; v2.8.1 night: Canada + Paraguay join TRACKER_KEYS; v2.8.0 evening; v2.7.1 / v2.7.0 earlier today; v2.6.0 Nov 1 2026; v1.0.0 April 2026)
 
 v2.8.0 (Nov 4 2026, evening): Mexico and Argentina join TRACKER_KEYS. Both run
   on the shared engine (wha_rhetoric_engine.py) and emit the canonical contract
@@ -98,7 +98,8 @@ TRACKER_KEYS = {
     'bolivia':   'rhetoric:bolivia:latest',     # Dec 21 2026 -- shared engine (rhetoric_tracker_bolivia 1.0.0)
     'honduras':  'rhetoric:honduras:latest',    # Dec 21 2026 (b) -- shared engine (rhetoric_tracker_honduras 1.0.0)
     # Future WHA trackers slot in here:
-    # 'haiti':      'rhetoric:haiti:latest',
+    'haiti':      'rhetoric:haiti:latest',        # v2.10.0 Dec 26 2026
+    'el_salvador': 'rhetoric:el_salvador:latest',  # v2.10.0 Dec 26 2026
     # 'colombia':   'rhetoric:colombia:latest',
     # 'brazil':     'rhetoric:brazil:latest',
 }
@@ -109,6 +110,7 @@ THEATRE_FLAGS = {
     'chile':     '\U0001f1e8\U0001f1f1',  # 🇨🇱
     'venezuela': '\U0001f1fb\U0001f1ea',  # 🇻🇪
     'haiti':     '\U0001f1ed\U0001f1f9',  # 🇭🇹
+    'el_salvador': '\U0001f1f8\U0001f1fb',
     'mexico':    '\U0001f1f2\U0001f1fd',  # 🇲🇽
     'argentina': '\U0001f1e6\U0001f1f7',  # 🇦🇷
     'canada':    '\U0001f1e8\U0001f1e6',  # 🇨🇦
@@ -127,6 +129,7 @@ THEATRE_DISPLAY = {
     'chile':     'CHILE',
     'venezuela': 'VENEZUELA',
     'haiti':     'HAITI',
+    'el_salvador': 'EL SALVADOR',
     'mexico':    'MEXICO',
     'argentina': 'ARGENTINA',
     'canada':    'CANADA',
@@ -841,6 +844,14 @@ def _place(theatre):
     return re.sub(r'^The ', 'the ', level_reasons.plain_name(theatre))
 
 
+def _held_line(raw, level):
+    """One or two sentences when a standing condition holds the level, else ''."""
+    gate, hold = _safe_dict(raw.get('level_gate')), _safe_dict(raw.get('level_hold'))
+    if not hold.get('line') or hold.get('floor') != level:
+        return ''
+    return hold['line'] if level >= 4 or gate.get('floor_applied') else ''
+
+
 def _level_reason(theatre, data):
     """Why the country is at its level (level_reasons.py): the news behind it, in
     plain words. The map panel, the country row and this summary all read it."""
@@ -848,7 +859,15 @@ def _level_reason(theatre, data):
     lvl = _safe_int(_safe_dict(data.get('levels')).get('threat'))
     try:
         import level_reasons
-        return level_reasons.build(theatre, _safe_dict(data.get('raw')), lvl, level_reasons.plain_name(theatre))
+        raw = _safe_dict(data.get('raw'))
+        why = level_reasons.build(theatre, raw, lvl, level_reasons.plain_name(theatre))
+        # A standing condition holds this level (Haiti: haiti_hold.py). Say that first,
+        # then this week's news.
+        held = _held_line(raw, lvl)
+        if why and held:
+            why['reason'] = (why['reason'] + ' ' + held if lvl == 5 else held + ' ' + why['reason']).strip()
+            why['text'] = ' '.join(x for x in (why['lead'], why['reason'], why['source']) if x)
+        return why
     except Exception as e:
         print('[WHA BLUF] level reasons unavailable: %s' % str(e)[:120])
         return None
@@ -1173,7 +1192,7 @@ _NON_VECTOR_KEYS = {
     'spoke_reads', 'wheel_convergence', 'patron_subtags', 'raw',
     # Dec 23 2026: added by the shared level_gate.py / cadence block to every
     # tracker -- they carry a 'level' but are not vectors.
-    'level_gate', 'level_explainer', 'scan_cadence',
+    'level_gate', 'level_explainer', 'scan_cadence', 'level_hold', 'level_act',
     'rhetoric_pattern',     # threats aimed at the country: read by level_reasons.py
 }
 
