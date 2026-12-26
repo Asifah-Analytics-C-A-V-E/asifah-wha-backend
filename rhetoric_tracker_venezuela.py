@@ -3390,7 +3390,7 @@ def run_venezuela_rhetoric_scan(force=False):
         # support. The raw level stays in result['level_gate'].
         try:
             import level_gate
-            result = level_gate.apply(result, 'venezuela', ladder=ESCALATION_LEVELS)
+            result = level_gate.apply(result, 'venezuela', ladder=ESCALATION_LEVELS, articles=articles)
             # Threats aimed at the country (SCORING_NOTES.md): a flag first, and L3 at most from a pattern.
             import threat_pairs
             result = threat_pairs.apply(result, 'venezuela', articles, ladder=ESCALATION_LEVELS)

@@ -2971,7 +2971,7 @@ def run_cuba_rhetoric_scan(force=False):
             # A US strike or landing that two outlets report is its own evidence for L4.
             _struck = _us_forces['level'] == 4
             result = level_gate.apply(result, 'cuba', ladder=ESCALATION_LEVELS, floor=4 if _struck else None,
-                                      floor_reason='two or more outlets report a US strike or landing' if _struck else '')
+                                      floor_reason='two or more outlets report a US strike or landing' if _struck else '', articles=articles)
             # Threats aimed at the country (SCORING_NOTES.md): a flag first, and L3 at most from a pattern.
             import threat_pairs
             result = threat_pairs.apply(result, 'cuba', articles + _scn_scored, ladder=ESCALATION_LEVELS)

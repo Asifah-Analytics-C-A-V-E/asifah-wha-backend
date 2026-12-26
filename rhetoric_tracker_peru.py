@@ -1826,7 +1826,7 @@ def scan_peru_rhetoric(force=False, days=7):
     try:
         import level_gate
         result = level_gate.apply(result, 'peru',
-                                  ladder={k: {'label': v} for k, v in label_map_peru.items()})
+                                  ladder={k: {'label': v} for k, v in label_map_peru.items()}, articles=all_articles)
         theatre_level = result.get('theatre_level', theatre_level)
     except Exception as _lg_err:
         print(f"[Peru Rhetoric] level gate skipped: {str(_lg_err)[:80]}")
