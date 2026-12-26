@@ -45,7 +45,7 @@ import haiti_hold
 from wha_rhetoric_engine import CountryRhetoricTracker
 from wha_ripples import RIPPLES, UNASKED, RIPPLES_AS_OF
 
-VERSION = '1.0.2'
+VERSION = '1.1.0'
 
 
 def _p(*patterns):
@@ -90,7 +90,7 @@ ACTORS = {
         'tripwires': [
             ('salvadoran_pullout', 4, _p(
                 r"\b(?:el salvador|bukele)\b[^.]{0,40}\b(?:withdraws|withdrew|pulls out|pulled out|retira|retiro)\b[^.]{0,40}\bhaiti\b",
-                r"\b(?:last|all) (?:of the )?salvadoran (?:troops|soldiers|forces)\b[^.]{0,30}\b(?:leave|left|gone|withdraw\w*)\b")),
+                r"\b(?:last|all) (?:of the )?salvadoran (?:troops|soldiers|forces)\b[^.]{0,30}\b(?:leave|left|gone|withdraw\w*)\b") + haiti_hold.SV_EXIT),
             ('salvadoran_casualties', 3, _p(
                 r"\bsalvadoran (?:soldiers?|troops?)\b[^.]{0,25}\b(?:killed|dead|die|dies|died)\b", r"\b(?:kill\w*|death of)\b[^.]{0,25}\bsalvadoran (?:soldiers?|troops?)\b",
                 r"\b(?:soldados?|militares) salvadoren\w+\b[^.]{0,25}\b(?:muert\w+|muere\w*|murier\w+|fallec\w+|caid\w+)\b", r"\b(?:mueren?|murieron|fallece\w*)\b[^.]{0,25}\b(?:soldados?|militares) salvadoren\w+",
@@ -196,8 +196,8 @@ RED_LINES = [
      'why': 'No parliament and no president can fill the gap. This moves Haiti to L5.'},
     {'id': 'ports', 'label': 'Gangs take the airport or the fuel port', 'tripwires': ['infrastructure_seized'],
      'why': 'Most fuel for the capital comes in at Varreux, and supply flights land at the airport. This moves Haiti to L5.'},
-    {'id': 'pullout', 'label': 'The foreign forces leave with no replacement', 'tripwires': ['salvadoran_pullout', 'mandate_ends'],
-     'why': 'Haitian police cannot hold the front line alone. This moves Haiti to L5.'},
+    {'id': 'vacuum', 'label': 'A foreign force leaves, and gangs take back the ground', 'tripwires': ['salvadoran_pullout', 'mandate_ends'], 'hold': 'vacuum',
+     'why': 'When a force leaves, the level does not change. If gangs take back ground in the next 30 days, Haiti goes to L5.'},
     {'id': 'massacre', 'label': 'A mass killing', 'tripwires': ['mass_killing'],
      'why': 'Mass killings drive people from whole districts in a few days. In Carrefour, the UN counted 297 dead from December 2 to 10, 2026.'},
     {'id': 'vote', 'label': 'The vote is postponed', 'tripwires': ['vote_postponed'],
@@ -304,7 +304,8 @@ SO_WHAT_RULES = [
      'confirmed': 'The government fell. No parliament and no president can replace it, so the foreign forces have no elected partner.',
      'single': 'One outlet reports that the government fell. No second outlet confirms it yet.'},
     {'tripwires': ['salvadoran_pullout', 'mandate_ends'], 'weight': 7.6,
-     'confirmed': 'A foreign force is leaving. Watch who takes over its positions in Port-au-Prince, and how fast the gangs move back.',
+     'confirmed': ('A foreign force is leaving. The question is what it leaves behind. If gangs take back streets, it left a gap. '
+                   'If the streets stay quiet, the ground was ready.'),
      'single': 'One outlet reports that a foreign force is leaving. No second outlet confirms it yet.'},
     {'tripwires': ['infrastructure_seized'], 'weight': 7.4,
      'confirmed': 'Gangs took a key site. If it is the airport or the fuel port, the capital can run out of fuel and medicine in days.'},
@@ -367,7 +368,7 @@ CONFIG = {
     'exclusions': {
         'mass_killing': _p(r"\banniversar\w*|\bearthquake|\bseisme|\bterremoto|\bsince january|\bthis year|\bin 20(?:1\d|2[0-5])\b|\bboat\b|\bshipwreck"),
         'infrastructure_seized': _p(r"\bretak\w*|\bretook|\brecaptur\w*|\breprend\w*|\brecuper\w*|\bfrom (?:the )?gangs?\b|\bthreat\w*|\bcould\b|\btried\b|\battempt\w*"),
-        'salvadoran_pullout': _p(r"\bwill\b|\bwould\b|\bcould\b|\bif\b|\bwhen\b|\buntil\b|\breplac\w*|\breempla\w*|\brelev\w*|\brotat\w*|\bvolunt\w*|\bchose\b|\boptar\w*|\bcuando\b|\bhasta\b"),
+        'salvadoran_pullout': _p(r"\bwill\b|\bwould\b|\bcould\b|\bif\b|\bwhen\b|\buntil\b|\breplac\w*|\breempla\w*|\brelev\w*|\brotat\w*|\bvolunt\w*|\bchose\b|\boptar\w*|\bcuando\b|\bhasta\b") + [haiti_hold._NOT_PULLOUT],
         'government_falls': _p(r"\bcalls? (?:for|on)\b|\bdemand\w*|\burge\w*|\bformer\b|\bhenry\b|\bmoise\b|\bif\b|\bcould\b|\bmay\b|\bdenies\b|\brefus\w*"),
         'salvadoran_offensive': _p(r"\bcharm offensive\b"),
         # Salvadorans who go home or rotate are not a bigger UN-backed force.
@@ -379,7 +380,7 @@ CONFIG = {
     },
     'standing_note': 'That does not mean calm: gangs still hold about half of the capital, and foreign soldiers fight there.',
     'hold_l5_note': ('L5 needs one of three events, reported by two or more outlets: the government falls, gangs take the airport or '
-                     'the fuel port, or a foreign force leaves with no replacement. This scan found none.'),
+                     'the fuel port, or gangs take back ground in the 30 days after a foreign force leaves. This scan found none.'),
     'red_lines': RED_LINES, 'green_lines': GREEN_LINES,
     'meanings': MEANINGS, 'tripwire_plain': TRIPWIRE_PLAIN, 'tripwire_meaning': TRIPWIRE_MEANING,
     'actor_meaning': {'gangs': 'gangs', 'el_salvador_force': 'el_salvador', 'un_force': 'un_force', 'haiti_state': 'politics',

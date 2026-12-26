@@ -39,12 +39,13 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 
 import re
 
+import haiti_hold
 from wha_rhetoric_engine import CountryRhetoricTracker
 from wha_ripples import RIPPLES, UNASKED, RIPPLES_AS_OF
 from wha_migration_watch import (migration_actor, migration_read, migration_signal,
                                  MIGRATION_TRIPWIRE_PLAIN)
 
-VERSION = '1.0.1'
+VERSION = '1.0.2'
 
 
 def _p(*patterns):
@@ -95,7 +96,7 @@ ACTORS = {
                                    r"\b(?:kills?|killed)\s+(?:at least )?(?:1\d|[2-9]\d|dozens of)\s+salvadoran (?:soldiers|troops)\b")),
             ('soldiers_killed', 2, _p(r"\bsalvadoran (?:soldiers?|troops?)\b[^.]{0,25}\b(?:killed|dead|die|dies|died)\b", r"\b(?:kill\w*|death of)\b[^.]{0,25}\bsalvadoran (?:soldiers?|troops?)\b",
                                       r"\b(?:soldados?|militares) salvadoren\w+\b[^.]{0,25}\b(?:muert\w+|muere\w*|murier\w+|fallec\w+|caid\w+)\b", r"\b(?:mueren?|murieron|fallece\w*)\b[^.]{0,30}\b(?:soldados?|militares)\b[^.]{0,30}\bhaiti\b")),
-            ('troops_home', 2, _p(r"\b(?:bukele|el salvador)\b[^.]{0,40}\b(?:withdraws|withdrew|pulls out|retira|retiro)\b[^.]{0,40}\bhaiti\b", r"\b(?:last|all) (?:of the )?salvadoran (?:troops|soldiers)\b[^.]{0,30}\b(?:leave|left|home)\b")),
+            ('troops_home', 2, _p(r"\b(?:bukele|el salvador)\b[^.]{0,40}\b(?:withdraws|withdrew|pulls out|retira|retiro)\b[^.]{0,40}\bhaiti\b", r"\b(?:last|all) (?:of the )?salvadoran (?:troops|soldiers)\b[^.]{0,30}\b(?:leave|left|home)\b") + haiti_hold.SV_EXIT),
             ('more_troops', 2, _p(r"\b(?:sends?|envia\w*|deploy\w*|despliega)\b[^.]{0,30}\b(?:more|additional|mas|\d{3,4}|\d,\d{3})\b[^.]{0,30}\b(?:troops|soldiers|soldados|tropas)\b[^.]{0,40}\bhaiti\b")),
             ('technicians_freed', 2, _p(r"\b(?:technicians|tecnicos)\b[^.]{0,40}\b(?:freed|rescued|released|found alive|liberad\w+|rescatad\w+)\b", r"\b(?:freed|rescued|released|liberan?|rescatan?)\b[^.]{0,30}\b(?:technicians|tecnicos)\b")),
         ],
@@ -320,7 +321,7 @@ CONFIG = {
     'foreign_markers': ('honduras', 'guatemala', 'nicaragua', 'costa rica', 'mexico', 'venezuela', 'colombia', 'argentina', 'milei', 'ecuador', 'noboa'),
     'exclusions': {
         'massacre_home': _p(r"\banniversar\w*|\baniversario|\bhaiti\w*|\bmozote\b|\b19[78]\d\b|\bhonduras\b|\bmexico\b|\becuador\b|\bguatemala\b"),
-        'troops_home': _p(r"\bwill\b|\bwould\b|\bcould\b|\bif\b|\bwhen\b|\buntil\b|\breplac\w*|\breempla\w*|\brelev\w*|\brotat\w*|\bvolunt\w*|\bchose\b|\boptar\w*|\bcuando\b|\bhasta\b"),
+        'troops_home': _p(r"\bwill\b|\bwould\b|\bcould\b|\bif\b|\bwhen\b|\buntil\b|\breplac\w*|\breempla\w*|\brelev\w*|\brotat\w*|\bvolunt\w*|\bchose\b|\boptar\w*|\bcuando\b|\bhasta\b") + [haiti_hold._NOT_PULLOUT],
         'technicians_freed': _p(r"\buntil\b|\bwhen\b|\bunless\b|\bif\b|\bdemand\w*|\bstill missing\b|\bhasta\b|\bcuando\b"),
         'candidate_barred': _p(r"\bhonduras\b|\bguatemala\b|\bperu\b|\bvenezuela\b|\bcolombia\b|\bnicaragua\b|\bbrazil\b|\bbrasil\b"),
         'deadly_unrest': _p(r"\bhaiti\w*|\bperu\b|\bmexico\b|\bhonduras\b"),
