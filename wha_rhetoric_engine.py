@@ -973,10 +973,14 @@ class CountryRhetoricTracker:
                                          'diplomatic': False, 'reason': held.get('reason', '')}
             result = level_gate.apply(result, self.slug, ladder={k: {'label': v} for k, v in WHA_LABEL.items()},
                                       name=self.name, **floor_kw)
-            # v1.5.0: at a resting level the reason is the standing condition, not the week's loudest headline.
-            if self.c.get('hold') and held.get('say_rest') and not held.get('act') and result.get('theatre_level') == held.get('floor'):
+            # v1.5.0: the reason is the standing condition or the act that set the level, not the week's loudest headline.
+            if self.c.get('hold') and held.get('say_rest') and result.get('theatre_level') == held.get('floor'):
                 rest = level_gate.explain(self.slug, held['floor'], name=self.name, floor_note=held.get('reason', ''))
-                result['level_explainer'] = dict(result.get('level_explainer') or {}, sentence=rest['sentence'], headline='', outlet='')
+                if held.get('act'):
+                    says = rest['sentence'].replace(' It stays at L%d or above because ' % held['floor'], " It's at L%d because " % held['floor'])
+                    result['level_explainer'] = dict(result.get('level_explainer') or {}, sentence=says)
+                else:
+                    result['level_explainer'] = dict(result.get('level_explainer') or {}, sentence=rest['sentence'], headline='', outlet='')
             # Threats aimed at the country (SCORING_NOTES.md): a flag first, and L3 at most from a pattern.
             import threat_pairs
             result = threat_pairs.apply(result, self.slug, kept, ladder={k: {'label': v} for k, v in WHA_LABEL.items()})

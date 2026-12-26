@@ -97,6 +97,7 @@ for h in ('us', 'china'):
     p = line(h)
     check('the %s line is lit with a headline and an outlet that name both sides' % h, p['level'] >= 1 and '"' in p['top_signal'] and '(' in p['top_signal'], (p['level'], p['top_signal']))
     print('      %s L%d %s | %s | %s' % (h, p['level'], p['lean'], p['plain'], p['top_signal']))
+check('the sentence gives the act as the reason', r['theatre_level'] == 2 or "It's at L3 because police stopped an armed plot" in r['level_explainer']['sentence'], r['level_explainer']['sentence'])
 why = B._level_reason('brazil', {'raw': r, 'levels': {'threat': r['theatre_level']}})
 print('     ', r['level_explainer']['sentence'])
 print('     ', why['text'][:420])
