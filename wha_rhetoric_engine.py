@@ -972,7 +972,7 @@ class CountryRhetoricTracker:
                     result['l5_gate'] = {'kinetic': True, 'any': True, 'humanitarian': False, 'economic': False,
                                          'diplomatic': False, 'reason': held.get('reason', '')}
             result = level_gate.apply(result, self.slug, ladder={k: {'label': v} for k, v in WHA_LABEL.items()},
-                                      name=self.name, **floor_kw)
+                                      name=self.name, **floor_kw, articles=kept)
             # v1.5.0: the reason is the standing condition or the act that set the level, not the week's loudest headline.
             if self.c.get('hold') and held.get('say_rest') and result.get('theatre_level') == held.get('floor'):
                 rest = level_gate.explain(self.slug, held['floor'], name=self.name, floor_note=held.get('reason', ''))
