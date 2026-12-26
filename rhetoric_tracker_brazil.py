@@ -44,7 +44,7 @@ import brazil_hold as H
 from wha_rhetoric_engine import CountryRhetoricTracker
 from wha_ripples import RIPPLES, UNASKED
 
-VERSION = '1.0.0'
+VERSION = '1.0.1'
 
 
 def _p(*patterns):
@@ -55,6 +55,8 @@ def _p(*patterns):
 _US = r"(?:\bus\b|\bu\.s\.|\bunited states\b|\bwashington\b|\btrump\b|\brubio\b|\bhegseth\b|\bgreer\b|\bustr\b|\beua\b|\bestados unidos\b|\bamerican[oa]s?\b|\bnorte-american[oa]s?\b)"
 _BR = r"(?:\bbra[sz]il\w*|\blula\b|\bplanalto\b|\bitamaraty\b)"
 _TARIFF = r"(?:\btariffs?\b|\bdut(?:y|ies)\b|\bsurcharges?\b|\btarifas?\b|\btarifaco\b|\bsobretaxas?\b|\btaxacao\b)"
+# A year-end list of old stories is not this week's news.
+_YEAR_END = r"\bmais lidas? (?:de|do|em)\b|\bretrospectiva\b|\byear in review\b|\bmost read of\b"
 _BR_ACTS = re.compile(r"\b(?:brazil|brasil|lula|governo)\b.{0,25}\b(?:retaliat\w*|retalia\w*|restrict\w*|restring\w*|limit\w*|ban(?:s|ned)|proib\w*|block\w*|bloque\w*|halt\w*|suspend\w*|tax(?:es|ed|a|ou)|impos\w*|impoe)\b")
 _BY_CHINA = re.compile(H._CHN)
 
@@ -100,6 +102,10 @@ ACTORS = {
         'name': 'Brazil\'s Answer', 'flag': '🇧🇷', 'icon': '🏛️', 'vector': 'us_trade',
         'role': 'President Lula starts his fourth term on January 5, 2027. A government group studies how to answer the US tariffs under the Reciprocity Law of 2025.',
         'baseline': 16,
+        # A story about the president alone is not an answer to the tariffs.
+        'requires_any': _US_GATE + ['tariff', 'tariffs', 'tarifa', 'tarifas', 'tarifaco', 'sobretaxa', 'sobretaxas', 'reciprocidade', 'reciprocity', 'retaliacao', 'retaliation', 'gecex', 'camex',
+                                    'trade', 'comercio', 'comercial', 'exports', 'exportacoes', 'exportacao', 'minerals', 'minerais', 'terras raras', 'rare earths', 'brics', 'mercosul', 'mercosur', 'itamaraty',
+                                    'foreign minister', 'chanceler', 'ministro das relacoes exteriores'],
         'keywords': ['lula', 'mauro vieira', 'audo faleiro', 'faleiro', 'itamaraty', 'alckmin', 'reciprocidade', 'reciprocity', 'retaliacao', 'retaliation', 'retalia', 'gecex', 'camex', 'soberania', 'sovereignty', 'planalto', 'governo brasileiro',
                      'brazilian government', 'brics', 'mercosul', 'mercosur'],
         'tripwires': [
@@ -402,6 +408,32 @@ def _us_options(articles):
     return out
 
 
+# A price in a cattle or grain market is not a government that presses Brazil, and a
+# quarrel between Washington and Beijing is not one between Beijing and Brasilia.
+_MARKET = re.compile(
+    r"\bpress(?:iona\w*|ure\w*|uring)\b[\w\s]{0,20}\b(?:mercados?|precos?|cotac\w+|arroba|boi|soja|frete|markets?|prices?|futures)\b"
+    r"|\b(?:mercados?|precos?|arroba|boi|soja|markets?|prices?|futures)\b[\w\s]{0,20}\b(?:pression\w+|under pressure|sob pressao)\b"
+    r"|\b(?:grains?|cattle|soybeans?|corn|futures)\b.{0,60}\b(?:collapse\w*|profit taking|follow|close\w*|higher|lower|rall\w+)\b")
+_ACT = re.compile(r"\b(?:suspen\w+|embarg\w+|proib\w+|ban(?:s|ned)?|impoe|impos\w+|corta|cuts?|reduz\w*|limita|restring\w+|restrict\w*|halts?|blocks?|bloque\w+|retali\w+)\b")
+_US_QUARREL = re.compile(r"\b(?:tariffs?|tarifas?|trade war|guerra comercial|trade tensions?|disputa|dispute|threat\w*|ameac\w*|retali\w+|sanctions?|sancoes|chips?)\b")
+_US_NAME = re.compile(r"\b(?:us|usa|eua|estados unidos|united states|trump|washington|casa branca|white house)\b")
+
+_BUSINESS = re.compile(r"\b(?:invest\w*|buys?|bought|compra\w*|deals?|acordos?|vende\w*|sells?)\b")
+
+
+def _china_options(articles):
+    """The China line in Brazil's own words, without market reports and without the US-China quarrel."""
+    def aside(a):
+        t = H.fold(a.get('title') or '')
+        return bool((_MARKET.search(t) and not _ACT.search(t)) or (_US_NAME.search(t) and _US_QUARREL.search(t) and not _BUSINESS.search(t)))
+    return {'articles': [a for a in articles if not aside(a)], 'lines': {
+        'support': 'Trade and investment between China and Brazil are in the news.',
+        'pressure': 'China and Brazil are at odds over trade this week.',
+        'mixed': 'China buys from Brazil and invests there, and it also limits some Brazilian goods.',
+        'talks': 'Beijing and Bras\u00edlia are talking.',
+        'pullback': 'Trade between China and Brazil is falling, on this week\'s reports.'}}
+
+
 CONFIG = {
     'unasked_question': UNASKED['brazil'], 'ripples': RIPPLES['brazil'], 'ripples_as_of': '2026-12-26',
     'slug': 'brazil', 'name': 'Brazil', 'flag': '🇧🇷', 'version': VERSION, 'facts_as_of': '2026-12-26',
@@ -429,12 +461,12 @@ CONFIG = {
     'foreign_markers': ('argentina', 'milei', 'paraguai', 'uruguai', 'chile', 'colombia', 'venezuela', 'bolivia', 'peru', 'mexico', 'portugal', 'lisboa', 'angola', 'mocambique', 'ucrania', 'gaza', 'el salvador', 'bukele', 'israel', 'ira',
                         'champions', 'libertadores', 'premier league', 'real madrid', 'copa do mundo', 'world cup'),
     'exclusions': {
-        'coup_case': _p(r"\b(?:film|filme|serie|book|livro)\b"),
+        'coup_case': _p(r"\b(?:film|filme|serie|book|livro)\b", _YEAR_END),
         'gang_killing': _p(r"\b(?:haiti|ecuador|equador|mexico|colombia|rebeliao de 1992|carandiru)\b", r"\b20(?:0\d|1\d|2[0-5])\b", r"\banuario\b|\bin 2025\b|\bem 2025\b"),
         'ties_repaired': _p(r"\breject\w*|\brejeita\w*|\brecusa\w*|\bisrael\w*|\bargentin\w*"),
         'tariff_proposal': _p(r"\bmexico\b|\bcanada\b|\benergia\b|\bonibus\b|\bconta de luz\b|\baneel\b"),
         'harvest_shock': _p(r"\bargentin\w*|\bindia\b|\bvietn\w*"),
-        'terror_label': _p(r"\blifts?\b|\bretira\b"),
+        'terror_label': _p(r"\blifts?\b|\bretira\b", _YEAR_END),
         'china_deal': _p(r"\bargentin\w*"),
     },
     'hold_l5_note': 'No rule here takes Brazil to L5. This tracker stops at L4, and the card above says what moves the level.',
@@ -454,12 +486,7 @@ CONFIG = {
     ],
     'spoke_options': {
         'us': _us_options,
-        'china': {'lines': {
-            'support': 'Trade and investment between China and Brazil are in the news.',
-            'pressure': 'China and Brazil are at odds over trade this week.',
-            'mixed': 'China buys from Brazil and invests there, and it also limits some Brazilian goods.',
-            'talks': 'Beijing and Bras\u00edlia are talking.',
-            'pullback': 'Trade between China and Brazil is falling, on this week\'s reports.'}},
+        'china': _china_options,
     },
     'hub_names': {'us': 'US', 'china': 'China'},
 }

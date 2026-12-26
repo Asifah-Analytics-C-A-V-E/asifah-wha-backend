@@ -204,6 +204,8 @@ CASES = {
         'US military kills drug gang leader in raid in Brazil',
     ],
     'army': [
+        'Exército cerca o Palácio do Planalto',
+        'Exército toma Brasília e prende presidente Lula',
         'Brazil army units surround Congress in Brasilia',
         'Militares tomam o Congresso em Brasília, no Brasil',
         'Brazilian generals seize power',
@@ -212,6 +214,10 @@ CASES = {
         'Brazilian soldiers mutiny against government',
     ],
     'force': [
+        "Trump: military action in Brazil 'on the table'",
+        'Rubio: strikes on PCC in Brazil remain an option',
+        'Trump diz que ação militar no Brasil está sobre a mesa',
+        'US strikes on gangs in Brazil not off the table, Hegseth says',
         'Hegseth threatens strikes on PCC in Brazil',
         'Trump says US could strike gangs in Brazil',
         'EUA ameaçam atacar PCC no Brasil',
@@ -223,6 +229,7 @@ CASES = {
         'Trump says he will send troops to Brazil to fight gangs',
     ],
     'storm': [
+        'Tiros perto do Palácio do Planalto deixam um ferido',
         'Mob storms Brazil Congress',
         "Mob storms Brazil's Congress",
         'Explosions near Supreme Court in Brasilia',
@@ -238,6 +245,10 @@ CASES = {
         'Homem-bomba morre em ataque ao STF em Brasília',
     ],
     'measure': [
+        'EUA anunciam tarifa de 10% sobre aviões do Brasil',
+        'US announces tariffs on Brazilian sugar effective January 20',
+        'Brasil anuncia cota para exportação de terras raras a partir de março',
+        'Trump anuncia tarifa contra o Brasil a partir de 1º de fevereiro',
         'US imposes 10% tariff on Brazilian aircraft',
         'US tariffs on Brazilian sugar take effect Monday',
         'Brazil restricts rare earth exports to US in retaliation',
@@ -275,6 +286,19 @@ CASES = {
         'EUA retiram tarifaço sobre produtos do Brasil',
     ],
     '': [
+        'Tiroteio perto do Planalto Paulista deixa um morto',
+        'Tiroteio na Rua do Senado, no Rio de Janeiro, deixa dois feridos',
+        'Tiroteio em Alvorada deixa três mortos no Rio Grande do Sul, no Brasil',
+        'Explosão no bairro Esplanada, em São Paulo, fere quatro',
+        'Tariff on Brazilian coffee announced last year hurts US cafes',
+        'EUA anunciam novas tarifas, miram Embraer e ampliam pressão comercial sobre Brasil e China',
+        'US announces new tariffs on Brazil',
+        'Trump anuncia novas tarifas contra o Brasil',
+        'Military action in Brazil off the table, Rubio says',
+        'US says military action in Brazil is not on the table',
+        'Exército prende presidente de garimpo ilegal no Brasil',
+        'Exército tem cerca de 200 homens no Palácio do Planalto',
+        'Exército ensaia desfile e ocupa Esplanada em Brasília',
         'US strikes deal in Brazil on rare earths',
         'US strikes new trade pact in Brazil',
         'US and Brazil strike agreement on critical minerals',
@@ -385,6 +409,41 @@ for t, want_t in (('China suspende importação de carne de três frigoríficos 
                   ('Lula deve visitar Pequim em 2027', ['talks']), ('Investimento chinês no Brasil cresce em 2025', ['money'])):
     check('China: ' + t, cn(t) == want_t, cn(t))
 check('another country does not get the Portuguese words', us('Governo americano retira sobretaxa sobre carne da Argentina', 'argentina') == ['not both'], us('Governo americano retira sobretaxa sobre carne da Argentina', 'argentina'))
+
+print('THE CHINA LINE READS CHINA AND BRAZIL, NOT A MARKET REPORT')
+def china_line(titles):
+    arts = [{'title': x, 'source': 'Outlet %d' % n, 'url': 'https://o%d.example/%d' % (n, n), 'published': NOW.isoformat()} for n, x in enumerate(titles)]
+    opt = dict(BR.CONFIG['spoke_options']['china'](arts))
+    return hub_spokes.build('china', 'brazil', opt.pop('articles'), **opt)
+FIRST_SCAN = ['China Again Accounts for Over Half of Brazilian Beef Exports', 'Brasil supera EUA e China em avanço nas exportações', 'Brazil finally says sorry to 9 Chinese citizens jailed and tortured in 1964 coup',
+              'Tarifas, exportações e investimentos: como a disputa EUA-China afeta o Brasil', 'Grains Collapse as China Trade Tensions Trump Brazil Weather: Live Cattle Correct', 'Brazil-China Business Ties Drive Surge in Corporate Travel in 2026',
+              'Business ties between Brazil and China strengthen, driving international travel in 2026', 'Grains See Profit Taking on Brazil Rain Chances, China Trade Woes: Cattle Follow Higher Cash',
+              'Cota de carne bovina do Brasil na China pode acabar em agosto de 2027 e pressionar mercado do boi gordo', 'Cota da China para carne do Brasil deve pressionar preço da arroba', 'Brasil fatura US$ 697 milhões com exportação de sorgo à China']
+p = china_line(FIRST_SCAN)
+check('the first live scan: support at L2, not a quarrel at L3', (p['level'], p['lean']) == (2, 'support'), (p['level'], p['lean'], p['basis']))
+p = china_line(['China threatens US tariffs, soybeans turn to Brazil', 'China threatens to retaliate against US, Brazil watches'])
+check('the US-China quarrel is not on this line', p['level'] == 0, (p['level'], p['basis']))
+p = china_line(['China suspende importação de carne de três frigoríficos do Brasil', 'China bans imports of Brazilian beef', 'China suspende importação de carne do Brasil e pressiona preços'])
+check('a real Chinese limit still shows as pressure', p['lean'] == 'pressure' and p['level'] >= 2 and p['items'] == 3, (p['level'], p['lean'], p['items']))
+p = china_line(['China invests in Brazil ports as Trump tariffs bite', 'China investe em ferrovia no Brasil apesar das tarifas de Trump'])
+check('Chinese money during the US quarrel still counts', p['lean'] == 'support', (p['level'], p['lean']))
+
+print("BRAZIL'S ANSWER IS ABOUT TRADE, AND A YEAR-END LIST IS NOT NEWS")
+from wha_rhetoric_engine import fold as efold
+sorts = lambda x: BR.tracker.classify(efold(x))
+fires = lambda x: [f[1] for f in BR.tracker.tripwires(efold(x))]
+check('the plot is not an answer to the tariffs', 'brazil_state' not in sorts("Brazil police foil group alleged to be plotting violence before Lula's inauguration"))
+check('Lula on tariffs is', 'brazil_state' in sorts('Lula diz que Brasil vai responder às tarifas dos EUA') and 'brazil_state' in sorts('Gecex estuda reciprocidade contra sobretaxa'))
+check('a "most read in June" list does not fire', fires('Mais lida de junho: EUA descartam ação militar após classificarem PCC e CV como terroristas') == [], fires('Mais lida de junho: EUA descartam ação militar após classificarem PCC e CV como terroristas'))
+check('the label itself still fires', 'terror_label' in fires('EUA classificam PCC e Comando Vermelho como organizações terroristas estrangeiras'))
+
+print('EARTHQUAKES IN BRAZIL, NOT IN THE ANDES')
+import wha_hazard_watch as HW
+q = [{'place': x} for x in ('54 km NNE of Tarauac\u00e1, Brazil', 'Peru-Brazil border region', '81 km NW of San Antonio de los Cobres, Argentina', '27 km S of Pucallpa, Peru', '20 km W of Potos\u00ed, Bolivia')]
+check('two of five are in Brazil', [e['place'] for e in HW.in_place(q, HW.COUNTRIES['brazil']['place_names'])] == [q[0]['place'], q[1]['place']])
+check('other countries keep their box', HW.in_place(q, HW.COUNTRIES['bolivia'].get('place_names')) == q)
+feed = '<item><title>Flood in Peru</title><description>Amazonas region, Peru</description><gdacs:country>Peru</gdacs:country></item><item><title>Flood in Brazil</title><gdacs:country>Brazil</gdacs:country></item>'
+check('an alert for Peru is not an alert for Brazil', [g['title'] for g in HW.parse_gdacs(feed, HW.COUNTRIES['brazil']['aliases'])] == ['Flood in Brazil'])
 
 print('PAGE TEXT')
 c = BR.CONFIG

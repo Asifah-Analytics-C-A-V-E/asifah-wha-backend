@@ -55,7 +55,7 @@ from datetime import datetime, timedelta, timezone
 import armed_groups as G
 from haiti_hold import _day, _headline, _ts, fold
 
-__version__ = '1.1.0'   # Dec 26 2026 (b): an attack needs a physical sign, a measure needs the US, China or Brazil on both sides, and ordinary trade or health policy no longer counts
+__version__ = '1.1.1'   # Dec 26 2026 (c): "announces" needs a rate or a date, "on the table" is a threat, one army unit counts like many, and a street or a district named after a building is not the building | 1.1.0 Dec 26 2026 (b): an attack needs a physical sign, a measure needs the US, China or Brazil on both sides, and ordinary trade or health policy no longer counts
 
 KEY = 'brazil:hold_state'
 RESTING_LEVEL = 2
@@ -88,13 +88,16 @@ _DENY = _c(r"\bden(?:y|ies|ied)\b|\bneg(?:a|am|ou|aram)\b|\bdesmente\w*|\bdescar
 
 # ── a new tariff or export limit ──
 _TARIFF = r"(?:tariffs?|dut(?:y|ies)|surcharges?|levy|levies|export (?:ban|curbs?|limits?|controls?|tax|taxes|restrictions?)|import ban|embargo|tarifas?|tarifaco|sobretaxas?|taxas?|sobretarifas?|restricoes|restricao|embargo|imposto de exportacao|cotas?)"
-_ACT = (r"(?:impose[sd]?|imposing|slap(?:s|ped)?|hit[s]? .{0,30} with|order(?:s|ed)|sign(?:s|ed)|rais(?:es|ed)|hike[sd]?|doubles?|doubled|dobra[m]?|dobrou|appl(?:ies|ied)|announce[sd]?|takes? effect|took effect|(?:comes?|came|enters?|entered) into (?:force|effect)|start(?:s|ed)?(?: on| today)?|"
+_ACT = (r"(?:impose[sd]?|imposing|slap(?:s|ped)?|hit[s]? .{0,30} with|order(?:s|ed)|sign(?:s|ed)|rais(?:es|ed)|hike[sd]?|doubles?|doubled|dobra[m]?|dobrou|appl(?:ies|ied)|takes? effect|took effect|(?:comes?|came|enters?|entered) into (?:force|effect)|start(?:s|ed)?(?: on| today)?|"
         r"retaliate[sd]?|restrict(?:s|ed)|limit(?:s|ed)|ban(?:s|ned)|block(?:s|ed)|halt(?:s|ed)|suspend(?:s|ed) (?:imports|exports|licen[cs]es)|"
-        r"impoe[m]?|impos|impuseram|aplica[m]?|aplicou|decreta|decretou|determina|determinou|anuncia[m]?|anunciou|assina|assinou|eleva|elevou|aumenta|aumentou|taxa|sobretaxa|entra[m]? em vigor|entrou em vigor|entraram em vigor|comeca[m]? a valer|passa[m]? a valer|retalia|retaliou|restringe|restringiu|limita|limitou|proibe|proibiu|bloqueia|bloqueou|suspende|suspendeu)")
+        r"impoe[m]?|impos|impuseram|aplica[m]?|aplicou|decreta|decretou|determina|determinou|assina|assinou|eleva|elevou|aumenta|aumentou|taxa|sobretaxa|entra[m]? em vigor|entrou em vigor|entraram em vigor|comeca[m]? a valer|passa[m]? a valer|retalia|retaliou|restringe|restringiu|limita|limitou|proibe|proibiu|bloqueia|bloqueou|suspende|suspendeu)")
 _MEASURE = [_c(r"\b" + _ACT + r"\b.{0,70}\b" + _TARIFF + r"\b"), _c(r"\b" + _TARIFF + r"\b.{0,60}\b" + _ACT + r"\b"),
             _c(r"\b(?:brazil|brasil|lula|china|us|eua|trump)\b.{0,25}\b(?:restrict(?:s|ed)|limit(?:s|ed)|ban(?:s|ned)|block(?:s|ed)|halt(?:s|ed)|suspend(?:s|ed)|tax(?:es|ed)|restringe|restringiu|limita|limitou|proibe|proibiu|bloqueia|bloqueou|suspende|suspendeu|taxa|taxou)\b.{0,40}\b(?:exports?|imports?|minerals?|rare earths?|beef|soy\w*|exportac\w+|importac\w+|minerais|terras raras|carne|soja)\b"),
             _c(r"\b(?:trump|eua|estados unidos|china|brasil|lula|governo)\b.{0,12}\btax(?:a|am|ou|aram)\b(?! de\b).{0,40}\d ?%")]
-_NOT_MEASURE = _c(r"\bresponse\b|\brespon[sd]\w*|\bresposta\b|\baneel\b|\bconta de luz\b|\bluz\b|\bagua\b|\bpassagem\b|\bpedagio\b|\blift\w*|\bremov\w*|\bexempt\w*|\bcuts?\b|\bcut(?:ting)?\b|\breduc\w*|\blower\w*|\bscrap\w*|\brelief\b|\bends?\b|\brefund\w*|\bunder (?:a )?(?:us )?tariff|\bdespite\b|\btruce\b|\btregua\b|\bisen\w*|\bretira\w*|\breduz\w*|\bderruba\w*|\bexclu\w*|\bzera\w*|\btarifa zero\b|\bfare\b|\bsob tarifa\b|\bapesar\b"
+# "Announces" is also the word for a proposal. It counts only with a rate or a start date beside it.
+_ANNOUNCED = _c(r"\b(?:announce[sd]?|announcing|unveil(?:s|ed)?|anuncia(?:m|ram)?|anunciou|divulga(?:m|ram)?)\b.{0,80}\b" + _TARIFF + r"\b|\b" + _TARIFF + r"\b.{0,60}\b(?:announced|unveiled|anunciad[ao]s?)\b")
+_FIXED = _c(r"\d ?%|\b\d+ (?:percent|per cent|por cento)\b|\b(?:takes?|took|taking|into) effect\b|\beffective\b|\bin force\b|\bem vigor\b|\ba valer\b|\ba partir d[eo]\b|\b(?:starting|starts|from|on|beginning|em|dia) (?:next )?(?:monday|tuesday|wednesday|thursday|friday|\d{1,2}\b|january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|aug|sept?|oct|nov|dec|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)")
+_NOT_MEASURE = _c(r"\blast (?:year|month|summer|july)\b|\bano passado\b|\bmes passado\b|\bhurt\w*|\bsqueez\w*|\bprejudic\w*|\bafet\w*|\bimpact\w*|\bresponse\b|\brespon[sd]\w*|\bresposta\b|\baneel\b|\bconta de luz\b|\bluz\b|\bagua\b|\bpassagem\b|\bpedagio\b|\blift\w*|\bremov\w*|\bexempt\w*|\bcuts?\b|\bcut(?:ting)?\b|\breduc\w*|\blower\w*|\bscrap\w*|\brelief\b|\bends?\b|\brefund\w*|\bunder (?:a )?(?:us )?tariff|\bdespite\b|\btruce\b|\btregua\b|\bisen\w*|\bretira\w*|\breduz\w*|\bderruba\w*|\bexclu\w*|\bzera\w*|\btarifa zero\b|\bfare\b|\bsob tarifa\b|\bapesar\b"
                   r"|\bgroup\b|\bgrupo\b|\bsupreme court (?:strikes|rules)\b|\bselic\b|\bjuros\b|\binterest rate\b|\benergia\b|\bonibus\b|\bmetro\b|\bbusiness\b.{0,10}\brates?\b|\bprevious\w*|\bnext year\b|\bbig techs?\b|\bcota[s]? (?:raciais|de tela)\b|\bracial\b|\bmexic\w*|\bcanad\w*|\bindia\b|\bargentin\w*|\beuropean union\b|\buniao europeia\b")
 _ON_BRAZIL = _c(r"\bbra[sz]il\w*|\bembraer\b|\blula\b")
 _MINERAL = r"(?:minerals?|minerais|minerios? criticos?|rare earths?|terras raras|lithium|litio|niobium|niobio|graphite|grafite)"
@@ -117,9 +120,10 @@ _FORCE = r"(?:strikes?|airstrikes?|air strikes?|military (?:action|force|operati
 _THREAT = r"(?:threaten\w*|vows?|vowed|weighs?|weighing|considers?|considering|plans?|planning|prepares?|preparing|ready|may|might|could|will|would|orders?|ameaca\w*|avalia\w*|considera\w*|cogita\w*|planeja\w*|prepara\w*|promete\w*|pode\w*|vai|vao|autoriza\w*)"
 _LEGIT = r"(?:legitimate targets?|fair game|alvos? legitimos?)"
 _US_FIRST = r"^(?:(?:exclusive|breaking|urgente|exclusivo)[:,]? )?(?:(?:the|os|o|a|governo|government|president|presidente|vice|secretar\w+|general|gen\.?|almirante|admiral|senior|top|chefe|head|defen[sc]e|defesa|estado|state|guerra|war|of|do|da|dos|de) ){0,6}"
-_US_THREAT = [_c(_US_FIRST + _USA + r"(?:'s)?(?:[\s,'-]+[\w'.-]+){0,6}?[\s,]+" + _THREAT + r"\b.{0,90}\b" + _FORCE + r"\b"), _c(_US_FIRST + _USA + r".{0,90}\b" + _LEGIT + r"\b")]
+_US_THREAT = [_c(_US_FIRST + _USA + r"(?:'s)?(?:[\s,'-]+[\w'.-]+){0,6}?[\s,]+" + _THREAT + r"\b.{0,90}\b" + _FORCE + r"\b"), _c(_US_FIRST + _USA + r".{0,90}\b" + _LEGIT + r"\b"),
+              _c(_US_FIRST + _USA + r".{0,60}\b" + _FORCE + r"\b.{0,50}\b(?:on the table|(?:is |are |remains? |still )(?:an option|possible)|possible$|sobre a mesa|na mesa|(?:e|sao|segue|continua) (?:uma opcao|possive(?:l|is)))\b")]
 _NO_RULE_OUT = _c(r"\b(?:(?:does|do|did|will|would|has|have|is) not|(?:does|do|did|wo|would|has|have|is)n't|refus(?:es?|ed|ing) to|declin(?:es?|ed|ing) to|not|without) rul(?:e|es|ed|ing) out\b|\bnao (?:descarta\w*|exclu[ií]\w*)\b")
-_NO_FORCE = _c(r"\bno (?:plans?|intention|need|talk|us troops|strikes?|military)\b|\bnot (?:planning|considering|going|preparing|weighing|seeking|plan|consider|intend|strike|attack|bomb|invade|send|use)\b|\b(?:wo|does|do|is|are|would)n't\b|\brul(?:e|es|ed|ing) out\b|\bagainst (?:us )?(?:strikes?|military|force)\b|\boppos\w*|\breject\w*|"
+_NO_FORCE = _c(r"\boff the table\b|\bfora de questao\b|\bnot on the table\b|\bno (?:plans?|intention|need|talk|us troops|strikes?|military)\b|\bnot (?:planning|considering|going|preparing|weighing|seeking|plan|consider|intend|strike|attack|bomb|invade|send|use)\b|\b(?:wo|does|do|is|are|would)n't\b|\brul(?:e|es|ed|ing) out\b|\bagainst (?:us )?(?:strikes?|military|force)\b|\boppos\w*|\breject\w*|"
               r"\bnao (?:planeja\w*|pretende\w*|vai|vao|ha|considera\w*|avalia\w*|cogita\w*|quer|atacar\w*|fara|usara)\b|\bsem (?:planos?|intencao)\b|\brejeita\w*|\bcontra (?:acao|intervencao)\b")
 _NOT_FORCE = _c(r"\bstrik\w+ (?:a |an |the |new |trade |mineral |rare |historic |major |big |critical |earths? |minerals? ){0,4}(?:deals?|pacts?|agreements?|accords?|bargains?|compromise|partnerships?|balance|tone|chord)\b|\bjoint\w*|\bconjunt\w*|\bexercis\w*|\bexercicios?\b|\bdrills?\b|\btrain\w*|\btreina\w*|\bwith brazil\w*|\bcom o brasil\b|\bto help\b|\bajudar\b|\btravel\w*|\btourists?\b|\bturistas?\b|\bworld cup\b|\bcopa\b|\bnas redes\b")
 _BR_SPEAKS = _c(r"^(?:brazil(?:ian)?|brasil|lula|itamaraty|governo lula|governo brasileiro|mauro vieira|vieira|audo faleiro|faleiro|amorim|celso amorim|foreign minister|chanceler)\b")
@@ -136,7 +140,7 @@ _AT_STATE = _c(r"\b(?:" + _PLOT[3:-1] + r"|" + _VIOLENT[3:-1] + r")\b.{0,60}\b" 
 _NOT_AIMED = _c(r"\bplan(?:o)? (?:nacional|national|de (?:seguranca|combate|governo|acao|enfrentamento|metas|saude))\b|\b(?:plan|plano) (?:to|para) (?:fight|combat|curb|tackle|combater|enfrentar|reduzir)\b|\bpacote\b|\bschools?\b|\bescolas?\b|\bcreches?\b|\bchurch\w*|\bigrejas?\b|\bsynagogue\w*|\bsinagogas?\b|\bmosque\w*|\bmesquitas?\b|\bshopping\b|\bex-?(?:mulher|marido|namorad\w+|wife|girlfriend)\b|"
                 r"^(?:presidente |president |governo |ministro )?(?:lula|alckmin|moraes)\b[\w' ]{0,20}?\b(?:diz|disse|says?|said|critica\w*|defende\w*|sanciona\w*|anuncia\w*|lanca\w*|promete\w*|cobra\w*|pede\w*|signs?|launches|announces|vows?|condena\w*|condemns?)\b")
 _NOT_PLOT = _c(r"\bbolsonaro\b|\bcoup plot\b|\btrama golpista\b|\bgolpistas?\b|\b8 de janeiro\b|\b8/1\b|\bjan(?:uary)?\.? 8\b|\bconvict\w*|\bconden\w*|\bsentenc\w*|\btrial\b|\bjulgament\w*|\bpunhal\b|\bbraga netto\b|\b(?:19\d\d|20[01]\d|202[0-5])\b|\bfilm\w*|\bserie\b|\bnovela\b|\bpcc planej\w*|\bmoro\b|\bfour years ago\b|\bquatro anos\b")
-_BUILDING = (r"(?:congress|congresso(?: nacional)?|senate|senado|camara dos deputados|chamber of deputies|supreme court|supremo(?: tribunal federal)?|stf|presidential palace|palacio (?:do planalto|da alvorada)|planalto|alvorada|esplanada(?: dos ministerios)?|(?:praca dos )?tres poderes|"
+_BUILDING = (r"(?:congress|congresso(?: nacional)?|senate|senado|camara dos deputados|chamber of deputies|supreme court|supremo(?: tribunal federal)?|stf|presidential palace|palacio (?:do planalto|da alvorada)|planalto|esplanada(?: dos ministerios)?|(?:praca dos )?tres poderes|"
              r"federal (?:buildings?|police headquarters)|government buildings?|sede (?:do governo|da policia federal|do stf|do supremo)|ministerio (?:da|do|das|dos) \w+)")
 _BLAST = r"(?:explosions?|explosao|explosoes|(?:car |suicide )?bomb(?:ing)?s? (?:attacks?|blasts?|explodes?|goes off|hits?)|bombings?|bombas? (?:explode\w*|atinge\w*)|carro-?bomba|shots? (?:are |were )?fired|gunfire|gunm[ae]n|shooting|tiros|disparos|tiroteio|molotov\w*|coquete(?:l|is) molotov|granadas?|grenades?)"
 _BREAK_IN = r"(?:storm(?:s|ed|ing)?|invade[ds]?|invading|break(?:s|ing)? into|broke into|breach(?:es|ed)?|ransack\w*|occup(?:y|ies|ied)|set fire to|torch(?:es|ed)?|invad(?:e|em|iu|iram|ido|ida)|depreda\w*|ateia\w* fogo|ateou fogo|atearam fogo|incendeia\w*|incendiaram|vandaliza\w*)"
@@ -151,6 +155,8 @@ _ATTACKED = [_c(r"\b" + _ATTACK + _NEAR + r"(?:" + _BUILDING + r"|president lula
 _NOT_STORM = _c(r"\bverbal\w*|\bcritic\w*|\btweet\w*|\bdiscurso\b|\bspeech\b|\bsays?\b|\bdiz\b|\bdizem\b|\bgastos?\b|\beconomia\b|\bcyber\w*|\bciber\w*|\bhack\w*|\bsistemas?\b|\bsites?\b|\bsimula\w*|\btreina\w*|\bdrill\b|\bdeputad\w*|\bsenador\w*|\boposicao\b|\bopposition\b|\bnas redes\b|\bredes sociais\b|\bpodcast\b|\bentrevista\b|"
                 r"\bexplos(?:ao|oes) (?:de|do|da|nos|dos) (?!bombas?\b|artefatos?\b|explosiv\w*|granadas?\b|fogos\b|carros?\b)\w+|\bexplosions? (?:in|of) (?:spending|costs?|cases|debt|demand|lawsuits)\b|\btiros? no pe\b|\btiros? de (?:misericordia|largada)\b|\bstorm(?:s|ed)? out\b|\bdemocracia\b|\bdemocracy\b|\bestado de direito\b|\brains?\b|\bchuvas?\b|\btempestad\w*|\bflood\w*|\bweather\b|\bfilm\w*|"
                 r"\bstf (?:invade|occup)\w*|\bcompetenc\w*|\bprerrogativ\w*|\bpoderes do\b|\bterras?\b|\bocupac\w*|\bfavelas?\b|\bjulga\w*|\brules?\b|\bruling\b|\bdecide\w*|\bdecis\w+|\bvota\w*|\banulou\b|\bmantem\b|\bsupremo (?:mantem|solta|condena|decide|libera)\b")
+# Streets, districts and shops carry these names too: Planalto Paulista, Rua do Senado, Alvorada in the south.
+_NAMESAKE = _c(r"\bplanalto (?:paulista|central|norte|sul|catarinense|gaucho|medio|serrano|verde|d[aeo]s? \w+)\b|\b(?:rua|ruas|avenida|av\.?|alameda|travessa|bairro|distrito|vila|jardim|parque|conjunto|morro|comunidade|estacao|metro|shopping|hotel|clube|edificio|condominio|supermercado|bar|posto)(?: d[aeo]s?)? (?:planalto|senado|congresso|supremo|esplanada|alvorada|tres poderes)\b")
 _ELSE_STATE = _c(r"\b(?:us|u\.s\.|american|peru\w*|paragua\w*|argentin\w*|bolivia\w*|colombia\w*|venezuel\w*|ecuador\w*|equador\w*|mexic\w*|nepal\w*|kenya\w*|quenia\w*|georgia\w*|iraq\w*|iraque\w*|sri lanka|bangladesh\w*|serbia\w*|servia|honduras|guatemal\w*|haiti\w*|capitol|capitolio)\b")
 
 # ── gangs against the state ──
@@ -179,15 +185,17 @@ _YES = _c(r"\bwith (?:brazil(?:'s|ian)?|lula(?:'s)?|brasilia(?:'s)?)(?: governme
 # ── the army against the government ──
 _ARMY = r"(?:army|military|armed forces|troops|soldiers|generals?|tanks?|exercito|militares|forcas armadas|tropas|generais|tanques|quartel\w*)"
 _POWER = r"(?:power|poder|governo|government|country|pais|presidency|presidencia|president|presidente|lula|congress|congresso|senado|supreme court|supremo|stf|planalto|presidential palace|palacio|capital|brasilia|esplanada)"
+# "Presidente de garimpo" is not the president.
+_POWER = _POWER.replace("president|presidente", r"presidente?(?! (?:d[aeo]s?|of) (?!republica|brasil|brazil|the republic))")
 _ART = r"(?:[\s,]+(?:of|over|the|o|a|do|da|de|elected|brazil's|brazilian|in|em|no)){0,4}[\s,]+"
 # The army must move against the government itself. Troops who take over an airport or a favela do their job.
-_COUP = [_c(r"\b" + _ARMY + r"\b(?:[\s,]+[\w'.-]+){0,3}?[\s,]+(?:seiz(?:e|es|ed)|tak(?:e|es) (?:over|control|power)?|took (?:over|control|power)?|oust(?:s|ed)?|topple[sd]?|depos(?:e|es|ed)|overthr(?:ow|ows|ew)|arrest(?:s|ed)?|detain(?:s|ed)?|tomam|tomaram|assumem|assumiram|depoem|depuseram|derrubam|derrubaram|prendem|prenderam)" + _ART + _POWER + r"\b"),
-         _c(r"\b" + _ARMY + r"\b(?:[\s,]+[\w'.-]+){0,3}?[\s,]+(?:tak(?:e|es)|took|seiz(?:e|es|ed)|tomam|tomaram)[\s,]+(?:o )?(?:power|poder)\b"),
-         _c(r"\b" + _ARMY + r"\b(?:[\s,]+[\w'.-]+){0,3}?[\s,]+(?:surround(?:s|ed)?|encircle[sd]?|storm(?:s|ed)?|cercam|cercaram|invadem|invadiram)" + _ART + _POWER + r"\b"),
-         _c(r"\b" + _ARMY + r"\b(?:[\s,]+[\w'.-]+){0,3}?[\s,]+(?:mutin(?:y|ies|ied)|rebel(?:s|led)?|refuse[sd]? (?:to obey|orders)|se rebelam|se rebelaram|se amotinam|se amotinaram|desobedecem|rompem com)\b"),
+_COUP = [_c(r"\b" + _ARMY + r"\b(?:[\s,]+[\w'.-]+){0,3}?[\s,]+(?:seiz(?:e|es|ed)|tak(?:e|es) (?:over|control|power)?|took (?:over|control|power)?|oust(?:s|ed)?|topple[sd]?|depos(?:e|es|ed)|overthr(?:ow|ows|ew)|arrest(?:s|ed)?|detain(?:s|ed)?|toma(?:m|ram)?|tomou|assumem|assumiram|depoe[m]?|depos|depuseram|derruba(?:m|ram)?|derrubou|prende(?:m|ram)?|prendeu)" + _ART + _POWER + r"\b"),
+         _c(r"\b" + _ARMY + r"\b(?:[\s,]+[\w'.-]+){0,3}?[\s,]+(?:tak(?:e|es)|took|seiz(?:e|es|ed)|toma(?:m|ram)?|tomou)[\s,]+(?:o )?(?:power|poder)\b"),
+         _c(r"\b" + _ARMY + r"\b(?:[\s,]+[\w'.-]+){0,3}?[\s,]+(?:surround(?:s|ed)?|encircle[sd]?|storm(?:s|ed)?|cerca(?! de\b)|cercam|cercou|cercaram|invade[m]?|invadiu|invadiram|ocupa(?:m|ram)?|ocupou)" + _ART + _POWER + r"\b"),
+         _c(r"\b" + _ARMY + r"\b(?:[\s,]+[\w'.-]+){0,3}?[\s,]+(?:mutin(?:y|ies|ied)|rebel(?:s|led)?|refuse[sd]? (?:to obey|orders)|se rebela(?:m|ram)?|se rebelou|se amotina|se amotinou|se amotinam|se amotinaram|desobedece[m]?|rompem com)\b"),
          _c(r"\b" + _ARMY + r"\b.{0,25}\b(?:stages?|staged|launch(?:es|ed)?|mounts?|dao|deram|da|deu|lancam|lancaram)[\s,]+(?:an? |um )?(?:military )?(?:coup|golpe (?:de estado|militar))\b"),
          _c(r"\b(?:military coup|coup d'?etat|golpe (?:militar|de estado)|army mutiny|motim (?:militar|no exercito))\b.{0,20}\b(?:under ?way|em curso|em andamento|topples?|ousts?|derruba|depoe)\b")]
-_GUARD = _c(r"\bsecurity\b|\bseguranca\b|\bposse\b|\binauguration\b|\bparade\b|\bdesfile\b|\bceremon\w*|\bcerimon\w*|\bsummit\b|\bcupula\b|\bexercis\w*|\bexercicios?\b|\bdrills?\b|\btrein\w*|\bprotect\w*|\bproteg\w*|\breforc\w*|\bpatrol\w*|\bpatrulh\w*|\bairports?\b|\baeroportos?\b|\bmeeting\b|\breuniao\b|\bvisit\w*|\bministry\b|\bministerio\b|\bcommand of\b|\bcomando d[oae]\b|\bfals[oa]s?\b|\bpix\b|\bidos[oa]s?\b|\bhelp\w*|\bajuda\w*|\baid\b|\brelief\b")
+_GUARD = _c(r"\bsecurity\b|\bseguranca\b|\bposse\b|\binauguration\b|\bparade\b|\bdesfile\b|\bensaio\b|\brehears\w*|\bceremon\w*|\bcerimon\w*|\bsummit\b|\bcupula\b|\bexercis\w*|\bexercicios?\b|\bdrills?\b|\btrein\w*|\bprotect\w*|\bproteg\w*|\breforc\w*|\bpatrol\w*|\bpatrulh\w*|\bairports?\b|\baeroportos?\b|\bmeeting\b|\breuniao\b|\bvisit\w*|\bministry\b|\bministerio\b|\bcommand of\b|\bcomando d[oae]\b|\bfals[oa]s?\b|\bpix\b|\bidos[oa]s?\b|\bhelp\w*|\bajuda\w*|\baid\b|\brelief\b")
 _NOT_COUP = _c(r"\bbolsonaro\b|\btrama\b|\bplot\b|\btrial\b|\bjulgament\w*|\bconden\w*|\bconvict\w*|\bsentenc\w*|\bstf\b|\bsupreme court\b|\b8 de janeiro\b|\bjan(?:uary)?\.? 8\b|\bpen(?:a|as)\b|\bdosimetria\b|\bamnesty\b|\banistia\b|\bdictatorship\b|\bditadura\b|\bregime\b|\bfavelas?\b|\bgangs?\b|\bfaccao\b|\bfaccoes\b|\btraficant\w*|\bcocaine\b|\bdrugs?\b|\bgarimp\w*|\bmin(?:ers|ing)\b"
                r"|\bbolivia\w*|\bvenezuela\w*|\bmali\b|\bniger\b|\bguinea\b|\bguine\b|\bperu\w*|\bcolombia\w*|\bmyanmar\b|\bincendio\w*|\bflood\w*|\benchente\w*")
 
@@ -202,12 +210,12 @@ def measure(title):
     t = fold(title)
     if not _ON_BRAZIL.search(t) or _HEDGE.search(t) or _DENY.search(t) or _NOT_MEASURE.search(t) or _ROUTINE.search(t) or _FOURTH.search(t):
         return False
-    return bool(_TWO_SIDES.search(t) or _OWN_MINERALS.search(t)) and any(rx.search(t) for rx in _MEASURE)
+    return bool(_TWO_SIDES.search(t) or _OWN_MINERALS.search(t)) and (any(rx.search(t) for rx in _MEASURE) or bool(_ANNOUNCED.search(t) and _FIXED.search(t)))
 
 
 def us_threat(title):
     """A US official says that force inside Brazil is an option."""
-    t = _NO_RULE_OUT.sub(' may ', fold(title))      # "does not rule out" is a threat, "rules out" is the opposite
+    t = _NO_RULE_OUT.sub(' may ', re.sub(r'\bnot off the table\b', 'on the table', fold(title)))      # "does not rule out" is a threat, "rules out" is the opposite
     if not _BR_PLACE.search(t) or not any(rx.search(t) for rx in _US_THREAT):
         return False
     return not (_DENY.search(t) or _NO_FORCE.search(t) or _NOT_FORCE.search(t) or _BR_SPEAKS.search(t) or _ELSEWHERE.search(t) or '?' in t)
@@ -224,9 +232,9 @@ def plot(title):
 def storm(title):
     """A physical attack on a federal building or on a national leader. Words about them are not one."""
     t = fold(title)
-    if _NOT_STORM.search(t) or _NOT_PLOT.search(t) or _HEDGE.search(t) or _DENY.search(t) or _ELSE_STATE.search(t) or re.search(r"\b" + _PLOT + r"\b", t):
+    if _NOT_STORM.search(t) or _NOT_PLOT.search(t) or _HEDGE.search(t) or _DENY.search(t) or _ELSE_STATE.search(t) or _NAMESAKE.search(t) or re.search(r"\b" + _PLOT + r"\b", t):
         return False
-    if not (_HERE.search(t) or re.search(r"\b(?:stf|supremo|congresso nacional|camara dos deputados|palacio da alvorada|esplanada|tres poderes|moraes|alckmin)\b", t)):
+    if not (_HERE.search(t) or re.search(r"\b(?:stf|supremo|congresso nacional|camara dos deputados|palacio da alvorada|esplanada dos ministerios|tres poderes|moraes|alckmin)\b", t)):
         return False                                 # a congress or a senate with no country named
     return any(rx.search(t) for rx in _STORM) or bool(_PHYSICAL.search(t) and any(rx.search(t) for rx in _ATTACKED))
 
