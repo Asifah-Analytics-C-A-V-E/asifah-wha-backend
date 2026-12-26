@@ -256,8 +256,8 @@ BLUESKY_ACCOUNTS_WHA = [
     # ═══════════════════════════════════════════════════════════
     # COLOMBIA (NEW v1.1.0) -- ELN/FARC, oil, coca
     # ═══════════════════════════════════════════════════════════
-    ('petrogustavo.govmirrors.com',     1.2, ['colombia'],
-        'Petro (X mirror) -- Colombian head of state [SPECULATIVE NEW]'),
+    # Dec 26 2026: former President Petro's mirror is gone from the list. President De la Espriella
+    # took office on Aug 7 2026, and no Bluesky mirror of the new president has been checked yet.
     ('cancilleriaco.govmirrors.com',    1.0, ['colombia'],
         'Colombia Cancilleria (X mirror) [SPECULATIVE NEW]'),
 

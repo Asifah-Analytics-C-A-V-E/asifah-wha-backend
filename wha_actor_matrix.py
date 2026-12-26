@@ -47,7 +47,7 @@ TWO HONESTY RULES
 NOT A SOURCE
   The US tracker: it reads Washington's own branches, and its outbound_targets
   are mention counts, not levels. US pressure is read from each target
-  country's own tracker instead. No tracker yet for Brazil, Colombia, Haiti.
+  country's own tracker instead. No tracker yet for Brazil.
 
 ABSENCE-HONEST
   No tracker -> 'unread'. Tracker read but the actor absent -> 'not sensed'.
@@ -68,7 +68,7 @@ from datetime import datetime, timezone
 
 import requests
 
-MATRIX_VERSION = '1.1.0'   # Dec 26 2026: Haiti and El Salvador
+MATRIX_VERSION = '1.2.0'   # Dec 26 2026: Haiti, El Salvador and Colombia
 CACHE_KEY = 'actor_matrix:wha:latest'
 PREV_KEY = 'actor_matrix:wha:previous_levels'
 CACHE_SEC = 15 * 60
@@ -87,6 +87,7 @@ KIND_LABELS = {'pressure': 'Who is pressing whom',
 DEFAULT_TRACKER_KEYS = {
     'argentina': 'rhetoric:argentina:latest', 'bolivia': 'rhetoric:bolivia:latest',
     'canada': 'rhetoric:canada:latest', 'chile': 'rhetoric:chile:latest',
+    'colombia': 'rhetoric:colombia:latest',
     'el_salvador': 'rhetoric:el_salvador:latest', 'haiti': 'rhetoric:haiti:latest',
     'cuba': 'rhetoric:cuba:latest', 'honduras': 'rhetoric:honduras:latest',
     'mexico': 'rhetoric:mexico:latest', 'panama': 'rhetoric:panama:latest',
@@ -102,6 +103,7 @@ CAP = 4   # nothing here asserts L5
 US, MX, PA, CU, VE, CA, CN, RU, IR = '🇺🇸', '🇲🇽', '🇵🇦', '🇨🇺', '🇻🇪', '🇨🇦', '🇨🇳', '🇷🇺', '🇮🇷'
 AR, BO, CL, HN, PY, PE, BR, GB, GY, TW = '🇦🇷', '🇧🇴', '🇨🇱', '🇭🇳', '🇵🇾', '🇵🇪', '🇧🇷', '🇬🇧', '🇬🇾', '🇹🇼'
 HT, SV, DO, UN = '🇭🇹', '🇸🇻', '🇩🇴', '🇺🇳'
+CO, IL = '🇨🇴', '🇮🇱'
 GROUP = '💀'
 
 CARD_IDS = ['argentina', 'bolivia', 'brazil', 'canada', 'chile', 'colombia', 'cuba', 'el_salvador', 'haiti',
@@ -155,6 +157,10 @@ PAIRS = [
     _P('gangs>haiti', 'pressure', 'Gangs (Viv Ansanm)', GROUP, 'Haiti (the capital · the July 18 vote)', HT, ['haiti'],
        [('actor', 'haiti', 'gangs')], 'haiti',
        note='Gangs hold about half of Port-au-Prince. The vote on July 18, 2027 needs those streets.'),
+    _P('groups>colombia', 'pressure', 'Armed groups (Clan del Golfo · ELN · FARC dissidents)', GROUP, 'Colombia (the state)', CO, ['colombia'],
+       [('actor', 'colombia', 'attacks'), ('actor', 'colombia', 'eln'), ('actor', 'colombia', 'farc_dissidents'),
+        ('actor', 'colombia', 'clan_del_golfo')], 'colombia',
+       note='Seven organized groups, about 29,000 members on the army count of July 2026. Drones are their new weapon.'),
     _P('pcc>paraguay', 'pressure', 'PCC & organised crime', GROUP, 'Paraguay (border cities · prisons)', PY,
        ['paraguay'],
        [('actor', 'paraguay', 'pcc_crime')], 'paraguay',
@@ -192,6 +198,9 @@ PAIRS = [
        [('actor', 'argentina', 'china_argentina', 'pair')], 'argentina'),
     _P('china>chile', 'patron', 'China', CN, 'Chile (lithium · copper)', CL, ['chile'],
        [('actor', 'chile', 'china_chile')], 'chile'),
+    _P('china>colombia', 'patron', 'China', CN, 'Colombia (Bogotá metro · imports · Belt and Road)', CO, ['colombia'],
+       [('actor', 'colombia', 'china_colombia', 'pair')], 'colombia',
+       note='China sold Colombia more than the United States did from January to September 2026.'),
     _P('china>bolivia', 'patron', 'China', CN, 'Bolivia (loans · lithium contract)', BO, ['bolivia'],
        [('actor', 'bolivia', 'china_bolivia', 'pair')], 'bolivia'),
     _P('russia>bolivia', 'patron', 'Russia (Rosatom)', RU, 'Bolivia (lithium · nuclear centre)', BO, ['bolivia'],
@@ -227,6 +236,9 @@ PAIRS = [
     _P('china<>paraguay', 'dyad', 'China ↔ Taiwan', TW, 'Paraguay (Taiwan\'s last South American ally)', PY,
        ['paraguay'],
        [('actor', 'paraguay', 'taiwan_china', 'pair')], 'paraguay'),
+    _P('venezuela<>colombia', 'dyad', 'Venezuela', VE, 'Colombia (the ELN border)', CO, ['venezuela', 'colombia'],
+       [('actor', 'colombia', 'venezuela_border')], 'colombia',
+       note='The ELN lives on both sides. The two governments now both fight it, and a strike on one side can push fighters to the other.'),
     _P('venezuela<>guyana', 'dyad', 'Venezuela', VE, 'Guyana (the Essequibo claim)', GY, ['venezuela'],
        [('actor', 'venezuela', 'essequibo_guyana_dispute'),
         ('path', 'venezuela', 'vectors.essequibo_dispute', 'int4')], 'venezuela'),
@@ -244,6 +256,9 @@ PAIRS = [
        [('actor', 'haiti', 'us_haiti', 'pair')], 'haiti'),
     _P('us>el_salvador', 'patron', 'United States', US, 'El Salvador (deportees · prison deal · tariffs)', SV, ['el_salvador'],
        [('actor', 'el_salvador', 'us_el_salvador', 'pair')], 'el_salvador'),
+    _P('us>colombia', 'patron', 'United States', US, 'Colombia (training · intelligence · trade)', CO, ['colombia'],
+       [('actor', 'colombia', 'us_colombia', 'pair')], 'colombia',
+       note='A US strike that Bogotá approves is support. A strike without that approval is an attack, and the Colombia page says so.'),
     _P('us>paraguay', 'patron', 'United States', US, 'Paraguay (counter-narcotics · Tri-Border)', PY, ['paraguay'],
        [('actor', 'paraguay', 'us_paraguay', 'pair')], 'paraguay'),
     _P('us>bolivia', 'patron', 'United States', US, 'Bolivia (the reset · DEA return)', BO, ['bolivia'],
@@ -255,8 +270,7 @@ PAIRS = [
 ]
 
 COVERAGE_GAPS = [
-    'No tracker yet for Brazil or Colombia: Brazil shows only the Itaipú row (Paraguay tracker) and the '
-    'Hizballah row; Colombia shows no pairs.',
+    'No tracker yet for Brazil: it shows only the Itaipú row (Paraguay tracker) and the Hizballah row.',
     'The US tracker is not a source here: it reads Washington\'s own branches, and its outbound targets are '
     'mention counts, not levels. US pressure is read from each target country\'s own tracker.',
 ]
