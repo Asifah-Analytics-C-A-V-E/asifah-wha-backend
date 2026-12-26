@@ -100,7 +100,7 @@ ACTORS = {
         'name': 'Brazil\'s Answer', 'flag': '🇧🇷', 'icon': '🏛️', 'vector': 'us_trade',
         'role': 'President Lula starts his fourth term on January 5, 2027. A government group studies how to answer the US tariffs under the Reciprocity Law of 2025.',
         'baseline': 16,
-        'keywords': ['lula', 'mauro vieira', 'itamaraty', 'alckmin', 'reciprocidade', 'reciprocity', 'retaliacao', 'retaliation', 'retalia', 'gecex', 'camex', 'soberania', 'sovereignty', 'planalto', 'governo brasileiro',
+        'keywords': ['lula', 'mauro vieira', 'audo faleiro', 'faleiro', 'itamaraty', 'alckmin', 'reciprocidade', 'reciprocity', 'retaliacao', 'retaliation', 'retalia', 'gecex', 'camex', 'soberania', 'sovereignty', 'planalto', 'governo brasileiro',
                      'brazilian government', 'brics', 'mercosul', 'mercosur'],
         'tripwires': [
             ('brazil_measure', 3, [_measure_by('brazil')]),

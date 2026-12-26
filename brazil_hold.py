@@ -2,7 +2,7 @@
 brazil_hold.py -- Asifah Analytics -- WHA backend
 v1.0.0 -- 26 December 2026
 
-BRAZIL'S LEVEL RULES (proposed Dec 26 2026, for the site owner to confirm)
+BRAZIL'S LEVEL RULES (agreed Dec 26 2026)
 
   RESTS AT L2 while the extra US tariffs of July 2026 are in force. A quiet news
   week does not lift a tariff, so it does not lower the level.
@@ -92,7 +92,7 @@ _ON_BRAZIL = _c(r"\b(?:on|against|from|to|sobre|contra|do|da|dos|das|ao|aos|de|a
 _FORCE = r"(?:strikes?|airstrikes?|air strikes?|military (?:action|force|operation|intervention|strikes?)|bomb\w*|raids?|troops|ground operations?|legitimate targets?|ataques?|atacar|bombarde\w+|acao militar|intervencao militar|operac(?:ao|oes) (?:militar|terrestre)\w*|alvos? legitimos?|tropas)"
 _THREAT = r"(?:threaten\w*|warns?|warned|vows?|vowed|says?|said|could|may|will|ready|weighs?|weighing|considers?|considering|plans?|planning|prepares?|preparing|does not rule out|won'?t rule out|refuses to rule out|not ruling out|calls?|called|ameaca\w*|alerta\w*|diz|disse|afirma\w*|avalia\w*|considera\w*|planeja\w*|prepara\w*|nao descarta|chama|classifica\w*)"
 _US_THREAT = [_c(r"^[^,:;]{0,40}" + _USA + r"(?:'s)?(?:[\s,'-]+[\w'.-]+){0,5}?[\s,]+" + _THREAT + r"\b.{0,90}\b" + _FORCE + r"\b")]
-_BR_SPEAKS = _c(r"^(?:brazil(?:ian)?|brasil|lula|itamaraty|governo lula|governo brasileiro|mauro vieira|vieira|amorim|celso amorim|foreign minister|chanceler)\b")
+_BR_SPEAKS = _c(r"^(?:brazil(?:ian)?|brasil|lula|itamaraty|governo lula|governo brasileiro|mauro vieira|vieira|audo faleiro|faleiro|amorim|celso amorim|foreign minister|chanceler)\b")
 _BR_PLACE = _c(r"\b(?:brazil\w*|brasil\w*|pcc|comando vermelho|rio de janeiro|sao paulo)\b")
 
 # ── a plot or an attack against the state ──
