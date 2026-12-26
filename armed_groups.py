@@ -1,6 +1,6 @@
 """
 armed_groups.py -- Asifah Analytics -- WHA backend
-v1.0.0 -- 26 December 2026
+v1.0.1 -- 26 December 2026 (a year-end list of attacks is not an attack)
 
 READS NEWS ABOUT ARMED GROUPS. Colombia uses it first. Brazil can reuse it.
 
@@ -24,7 +24,7 @@ from datetime import timedelta
 
 from haiti_hold import fold
 
-__version__ = '1.0.0'
+__version__ = '1.0.1'
 
 MASS_KILLED = 5
 MASS_HURT = 20
@@ -57,6 +57,10 @@ _RX = {
 # A count over time, an old event, or something that is not an attack.
 _TOTAL = _c(r"\bthis year\b|\bso far\b|\bin 20\d\d\b|\ben 20\d\d\b|\ben lo (?:que va|corrido)\b|\beste ano\b|\bsince (?:january|august|20\d\d)\b|\bdesde (?:enero|agosto|20\d\d)\b|\b(?:in|en) (?:the )?(?:last|past|ultimos?|un|a) (?:\w+ )?(?:months?|mes(?:es)?|years?|anos?)\b"
             r"|\bquarter\b|\btrimestre\b|\bbetween \w+ and \w+\b|\bentre enero\b|\btotal(?:es)?\b|\bbalance\b|\bcifras?\b|\bfigures\b|\banual\b|\bpercent\b|%")
+# A year-end list of attacks ("Colombia's 10 deadliest attacks of 2026"). One attack, "the deadliest of 2026", is still news.
+_LIST = _c(r"\btop \d+\b|\b(?:\d{1,2}|five|six|seven|eight|nine|ten|cinco|seis|siete|ocho|nueve|diez) (?:deadliest|worst|biggest|bloodiest|most|peores|mayores|ataques|atentados|masacres)\b[^:]{0,40}\b(?:of|in|de|del|en) (?:the year|ano|20\d\d)\b"
+           r"|(?<!one of the )\b(?:deadliest|worst|biggest|bloodiest) (?:attacks|bombings|massacres|shootings)\b|\bdeadliest year\b|\bano mas (?:violento|mortifero|sangriento)\b"
+           r"|\bpeores (?:ataques|atentados|masacres)\b|\b(?:ataques|atentados|masacres|hechos)\b[^:]{0,30}\bque marcaron\b|\b(?:attacks|massacres|bombings) that (?:marked|shaped|defined)\b")
 _OLD = _c(r"\banniversar\w*|\baniversario\b|\byears? (?:ago|after|since|on)\b|\bhace \w+ anos\b|\banos despues\b|\b(?:19\d\d|20[01]\d|202[0-5])\b|\btrial\b|\bjuicio\b|\bcondenad\w+|\bsentenc\w+|\bmemorial\b|\bhomenaje\b|\bfuneral\w*|\bsepelio\b")
 _NOT_ATTACK = _c(r"\bearthquake\b|\bterremoto\b|\bsismo\b|\btemblor\b|\bflood\w*|\binundaci\w+|\blandslides?\b|\bdeslizamientos?\b|\bderrumbe\b|\bavalancha\b|\bmine collapse\b|\bmina\b(?! antipersona)|\bbus (?:crash|accident)\b|\baccident\w*|\bcrash\w*|\bchoque\b|\bvolc\w+|\bincendio\b|\bdengue\b|\bfiebre\b|\bfever\b|\bheart attack\b|\binfarto\b"
                  r"|\bstampede\b|\bshipwreck\b|\bnaufragio\b|\bpoison\w*|\bintoxica\w+|\bfootball\b|\bfutbol\b|\bcyber\w*|\bciber\w*|\bverbal\w*|\bfireworks\b|\bpolvora\b")
@@ -95,7 +99,7 @@ def by_army(title):
 
 def is_attack(title):
     t = fold(title)
-    return bool(_ATTACK.search(t)) and not (_NOT_ATTACK.search(t) or _OLD.search(t) or _TOTAL.search(t) or _BY_ARMY.search(t))
+    return bool(_ATTACK.search(t)) and not (_NOT_ATTACK.search(t) or _OLD.search(t) or _TOTAL.search(t) or _LIST.search(t) or _BY_ARMY.search(t))
 
 
 def mass_casualty(title):

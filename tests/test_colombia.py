@@ -214,6 +214,17 @@ for fn, want, titles in CASES:
     wrong = [(t, f(t)) for t in titles if f(t) != want]
     check('%s = %s on %d headlines' % (fn, want, len(titles)), not wrong, wrong)
 check('counts', [G.people(t) for t in ('Six soldiers killed in Colombia', 'asesinan a 13 personas', 'kill 6 soldiers and wound 9 others', 'Van 64 uniformados asesinados')] == [6, 13, 6, 64])
+print('FOUND IN THE FIRST LIVE SCAN')
+for want, titles in ((False, ["Colombia's 10 deadliest attacks of 2026: 15 killed in Cali", "Los 10 ataques más mortales de 2026 en Colombia: 15 muertos en Cali",
+                              "Los diez peores atentados del año en Colombia: 20 muertos en Cajibío", "Los atentados que marcaron el 2026 en Colombia: 20 muertos en Cajibío"]),
+                     (True, ["The deadliest attack of 2026 kills 25 in Colombia", "Peor masacre de 2026 en Colombia: 14 muertos", "Six killed in one of the worst attacks in Cauca, Colombia"])):
+    check('a year-end list is not an attack, one attack is (%s)' % want, all(G.mass_casualty(t) == want for t in titles), titles)
+STORE.clear()
+r = scan(CT, rows([('Crisis económica en Irán: inflación y costo de vida se agravan', 'El Tiempo'), ('Capturado Cogollo, señalado de enviar cocaína desde Urabá', 'Caracol Radio'),
+                   ('Two Venezuelan soldiers killed by mine near Colombian border', 'Yeni Safak'), ('Mueren dos militares venezolanos en la frontera con Colombia', 'El Universal')]))
+act = {a: v.get('article_count', 0) for a, v in r['actor_summaries'].items()}
+check('inflation in Iran is not a Colombian trade story, cocaine in Uraba is', act['coca_trade'] == 1, act)
+check('Venezuelan soldiers are not Colombian forces', 'forces_killed' not in tw(r), tw(r))
 print('US PRESSURE OVER DRUGS')
 STORE.clear()
 scan(CT, rows([('US decertifies Colombia in drug war', 'AP'), ('Estados Unidos descertifica a Colombia', 'El Tiempo')]))
