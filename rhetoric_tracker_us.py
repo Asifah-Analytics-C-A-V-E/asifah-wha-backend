@@ -2930,6 +2930,12 @@ def run_us_rhetoric_scan(force=False):
         print("[US Rhetoric] Phase 1: fetching articles...")
         articles = _fetch_all_articles()
         print(f"[US Rhetoric] Total articles fetched: {len(articles)}")
+        try:                        # Dec 26 2026: year-end lists are not this week's news
+            from look_back import drop_look_backs
+            articles, _look_backs = drop_look_backs(articles)
+            print(f"[US Rhetoric] Year-end lists left out: {_look_backs}")
+        except Exception as e:
+            print(f"[US Rhetoric] look back rule skipped: {str(e)[:80]}")
 
         # Phase 2: classify by actor
         print("[US Rhetoric] Phase 2: classifying by actor...")
