@@ -316,7 +316,7 @@ RIPPLES = {
                        'It shows what US support looks like when no US soldier is on the ground.',
                        'Does the US flight ban end on March 2, or does it get longer again?'),
         'dominican_republic': _r('A closed crossing raises food and fuel prices on the Haitian side within days.',
-                                 'About 380,000 deportations in eleven months strain both sides of the island.',
+                                 'About 380,000 deportations in eleven months, by the Dominican count, strain both sides of the island.',
                                  'The Dominican Republic is one of the main tourist and trade hubs of the Caribbean, and it shares this border.',
                                  '--',
                                  'What does Santo Domingo do if fighting reaches the border?'),

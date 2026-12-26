@@ -214,7 +214,7 @@ PAIRS = [
        note='The fight is in Haiti, not in El Salvador. Four Salvadoran technicians are still missing.'),
     _P('dominican_republic<>haiti', 'dyad', 'Dominican Republic', DO, 'Haiti (the border · deportations)', HT, ['haiti'],
        [('actor', 'haiti', 'dominican_republic', 'pair')], 'haiti',
-       note='About 380,000 deportations in 2026, and 10,000 soldiers on the border since October.'),
+       note='About 380,000 deportations from January to November 2026 by the Dominican count, and 10,000 soldiers on the border since October.'),
     _P('china<>panama', 'dyad', 'China', CN, 'Panama (the ports fight)', PA, ['panama'],
        [('actor', 'panama', 'china_panama', 'pair')], 'panama',
        note='Panama left the Belt and Road and annulled the Hutchison concessions; Beijing warned of a "heavy price".'),

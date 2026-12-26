@@ -262,7 +262,7 @@ FACTS = {
     'haiti': {
         'as_of': '2026-12-26',
         'lines': [
-            ('About 283,000 people were sent back to Haiti in 2026, almost all from the Dominican Republic.', 'IOM and OCHA figures, Dec 2026'),
+            ('The UN migration agency counted more than 283,000 forced returns to Haiti from all countries in 2026, about 98 of every 100 from the Dominican Republic.', 'IOM, Dec 1 2026'),
             ('US Temporary Protected Status for Haiti ended on Jul 27 2026.', 'US Department of Homeland Security notice, 2026'),
             ('US border data does not break Haitians out: CBP counts them under "Other".', 'CBP encounters data'),
         ],

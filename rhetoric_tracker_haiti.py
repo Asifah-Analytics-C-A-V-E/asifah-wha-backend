@@ -5,8 +5,8 @@ Asifah Analytics -- WHA backend -- built Dec 26 2026 (shared engine: wha_rhetori
 THE SO WHAT (why Haiti matters)
   Local:    Gangs hold about half of the capital. A prime minister governs with no
             elected parliament and no president. Five separate forces fight the gangs.
-  Regional: The Dominican Republic shares the island. It deports about 380,000 people
-            a year and keeps soldiers on the border. El Salvador fights here with its
+  Regional: The Dominican Republic shares the island. Its agency counts about
+            380,000 deportations a year, and it keeps soldiers on the border. El Salvador fights here with its
             own army, far from home and outside UN command.
   Global:   Haiti tests whether a small state can break armed gangs abroad with the
             methods it used at home, and whether a UN-backed force can hold what it takes.
@@ -244,7 +244,7 @@ MEANINGS = {
         'not_implied': 'A statement of support is not a new step. Troops, sanctions or a change to the flight ban are.',
     },
     'dominican': {
-        'plain': ('The Dominican Republic deported about 380,000 people to Haiti from January to November 2026 and sent 10,000 soldiers '
+        'plain': ('The Dominican migration agency counted about 380,000 deportations of foreigners from January to November 2026. The country sent 10,000 soldiers '
                   'to the border in October. It also gives El Salvador logistics and intelligence.'),
         'regional': 'Every person who is sent back arrives in a country where 1.5 million have already lost their homes.',
         'not_implied': 'Daily deportations are the normal state of this border. A closed crossing or shots across it is a change.',
@@ -393,7 +393,7 @@ CONFIG = {
         ('us', 'us_haiti', 'fragile_state',
          'Washington flies in supplies and backs the foreign forces, but does not take an active part in the fight. It also deports people to Haiti.'),
         ('dominican_republic', 'dominican_republic', 'border_pressure',
-         'The Dominican Republic deports about 380,000 people a year to Haiti and guards the border with soldiers. It also helps El Salvador\'s troops.'),
+         'The Dominican Republic counts about 380,000 deportations a year and guards the border with soldiers. It also helps El Salvador\'s troops.'),
     ],
     'spoke_options': {
         'el_salvador': {'lines': {
