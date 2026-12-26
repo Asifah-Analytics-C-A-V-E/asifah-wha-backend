@@ -267,6 +267,14 @@ FACTS = {
             ('US border data does not break Haitians out: CBP counts them under "Other".', 'CBP encounters data'),
         ],
     },
+    'colombia': {
+        'as_of': '2026-12-26',
+        'lines': [
+            ('About 2.84 million Venezuelans live in Colombia, more than in any other country.', 'La Opini\u00f3n (C\u00facuta), Sep 2026'),
+            ('From January to November 2026, 36,200 people were driven from home in mass events inside Colombia.', 'OCHA, Dec 23 2026'),
+            ('US border data does not break Colombians out: CBP counts them under "Other".', 'CBP encounters data'),
+        ],
+    },
     'bolivia': {
         'as_of': '2026-12-21',
         'lines': [

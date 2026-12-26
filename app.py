@@ -45,7 +45,7 @@ CONFLICT % BASE SCORES (higher = worse):
   venezuela  70  -- post-Maduro transition, armed factions, US involvement
   cuba       45  -- declining regime, blackouts, protest suppression
   peru       42  -- presidential instability, mining-region violence, VRAEM
-  colombia   40  -- ELN/FARC active, state functioning
+  colombia   40  -- seven armed groups, about 29,000 members on the army count; drones; state functioning
   mexico     38  -- cartel military ops, state not collapsed
   brazil     20  -- regional power, low kinetic risk
   panama     18  -- functioning state, Canal sovereignty pressure
@@ -265,7 +265,7 @@ CORS(app, resources={r"/*": {"origins": "*"}})
 # CONFIGURATION
 # ========================================
 
-VERSION = '1.8.0'   # Dec 26 2026: El Salvador landing card; Haiti and El Salvador rhetoric trackers; Haiti's searches and text brought up to date | 1.7.7 Dec 24 2026 (c): adult and spam posts dropped before scoring | 1.7.6 Dec 24 2026 (b): public headline lists show news outlets only (saved reads too) | 1.7.5 Dec 24 2026: threat reads carry 'articles', the plain article list the stability pages print (no extra requests, never scored) | 1.7.4 Dec 23 2026: landing cards -- refresh twice a day per country (skip-if-fresh + Redis lock, no rescan per deploy), page views never scan a stale read, force gate per window, 24h/48h/30d scans stored apart from the 7-day read | 1.7.3 Dec 21 2026 (c): shared hazard watch (USGS quakes, GDACS alerts, ReliefWeb v2 when an appname is set) for the Bolivia and Honduras stability pages | 1.7.2 Dec 21 2026 (b): Honduras rhetoric tracker + shared migration watch | 1.7.1 Dec 21 2026: Bolivia rhetoric tracker (shared engine) | 1.7.0 Dec 6 2026 (b): Honduras + Bolivia landing cards (threat scan, travel advisory, military pressure) | 1.6.9 Dec 6 2026: Panama -- rhetoric tracker (shared engine) + canal watch (Gatun Lake, draft limits, PortWatch ship counts) | 1.6.8 Nov 6 2026: card scores kept 36h, page loads never scan, no made-up % for unscanned cards, /api/wha/cache-status | 1.6.7 Nov 4 2026 (late night): polar gateways | 1.6.6 Canada + Paraguay rhetoric trackers | 1.6.5 Nov 4 2026 (eve): Mexico + Argentina rhetoric trackers (shared engine) | 1.6.4 Nov 4 2026 (late): Hizballah LatAm module | 1.6.3 Nov 4 2026: regional sweep drops stale items (>10d) and counts real outlets behind Google News (evidence_gate) | 1.6.2 Nov 3 2026: WHA market quotes (6 pulses) | advisories from the State Dept JSON feed (matches ME) | Argentina/Paraguay/Canada, NOTAM route, military key, advisories | Nov 1 2026: Flight Watch (first flight sensor) | Oct 3 2026 -- one derived User-Agent (was hardcoded 1.0)
+VERSION = '1.9.0'   # Dec 26 2026 (b): Colombia -- rhetoric tracker, hazard and migration rows, landing card brought up to date | 1.8.0 Dec 26 2026: El Salvador landing card; Haiti and El Salvador rhetoric trackers; Haiti's searches and text brought up to date | 1.7.7 Dec 24 2026 (c): adult and spam posts dropped before scoring | 1.7.6 Dec 24 2026 (b): public headline lists show news outlets only (saved reads too) | 1.7.5 Dec 24 2026: threat reads carry 'articles', the plain article list the stability pages print (no extra requests, never scored) | 1.7.4 Dec 23 2026: landing cards -- refresh twice a day per country (skip-if-fresh + Redis lock, no rescan per deploy), page views never scan a stale read, force gate per window, 24h/48h/30d scans stored apart from the 7-day read | 1.7.3 Dec 21 2026 (c): shared hazard watch (USGS quakes, GDACS alerts, ReliefWeb v2 when an appname is set) for the Bolivia and Honduras stability pages | 1.7.2 Dec 21 2026 (b): Honduras rhetoric tracker + shared migration watch | 1.7.1 Dec 21 2026: Bolivia rhetoric tracker (shared engine) | 1.7.0 Dec 6 2026 (b): Honduras + Bolivia landing cards (threat scan, travel advisory, military pressure) | 1.6.9 Dec 6 2026: Panama -- rhetoric tracker (shared engine) + canal watch (Gatun Lake, draft limits, PortWatch ship counts) | 1.6.8 Nov 6 2026: card scores kept 36h, page loads never scan, no made-up % for unscanned cards, /api/wha/cache-status | 1.6.7 Nov 4 2026 (late night): polar gateways | 1.6.6 Canada + Paraguay rhetoric trackers | 1.6.5 Nov 4 2026 (eve): Mexico + Argentina rhetoric trackers (shared engine) | 1.6.4 Nov 4 2026 (late): Hizballah LatAm module | 1.6.3 Nov 4 2026: regional sweep drops stale items (>10d) and counts real outlets behind Google News (evidence_gate) | 1.6.2 Nov 3 2026: WHA market quotes (6 pulses) | advisories from the State Dept JSON feed (matches ME) | Argentina/Paraguay/Canada, NOTAM route, military key, advisories | Nov 1 2026: Flight Watch (first flight sensor) | Oct 3 2026 -- one derived User-Agent (was hardcoded 1.0)
 
 # v1.3.1 (Oct 3 2026) -- the UA now derives from VERSION above.
 # WHA was already the cleanest backend on the platform: two call sites, both
@@ -597,7 +597,7 @@ _PI_EXTRA_TERMS = {
     'haiti': ('haitian', 'port-au-prince', 'viv ansanm'),
     'el_salvador': ('salvadoran', 'san salvador', 'bukele'),
     'panama': ('panamanian', 'panama canal', 'mulino'),
-    'colombia': ('colombian', 'bogota', 'petro', 'farc', 'eln'),
+    'colombia': ('colombian', 'bogota', 'de la espriella', 'farc', 'eln', 'clan del golfo', 'catatumbo'),
     'mexico': ('mexican', 'mexico city', 'sheinbaum', 'cartel', 'sinaloa', 'cjng'),
     'brazil': ('brazilian', 'brasilia', 'lula', 'bolsonaro', 'sao paulo', 'rio de janeiro'),
     'us': ('u.s.', 'united states', 'american', 'washington', 'white house', 'pentagon',
@@ -881,48 +881,55 @@ COUNTRY_CONFIG = {
         'name': 'Colombia',
         'flag': '🇨🇴',
         'base_conflict_pct': 40,
-        'context': 'ELN and FARC dissidents active. Functioning state conducting military operations. US military advisors present. Venezuela border tension.',
+        'context': ('Colombia fights seven organized armed groups with about 29,000 members on the army count. Two of the biggest are the Clan del '
+                    'Golfo and the ELN. President De la Espriella took office on August 7, 2026, and ended peace talks. The groups now attack with '
+                    'cheap drones. US soldiers train Colombian troops. The Venezuela border is where the ELN hides, trades and moves.'),
         'labels': {
             'low':    'Managed Conflict',
             'medium': 'Elevated Violence',
             'high':   'Conflict Surge',
             'surge':  'Crisis'
         },
+        # v1.9.0 (Dec 26 2026): the new government, the drone war and both borders. Same number of searches as before.
         'gdelt_queries_en': [
-            'colombia ELN attack military',
-            'colombia FARC dissident operation',
-            'colombia military operation guerrilla',
-            'colombia US military advisors',
-            'colombia venezuela border military',
-            'colombia cartel clan del golfo',
-            'colombia peace negotiation breakdown',
-            'colombia security forces attack',
+            'colombia ELN attack',
+            'colombia FARC dissident attack',
+            'colombia drone attack soldiers',
+            'colombia US troops training strikes',
+            'colombia venezuela border ELN',
+            'colombia clan del golfo',
+            'colombia de la espriella security',
+            'colombia displaced catatumbo cauca',
         ],
         'gdelt_queries_es': [
-            'colombia eln ataque militar',
-            'colombia farc disidentes operacion',
-            'colombia ejercito operacion guerrilla',
-            'colombia frontera venezuela militar',
-            'colombia clan del golfo operacion',
+            'colombia eln ataque',
+            'colombia disidencias farc ataque',
+            'colombia ataque drones ejercito',
+            'colombia frontera venezuela eln',
+            'colombia clan del golfo',
         ],
         'newsapi_queries': [
-            'Colombia ELN FARC military operation',
-            'Colombia guerrilla attack security forces',
-            'Colombia US military advisors',
+            'Colombia ELN attack',
+            'Colombia drone attack soldiers',
+            'Colombia De la Espriella United States',
             'Colombia Venezuela border violence',
         ],
         'rss_feeds': [
-            'https://news.google.com/rss/search?q=colombia+ELN+OR+FARC+military+OR+guerrilla+attack&hl=en&gl=US&ceid=US:en',
+            'https://news.google.com/rss/search?q=colombia+ELN+OR+FARC+OR+drone+OR+guerrilla+attack&hl=en&gl=US&ceid=US:en',
+            'https://news.google.com/rss/search?q=colombia+eln+OR+disidencias+OR+%22clan+del+golfo%22+ataque&hl=es-419&gl=CO&ceid=CO:es-419',
+            'https://news.google.com/rss/search?q=site:eltiempo.com+OR+site:elespectador.com+OR+site:elcolombiano.com+orden+publico&hl=es-419&gl=CO&ceid=CO:es-419',
         ],
         'keywords_escalation': [
             'eln attack', 'farc dissident', 'guerrilla attack', 'colombia bomb',
-            'colombia ambush', 'colombia military casualties', 'pipeline attack',
-            'colombia peace breakdown', 'colombia ceasefire collapse',
-            'clan del golfo attack', 'colombia massacre',
+            'colombia ambush', 'colombian soldiers killed', 'soldiers killed in colombia', 'pipeline attack',
+            'colombia drone attack', 'drone attack in colombia', 'ataque con drones', 'ataque con dron',
+            'soldados muertos', 'soldados asesinados', 'policias asesinados', 'carro bomba', 'colombia car bomb',
+            'clan del golfo attack', 'ataque del eln', 'colombia massacre', 'masacre en', 'paro armado', 'armed strike',
+            'desplazamiento masivo', 'us strike in colombia', 'us strikes in colombia',
         ],
         'keywords_stability': [
             'colombia ceasefire', 'colombia peace talks', 'colombia negotiations',
-            'eln ceasefire', 'colombia security improvement', 'guerrilla surrender',
+            'eln ceasefire', 'cese al fuego', 'colombia security improvement', 'guerrilla surrender', 'desmovilizacion',
         ],
         'score_modifiers': {
             'eln_attack': -10,
@@ -2685,6 +2692,13 @@ try:
     register_el_salvador_rhetoric_endpoints(app, force_gate=_public_force_allowed)
 except Exception as _svr_err:
     print(f'[WHA Backend] WARNING: El Salvador rhetoric tracker unavailable ({_svr_err})')
+# v1.9.0 (Dec 26 2026): Colombia on the shared engine. It rests at L3 while the war goes on (colombia_hold.py).
+# One scan every 12 hours, the first about 12 minutes after a start.
+try:
+    from rhetoric_tracker_colombia import register_colombia_rhetoric_endpoints
+    register_colombia_rhetoric_endpoints(app, force_gate=_public_force_allowed)
+except Exception as _cor_err:
+    print(f'[WHA Backend] WARNING: Colombia rhetoric tracker unavailable ({_cor_err})')
 # v1.7.3 (Dec 21 2026): shared hazard watch for WHA stability pages (stats only): USGS
 # earthquakes by bounding box, GDACS alerts naming the country, ReliefWeb v2 reports once
 # RELIEFWEB_APPNAME is set. One cycle every 12 hours, skipped when the stored read is fresh.

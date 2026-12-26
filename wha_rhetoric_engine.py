@@ -57,7 +57,7 @@ from urllib.parse import quote_plus
 
 import requests
 
-__version__ = '1.3.0'   # Dec 26 2026: a country can carry a held level (config 'hold', Haiti: haiti_hold.py), a tripwire can be a pattern as well as a phrase, French GDELT searches, and three more hubs use hub_spokes.py | Dec 23 2026: a spoke's evidence must name BOTH sides (hub and home country); with none, the spoke reports no evidence and the wheel shows it quiet | 1.1.2 Dec 21 2026: spoke lines name the reporting behind them (headline + outlet, or tripwire + outlets) and carry up to 3 evidence items | 1.1.1 Dec 6 2026 (b): optional 4th item on a Google query = edition code (Chinese-language search for Panama) | 1.1.0 Dec 6 2026: voice-of lane, historical-year guard, ripple chains, unasked question (wha_discipline) | v1.0.2 Nov 11 2026: the theatre read names what happened instead of 'X reads level N this cycle' | v1.0.1 Nov 4 2026 night: no duplicate So What when an event bullet already covers its vector
+__version__ = '1.4.0'   # Dec 26 2026 (b): a country's options for a line can be a function of the week's articles (Colombia: a US strike with Bogota's approval is support), and Colombia's armed groups use hub_spokes.py | 1.3.0 Dec 26 2026: a country can carry a held level (config 'hold', Haiti: haiti_hold.py), a tripwire can be a pattern as well as a phrase, French GDELT searches, and three more hubs use hub_spokes.py | Dec 23 2026: a spoke's evidence must name BOTH sides (hub and home country); with none, the spoke reports no evidence and the wheel shows it quiet | 1.1.2 Dec 21 2026: spoke lines name the reporting behind them (headline + outlet, or tripwire + outlets) and carry up to 3 evidence items | 1.1.1 Dec 6 2026 (b): optional 4th item on a Google query = edition code (Chinese-language search for Panama) | 1.1.0 Dec 6 2026: voice-of lane, historical-year guard, ripple chains, unasked question (wha_discipline) | v1.0.2 Nov 11 2026: the theatre read names what happened instead of 'X reads level N this cycle' | v1.0.1 Nov 4 2026 night: no duplicate So What when an event bullet already covers its vector
 
 try:
     import feedparser
@@ -227,6 +227,7 @@ HOME_WORDS = {
     'argentina': ('argentina', 'argentino', 'argentinos', 'argentinas', 'argentine', 'buenos aires', 'casa rosada'),
     'bolivia':   ('bolivia', 'boliviano', 'boliviana', 'bolivianos', 'bolivianas', 'bolivian', 'la paz'),
     'canada':    ('canada', 'canadian', 'canadians', 'canadien', 'canadienne', 'ottawa'),
+    'colombia':  ('colombia', 'colombian', 'colombians', 'colombiano', 'colombiana', 'colombianos', 'colombianas', 'bogota'),
     'el_salvador': ('el salvador', 'salvadoran', 'salvadorans', 'salvadoreno', 'salvadorena', 'salvadorenos', 'bukele', 'san salvador'),
     'haiti':     ('haiti', 'haitian', 'haitians', 'haitiano', 'haitiana', 'haitianos', 'haitien', 'haitienne', 'haitiens', 'port-au-prince', 'puerto principe'),
     'honduras':  ('honduras', 'hondureno', 'hondurena', 'hondurenos', 'hondurenas', 'honduran', 'tegucigalpa'),
@@ -247,9 +248,10 @@ HUB_WORDS = {
     'dominican_republic': ('dominican republic', 'republica dominicana', 'dominican', 'dominicano', 'dominicana', 'santo domingo',
                            'abinader', 'republique dominicaine'),
     'haiti_gangs': ('gang', 'gangs', 'viv ansanm', 'pandillas', 'bandas', 'bandits', '400 mawozo', 'gran grif', 'barbecue'),
+    'colombia_groups': ('eln', 'disidencias', 'disidentes', 'dissidents', 'clan del golfo', 'farc', 'guerrilla', 'guerrillas', 'mordisco'),
 }
 # Hubs whose line hub_spokes.py reads from every article that names both sides.
-SHARED_LINE_HUBS = ('china', 'el_salvador', 'dominican_republic', 'haiti_gangs')
+SHARED_LINE_HUBS = ('china', 'el_salvador', 'dominican_republic', 'haiti_gangs', 'colombia_groups')
 
 
 def article_names_pair(text, hub_words, home_words):
@@ -571,13 +573,21 @@ class CountryRhetoricTracker:
         now = datetime.now(timezone.utc).isoformat()
         for hub, actor, rel, why in self.c.get('spokes', []):
             more = (self.c.get('spoke_options') or {}).get(hub) or {}      # the country's own plain sentences
+            pool = articles
+            if callable(more):                 # v1.4.0: options read from this week's articles
+                try:
+                    more = dict(more(articles or []))
+                    pool = more.pop('articles', articles)
+                except Exception as e:
+                    self.log('%s options skipped: %s' % (hub, str(e)[:80]))
+                    more = {}
             # Dec 24 2026: the US line reads every article that names both sides,
             # not only the ones sorted to one actor, and says whether it is
             # pressure, support, talks or a pullback (us_spokes.py, shared).
             if hub == 'us' and articles is not None:
                 try:
                     import us_spoke_countries
-                    if us_spoke_countries.run(self.slug, articles, node_class=rel, why=why, **more):
+                    if us_spoke_countries.run(self.slug, pool, node_class=rel, why=why, **more):
                         written.append(hub)
                         continue
                 except Exception as e:
@@ -590,7 +600,7 @@ class CountryRhetoricTracker:
                     t.get('actor') == actor and t.get('grade') == 'corroborated' for t in tripwires_global)):
                 try:
                     import hub_spokes
-                    if hub_spokes.update(hub, self.slug, articles, node_class=rel, why=why,
+                    if hub_spokes.update(hub, self.slug, pool, node_class=rel, why=why,
                                          source='rhetoric_tracker_%s' % self.slug, **more):
                         written.append(hub)
                         continue
@@ -653,6 +663,17 @@ class CountryRhetoricTracker:
                     ttl_hours=SPOKE_TTL_HOURS):
                 written.append(hub)
         return written
+
+    def write_neighbor_spokes(self, articles):
+        """v1.4.0: a line that this tracker reads for a neighbor, from articles it already
+        has (Colombia reads its armed groups' line to Venezuela)."""
+        for hub, country, rel, why, opts in self.c.get('neighbor_spokes', []):
+            try:
+                import hub_spokes
+                hub_spokes.update(hub, country, articles, node_class=rel, why=why,
+                                  source='rhetoric_tracker_%s' % self.slug, **opts)
+            except Exception as e:
+                self.log('%s line for %s skipped: %s' % (hub, country, str(e)[:80]))
 
     # ── the scan ────────────────────────────────────────────────────
     def scan(self, force=False, days=7):
@@ -845,6 +866,7 @@ class CountryRhetoricTracker:
         top_signals = [theatre_sig] + top_signals
 
         spokes = self.write_spokes(summaries, tripwires_global, kept)
+        self.write_neighbor_spokes(kept)
         for key, ids in (self.c.get('fingerprints') or {}).items():
             hit = [i for i in ids if i in ctx['corro_ids']]
             if hit:
