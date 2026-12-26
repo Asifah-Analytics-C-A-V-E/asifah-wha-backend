@@ -45,7 +45,7 @@ import haiti_hold
 from wha_rhetoric_engine import CountryRhetoricTracker
 from wha_ripples import RIPPLES, UNASKED, RIPPLES_AS_OF
 
-VERSION = '1.0.0'
+VERSION = '1.0.1'
 
 
 def _p(*patterns):
@@ -143,6 +143,7 @@ ACTORS = {
         'baseline': 5,
         'keywords': ['united states', 'etats-unis', 'estados unidos', 'eeuu', 'washington', 'trump', 'rubio', 'landau', 'state department', 'embassy',
                      'faa', 'tps', 'temporary protected status', 'deportation', 'deported', 'c-130', 'coast guard', 'southcom', 'marines'],
+        'requires_home': True,
         'requires_any': ['united states', 'etats-unis', 'estados unidos', 'eeuu', 'ee.uu.', 'u.s.', 'us', 'american', 'americain', 'americaine', 'americans',
                          'washington', 'trump', 'rubio', 'landau', 'faa', 'tps', 'southcom'],
         'tripwires': [
@@ -369,12 +370,15 @@ CONFIG = {
         'salvadoran_pullout': _p(r"\bwill\b|\bwould\b|\bcould\b|\bif\b|\bwhen\b|\buntil\b|\breplac\w*|\breempla\w*|\brelev\w*|\brotat\w*|\bvolunt\w*|\bchose\b|\boptar\w*|\bcuando\b|\bhasta\b"),
         'government_falls': _p(r"\bcalls? (?:for|on)\b|\bdemand\w*|\burge\w*|\bformer\b|\bhenry\b|\bmoise\b|\bif\b|\bcould\b|\bmay\b|\bdenies\b|\brefus\w*"),
         'salvadoran_offensive': _p(r"\bcharm offensive\b"),
-        'force_grows': _p(r"\bwill\b|\bpledg\w*|\bplan\w*|\bto deploy\b|\bpromis\w*"),
+        # Salvadorans who go home or rotate are not a bigger UN-backed force.
+        'force_grows': _p(r"\bsalvador\w*|\bbukele\b|\breturn\w*|\bgo(?:es|ing)? home\b|\bregres\w*|\brentr\w*|\bwill\b|\bpledg\w*|\bplan\w*|\bto deploy\b|\bpromis\w*"),
         'technicians_freed': _p(r"\buntil\b|\bwhen\b|\bunless\b|\bif\b|\bdemand\w*|\bstill missing\b|\bhasta\b|\bcuando\b"),
         'us_force': _p(r"\bno (?:us|u\.s\.|american)\b|\brule\w* out\b|\bwon't\b|\bnot\b|\bcould\b|\bwould\b|\b19(?:15|34|94)\b|\bin 2004\b"),
         'famine': _p(r"\brisk\b|\bbrink\b|\bcould\b|\bwarn\w*|\bsudan\b|\bgaza\b"),
         'vote_postponed': _p(r"\bnot\b|\bno\b|\bwill not\b|\bn'est pas\b|\bcould\b|\bmay\b|\bif\b"),
     },
+    'hold_l5_note': ('L5 needs one of three events, reported by two or more outlets: the government falls, gangs take the airport or '
+                     'the fuel port, or a foreign force leaves with no replacement. This scan found none.'),
     'red_lines': RED_LINES, 'green_lines': GREEN_LINES,
     'meanings': MEANINGS, 'tripwire_plain': TRIPWIRE_PLAIN, 'tripwire_meaning': TRIPWIRE_MEANING,
     'actor_meaning': {'gangs': 'gangs', 'el_salvador_force': 'el_salvador', 'un_force': 'un_force', 'haiti_state': 'politics',

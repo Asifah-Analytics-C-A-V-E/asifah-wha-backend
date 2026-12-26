@@ -44,7 +44,7 @@ from wha_ripples import RIPPLES, UNASKED, RIPPLES_AS_OF
 from wha_migration_watch import (migration_actor, migration_read, migration_signal,
                                  MIGRATION_TRIPWIRE_PLAIN)
 
-VERSION = '1.0.0'
+VERSION = '1.0.1'
 
 
 def _p(*patterns):
@@ -85,7 +85,7 @@ ACTORS = {
     },
     'haiti_mission': {
         'name': 'The Army in Haiti', 'flag': '🇭🇹', 'icon': '🪖', 'vector': 'haiti',
-        'role': 'About 2,000 to 2,500 Salvadoran soldiers who fight the gangs in Port-au-Prince since November 2026',
+        'role': 'About 2,000 to 2,500 Salvadoran soldiers who fight the gangs in Port-au-Prince. The first arrived on October 22, 2026',
         'baseline': 7,
         'keywords': ['haiti', 'port-au-prince', 'puerto principe', 'fuerza armada', 'tropas', 'troops', 'soldados', 'soldiers', 'tecnicos secuestrados',
                      'gang suppression force'],
@@ -132,6 +132,7 @@ ACTORS = {
         'baseline': 6,
         'keywords': ['estados unidos', 'eeuu', 'ee.uu.', 'united states', 'washington', 'trump', 'rubio', 'embajada', 'embassy', 'deportados', 'deportees', 'cecot',
                      'tps', 'aranceles', 'tariffs', 'comalapa'],
+        'requires_home': True,
         'requires_any': ['estados unidos', 'eeuu', 'ee.uu.', 'united states', 'u.s.', 'us', 'washington', 'trump', 'rubio', 'american', 'americans', 'estadounidense'],
         'tripwires': [
             ('us_rupture', 3, _p(r"\b(?:us|u\.s\.|united states|washington|trump|estados unidos)\b[^.]{0,40}\bsan(?:ctions?|ctioned|ciona\w*)\b[^.]{0,40}\b(?:bukele|el salvador|salvadoran|salvadoren\w+)\b", r"\b(?:us|u\.s\.|washington|estados unidos)\b[^.]{0,30}\b(?:suspends?|cuts?|suspende|corta)\b[^.]{0,20}\b(?:aid|visas?|ayuda)\b[^.]{0,30}\bel salvador\b")),

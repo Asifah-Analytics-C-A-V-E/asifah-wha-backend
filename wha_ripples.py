@@ -24,7 +24,7 @@ claims are attributed. '--' means the scale genuinely does not apply.
 COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 """
 
-__version__ = '1.4.0'   # Dec 26 2026: Haiti and El Salvador | 1.3.0 Dec 21 2026 (b): Honduras | 1.2.0 Dec 21 2026: Bolivia | 1.1.0 Dec 6 2026 (b): Panama
+__version__ = '1.5.0'   # Dec 26 2026 (b): Colombia | 1.4.0 Dec 26 2026: Haiti and El Salvador | 1.3.0 Dec 21 2026 (b): Honduras | 1.2.0 Dec 21 2026: Bolivia | 1.1.0 Dec 6 2026 (b): Panama
 RIPPLES_AS_OF = '2026-12-19'
 
 
@@ -62,6 +62,9 @@ UNASKED = {
     'haiti': ('If Bukele pulls his troops out after his vote on February 28, 2027, who holds the ground before Haiti votes on '
               'July 18? No report says that he plans to. But the UN-backed force is a little over half full, its mandate ends on '
               'March 31, and nobody has named a third option.'),
+    'colombia': ('If the United States helps to strike the ELN on both sides of the Venezuelan border, where do the fighters go next? '
+                 'They have moved before, across that border and back. Ecuador, Brazil, Panama and Nicaragua are all on the map, and none '
+                 'of them asked for this war.'),
     'el_salvador': ('If Bukele pulls his troops out of Haiti after his vote on February 28, 2027, who holds the ground before Haiti '
                     'votes on July 18? And if they stay, how many soldiers can he lose before the war abroad costs him at home?'),
     'honduras': ('If Honduras goes back to Taiwan, does Beijing make it pay -- and if Washington keeps deporting '
@@ -286,6 +289,65 @@ RIPPLES = {
     },
     # ═══════════════════════════════════════════════════════════════════
     # Dec 21 2026 (b): Honduras (facts as of Dec 21 2026; re-verify ~Feb 4 2027)
+    # Dec 26 2026 (b): Colombia (facts as of Dec 26 2026; re-verify ~Feb 9 2027)
+    'colombia': {
+        'attacks': _r('Soldiers, police and villages live under small drones that drop explosives.',
+                      'Groups in Ecuador, Mexico and Brazil use the same cheap weapon.',
+                      'Armies across the Americas look for drone defence, and Ukraine and Israel offer it.',
+                      'The lessons of the drone war in Ukraine now reach armed groups far from it.',
+                      'Who sells the drones, and who trains the pilots?'),
+        'eln': _r('The ELN fights the army and a FARC dissident front in Catatumbo, and civilians pay for it.',
+                  'It has lived on both sides of the Venezuelan border for years. Now it is hit on both.',
+                  'If its leaders leave Cuba and Venezuela, a new host inherits the problem.',
+                  '--',
+                  'If the fighters lose Venezuela, which border do they cross next?',
+                  'Who can speak for the ELN if its leaders scatter?'),
+        'farc_dissidents': _r('Their factions hold routes in Cauca, Nari\u00f1o and the Amazon.',
+                              'Some fight and trade across the borders with Ecuador, Venezuela and Brazil.',
+                              'They show other peace deals what happens when part of an army does not come in.',
+                              '--',
+                              'Do the two largest factions fight each other, or join against the army?'),
+        'clan_del_golfo': _r('It is the largest group, and it is quieter than the others. Quiet can mean control.',
+                             'It controls much of the way to the Dari\u00e9n Gap, so Panama feels it first.',
+                             'It moves cocaine by sea toward Central America, the United States and Europe.',
+                             'Cocaine and illegal gold link it to markets far away.',
+                             'Why is the largest group so quiet while the others attack?'),
+        'colombia_state': _r('The government chose force over talks. It says that it needs about 100,000 more troops.',
+                             'Ecuador and Peru watch whether strikes work better than talks.',
+                             'A government that asks Washington for help changes the mood of the whole region.',
+                             'It tests again whether air power can end a war with rural armed groups.',
+                             'What does the government do if the attacks do not fall in 2027?'),
+        'us_colombia': _r('US training and intelligence make strikes more exact. A US combat role would need the Senate.',
+                          'Venezuela, Ecuador and Panama plan for what a US strike would push across their borders.',
+                          'A strike that Bogot\u00e1 approves is support. A strike that it does not approve is an attack on a partner.',
+                          'It sets a pattern for US force against armed groups in friendly countries.',
+                          'Does the government send a request to the Senate, and does it have the votes?'),
+        'venezuela_border': _r('C\u00facuta and Arauca live from the border and suffer from it.',
+                               'Two armies hunt the same group from two sides. A mistake between them is the risk.',
+                               'Venezuela\u2019s new leaders show Washington that they act against the ELN.',
+                               '--',
+                               'Do the two armies talk to each other before they move?'),
+        'china_colombia': _r('China sells Colombia more than any other country does, and it builds Bogot\u00e1\u2019s metro.',
+                             'Panama already left the Belt and Road. Colombia could be next.',
+                             'A Colombian exit would be one more win for Washington in its own region.',
+                             'Taiwan watches every country that moves away from Beijing.',
+                             'What does China do to the metro if Colombia leaves the Belt and Road?'),
+        'israel_colombia': _r('Israeli drone defence could protect bases that drones hit often.',
+                              'Colombia joins Argentina and Paraguay as Israel\u2019s closest partners in South America.',
+                              '--',
+                              'Most countries keep their embassies in Tel Aviv. One more embassy in Jerusalem changes that count.',
+                              'Is there a signed defence contract, or only talks?'),
+        'coca_trade': _r('Coca pays the armed groups. Oil, coal and coffee pay the state.',
+                         'More cocaine moves through Ecuador, Venezuela and Central America when a route closes here.',
+                         'Washington said again in September 2026 that Colombia does not do enough against drugs, but it kept the aid.',
+                         'Colombia grows most of the world\u2019s coca, so a change here moves the price everywhere.',
+                         'Does aerial spraying come back, and does it lower the harvest?'),
+        'civilians': _r('Whole villages cannot leave, because armed groups or mines block the way.',
+                        'Families flee to Oca\u00f1a, C\u00facuta and across the border.',
+                        'Colombia also hosts about 2.8 million Venezuelans, many in the same towns.',
+                        'Aid money for Colombia competes with Sudan, Gaza and Ukraine.',
+                        'Which villages has no aid group reached this month?'),
+    },
     # Dec 26 2026: Haiti and El Salvador (facts as of Dec 26 2026; re-verify ~Feb 9 2027)
     'haiti': {
         'gangs': _r('Whole districts empty in days. The July 18 vote cannot happen in streets that gangs hold.',

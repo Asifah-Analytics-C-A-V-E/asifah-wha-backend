@@ -109,6 +109,17 @@ COUNTRIES = {
         ],
         'reliefweb_country_url': 'https://reliefweb.int/country/slv',
     },
+    'colombia': {
+        'name': 'Colombia', 'iso3': 'col',
+        'bbox': {'minlatitude': -4.3, 'maxlatitude': 13.0,
+                 'minlongitude': -79.8, 'maxlongitude': -66.8},
+        'aliases': ['colombia', 'bogota', 'bogot\u00e1', 'medellin', 'medell\u00edn', 'cali', 'choco', 'choc\u00f3', 'narino', 'nari\u00f1o'],
+        'seasons': [
+            'Two rainy seasons in the Andes, with floods and landslides: about March to May and September to December.',
+            'Dry season, with forest fires in the east and the Caribbean lowlands: about December to March.',
+        ],
+        'reliefweb_country_url': 'https://reliefweb.int/country/col',
+    },
     'honduras': {
         'name': 'Honduras', 'iso3': 'hnd',
         'bbox': {'minlatitude': 12.5, 'maxlatitude': 18.2,
