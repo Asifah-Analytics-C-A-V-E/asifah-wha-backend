@@ -57,7 +57,7 @@ from urllib.parse import quote_plus
 
 import requests
 
-__version__ = '1.2.0'   # Dec 23 2026: a spoke's evidence must name BOTH sides (hub and home country); with none, the spoke reports no evidence and the wheel shows it quiet | 1.1.2 Dec 21 2026: spoke lines name the reporting behind them (headline + outlet, or tripwire + outlets) and carry up to 3 evidence items | 1.1.1 Dec 6 2026 (b): optional 4th item on a Google query = edition code (Chinese-language search for Panama) | 1.1.0 Dec 6 2026: voice-of lane, historical-year guard, ripple chains, unasked question (wha_discipline) | v1.0.2 Nov 11 2026: the theatre read names what happened instead of 'X reads level N this cycle' | v1.0.1 Nov 4 2026 night: no duplicate So What when an event bullet already covers its vector
+__version__ = '1.3.0'   # Dec 26 2026: a country can carry a held level (config 'hold', Haiti: haiti_hold.py), a tripwire can be a pattern as well as a phrase, French GDELT searches, and three more hubs use hub_spokes.py | Dec 23 2026: a spoke's evidence must name BOTH sides (hub and home country); with none, the spoke reports no evidence and the wheel shows it quiet | 1.1.2 Dec 21 2026: spoke lines name the reporting behind them (headline + outlet, or tripwire + outlets) and carry up to 3 evidence items | 1.1.1 Dec 6 2026 (b): optional 4th item on a Google query = edition code (Chinese-language search for Panama) | 1.1.0 Dec 6 2026: voice-of lane, historical-year guard, ripple chains, unasked question (wha_discipline) | v1.0.2 Nov 11 2026: the theatre read names what happened instead of 'X reads level N this cycle' | v1.0.1 Nov 4 2026 night: no duplicate So What when an event bullet already covers its vector
 
 try:
     import feedparser
@@ -144,6 +144,12 @@ def has_phrase(text, phrase):
     return bool(rx.search(text))
 
 
+def has_any(text, patterns):
+    """True when the folded text holds one of the phrases, or matches one of the
+    compiled patterns (written for folded text: no accents, lower case)."""
+    return any(p.search(text) if hasattr(p, 'search') else has_phrase(text, p) for p in patterns)
+
+
 def article_text(a):
     """Title + description, folded. The source name is deliberately excluded."""
     return fold(' '.join(str(a.get(k) or '') for k in ('title', 'description', 'snippet')))
@@ -221,6 +227,8 @@ HOME_WORDS = {
     'argentina': ('argentina', 'argentino', 'argentinos', 'argentinas', 'argentine', 'buenos aires', 'casa rosada'),
     'bolivia':   ('bolivia', 'boliviano', 'boliviana', 'bolivianos', 'bolivianas', 'bolivian', 'la paz'),
     'canada':    ('canada', 'canadian', 'canadians', 'canadien', 'canadienne', 'ottawa'),
+    'el_salvador': ('el salvador', 'salvadoran', 'salvadorans', 'salvadoreno', 'salvadorena', 'salvadorenos', 'bukele', 'san salvador'),
+    'haiti':     ('haiti', 'haitian', 'haitians', 'haitiano', 'haitiana', 'haitianos', 'haitien', 'haitienne', 'haitiens', 'port-au-prince', 'puerto principe'),
     'honduras':  ('honduras', 'hondureno', 'hondurena', 'hondurenos', 'hondurenas', 'honduran', 'tegucigalpa'),
     'mexico':    ('mexico', 'mexican', 'mexicans', 'mexicano', 'mexicana', 'mexicanos', 'cdmx'),
     'panama':    ('panama', 'panameno', 'panamena', 'panamenos', 'panamanian'),
@@ -235,7 +243,13 @@ HUB_WORDS = {
     'iran':   ('iran', 'irani', 'iranian', 'iranies', 'teheran', 'tehran', 'hezbollah', 'hizbollah',
                'hizballah', 'hezbola', 'hizbola'),
     'israel': ('israel', 'israeli', 'israelies', 'israelis', 'netanyahu', 'tel aviv', 'jerusalen', 'jerusalem'),
+    'el_salvador': ('el salvador', 'salvadoran', 'salvadoreno', 'salvadorenos', 'salvadorena', 'bukele'),
+    'dominican_republic': ('dominican republic', 'republica dominicana', 'dominican', 'dominicano', 'dominicana', 'santo domingo',
+                           'abinader', 'republique dominicaine'),
+    'haiti_gangs': ('gang', 'gangs', 'viv ansanm', 'pandillas', 'bandas', 'bandits', '400 mawozo', 'gran grif', 'barbecue'),
 }
+# Hubs whose line hub_spokes.py reads from every article that names both sides.
+SHARED_LINE_HUBS = ('china', 'el_salvador', 'dominican_republic', 'haiti_gangs')
 
 
 def article_names_pair(text, hub_words, home_words):
@@ -334,7 +348,7 @@ class CountryRhetoricTracker:
 
     def fetch_gdelt(self, days=7):
         out = []
-        for lang, key in (('eng', 'gdelt_en'), ('spa', 'gdelt_es')):
+        for lang, key in (('eng', 'gdelt_en'), ('spa', 'gdelt_es'), ('fra', 'gdelt_fr')):
             for q in self.c.get(key, []):
                 try:
                     if _GDELT_GATEWAY:
@@ -465,9 +479,9 @@ class CountryRhetoricTracker:
         excl = self.c.get('exclusions', {})
         for aid, a in self.actors.items():
             for tw_id, sev, patterns in a.get('tripwires', []):
-                if any(has_phrase(text, x) for x in excl.get(tw_id, ())):
+                if has_any(text, excl.get(tw_id, ())):
                     continue
-                if any(has_phrase(text, p) for p in patterns):
+                if has_any(text, patterns):
                     fired.append((aid, tw_id, sev))
         return fired
 
@@ -556,13 +570,14 @@ class CountryRhetoricTracker:
         written = []
         now = datetime.now(timezone.utc).isoformat()
         for hub, actor, rel, why in self.c.get('spokes', []):
+            more = (self.c.get('spoke_options') or {}).get(hub) or {}      # the country's own plain sentences
             # Dec 24 2026: the US line reads every article that names both sides,
             # not only the ones sorted to one actor, and says whether it is
             # pressure, support, talks or a pullback (us_spokes.py, shared).
             if hub == 'us' and articles is not None:
                 try:
                     import us_spoke_countries
-                    if us_spoke_countries.run(self.slug, articles, node_class=rel, why=why):
+                    if us_spoke_countries.run(self.slug, articles, node_class=rel, why=why, **more):
                         written.append(hub)
                         continue
                 except Exception as e:
@@ -570,16 +585,17 @@ class CountryRhetoricTracker:
             # Dec 24 2026: the China line the same way (hub_spokes.py, shared), so
             # everyday trade reads as trade. A corroborated tripwire keeps the
             # older read below: that is where a real break shows first.
-            if hub == 'china' and articles is not None and not any(
-                    t.get('actor') == actor and t.get('grade') == 'corroborated' for t in tripwires_global):
+            # Dec 26 2026: Haiti's lines too. They always use the shared read.
+            if hub in SHARED_LINE_HUBS and articles is not None and (hub != 'china' or not any(
+                    t.get('actor') == actor and t.get('grade') == 'corroborated' for t in tripwires_global)):
                 try:
                     import hub_spokes
-                    if hub_spokes.update('china', self.slug, articles, node_class=rel, why=why,
-                                         source='rhetoric_tracker_%s' % self.slug):
+                    if hub_spokes.update(hub, self.slug, articles, node_class=rel, why=why,
+                                         source='rhetoric_tracker_%s' % self.slug, **more):
                         written.append(hub)
                         continue
                 except Exception as e:
-                    self.log('China spoke fell back to the older read: %s' % str(e)[:80])
+                    self.log('%s spoke fell back to the older read: %s' % (hub, str(e)[:80]))
             a = summaries.get(actor) or {}
             lvl = LEVEL_INT.get(a.get('level', 'low'), 0)
             # v1.2.0: only reporting that names both sides counts for the spoke
@@ -886,8 +902,19 @@ class CountryRhetoricTracker:
         # support. The raw level stays in result['level_gate'].
         try:
             import level_gate
-            result = level_gate.apply(result, self.slug,
-                                      ladder={k: {'label': v} for k, v in WHA_LABEL.items()})
+            # Dec 26 2026: a standing condition can hold the level (Haiti rests at L4).
+            floor_kw = {}
+            if self.c.get('hold'):
+                held = self.c['hold'](kept, redis_get, redis_set)
+                floor_kw = {'floor': held.get('floor'), 'floor_reason': held.get('reason', '')}
+                result['level_hold'] = held.get('info') or {}
+                if held.get('act'):
+                    result['level_act'] = held['act']
+                if held.get('floor') == 5:
+                    result['l5_gate'] = {'kinetic': True, 'any': True, 'humanitarian': False, 'economic': False,
+                                         'diplomatic': False, 'reason': held.get('reason', '')}
+            result = level_gate.apply(result, self.slug, ladder={k: {'label': v} for k, v in WHA_LABEL.items()},
+                                      name=self.name, **floor_kw)
             # Threats aimed at the country (SCORING_NOTES.md): a flag first, and L3 at most from a pattern.
             import threat_pairs
             result = threat_pairs.apply(result, self.slug, kept, ladder={k: {'label': v} for k, v in WHA_LABEL.items()})
@@ -1165,7 +1192,7 @@ class CountryRhetoricTracker:
                 'actors': len(self.actors), 'vectors': len(self.vectors),
                 'rss_feeds': list(self.c.get('rss_feeds', {}).keys()),
                 'google_queries': len(self.c.get('google_queries', [])),
-                'gdelt_queries': len(self.c.get('gdelt_en', [])) + len(self.c.get('gdelt_es', [])),
+                'gdelt_queries': sum(len(self.c.get(k, [])) for k in ('gdelt_en', 'gdelt_es', 'gdelt_fr')),
                 'newsapi_configured': bool(NEWSAPI_KEY), 'brave_configured': bool(BRAVE_API_KEY),
                 'redis_configured': bool(UPSTASH_REDIS_URL and UPSTASH_REDIS_TOKEN),
                 'feedparser': FEEDPARSER_AVAILABLE, 'evidence_gate': EVIDENCE_GATE_AVAILABLE,

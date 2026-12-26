@@ -276,8 +276,8 @@ BLUESKY_ACCOUNTS_WHA = [
     # ═══════════════════════════════════════════════════════════
     # Haiti's government has limited social media presence due to
     # ongoing crisis. Most signal comes from analyst/NGO accounts.
-    ('mss-mission.bsky.social',         0.95, ['haiti'],
-        'MSS (Multinational Security Support) Mission -- Kenya-led security [SPECULATIVE NEW]'),
+    # Dec 26 2026: the Kenya-led mission's account is gone from the list. The
+    # Gang Suppression Force replaced that mission.
 
 
     # ═══════════════════════════════════════════════════════════

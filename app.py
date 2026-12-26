@@ -40,7 +40,8 @@ COUNTRIES:
   venezuela, cuba, haiti, panama, colombia, mexico, brazil, us, chile, peru
 
 CONFLICT % BASE SCORES (higher = worse):
-  haiti      85  -- failed state, MSS gang territorial control
+  haiti      85  -- gangs hold about half the capital; foreign forces in the fight
+  el_salvador 24 -- low homicide on police figures, emergency powers, army fighting in Haiti
   venezuela  70  -- post-Maduro transition, armed factions, US involvement
   cuba       45  -- declining regime, blackouts, protest suppression
   peru       42  -- presidential instability, mining-region violence, VRAEM
@@ -264,7 +265,7 @@ CORS(app, resources={r"/*": {"origins": "*"}})
 # CONFIGURATION
 # ========================================
 
-VERSION = '1.7.7'   # Dec 24 2026 (c): adult and spam posts dropped before scoring | 1.7.6 Dec 24 2026 (b): public headline lists show news outlets only (saved reads too) | 1.7.5 Dec 24 2026: threat reads carry 'articles', the plain article list the stability pages print (no extra requests, never scored) | 1.7.4 Dec 23 2026: landing cards -- refresh twice a day per country (skip-if-fresh + Redis lock, no rescan per deploy), page views never scan a stale read, force gate per window, 24h/48h/30d scans stored apart from the 7-day read | 1.7.3 Dec 21 2026 (c): shared hazard watch (USGS quakes, GDACS alerts, ReliefWeb v2 when an appname is set) for the Bolivia and Honduras stability pages | 1.7.2 Dec 21 2026 (b): Honduras rhetoric tracker + shared migration watch | 1.7.1 Dec 21 2026: Bolivia rhetoric tracker (shared engine) | 1.7.0 Dec 6 2026 (b): Honduras + Bolivia landing cards (threat scan, travel advisory, military pressure) | 1.6.9 Dec 6 2026: Panama -- rhetoric tracker (shared engine) + canal watch (Gatun Lake, draft limits, PortWatch ship counts) | 1.6.8 Nov 6 2026: card scores kept 36h, page loads never scan, no made-up % for unscanned cards, /api/wha/cache-status | 1.6.7 Nov 4 2026 (late night): polar gateways | 1.6.6 Canada + Paraguay rhetoric trackers | 1.6.5 Nov 4 2026 (eve): Mexico + Argentina rhetoric trackers (shared engine) | 1.6.4 Nov 4 2026 (late): Hizballah LatAm module | 1.6.3 Nov 4 2026: regional sweep drops stale items (>10d) and counts real outlets behind Google News (evidence_gate) | 1.6.2 Nov 3 2026: WHA market quotes (6 pulses) | advisories from the State Dept JSON feed (matches ME) | Argentina/Paraguay/Canada, NOTAM route, military key, advisories | Nov 1 2026: Flight Watch (first flight sensor) | Oct 3 2026 -- one derived User-Agent (was hardcoded 1.0)
+VERSION = '1.8.0'   # Dec 26 2026: El Salvador landing card; Haiti and El Salvador rhetoric trackers; Haiti's searches and text brought up to date | 1.7.7 Dec 24 2026 (c): adult and spam posts dropped before scoring | 1.7.6 Dec 24 2026 (b): public headline lists show news outlets only (saved reads too) | 1.7.5 Dec 24 2026: threat reads carry 'articles', the plain article list the stability pages print (no extra requests, never scored) | 1.7.4 Dec 23 2026: landing cards -- refresh twice a day per country (skip-if-fresh + Redis lock, no rescan per deploy), page views never scan a stale read, force gate per window, 24h/48h/30d scans stored apart from the 7-day read | 1.7.3 Dec 21 2026 (c): shared hazard watch (USGS quakes, GDACS alerts, ReliefWeb v2 when an appname is set) for the Bolivia and Honduras stability pages | 1.7.2 Dec 21 2026 (b): Honduras rhetoric tracker + shared migration watch | 1.7.1 Dec 21 2026: Bolivia rhetoric tracker (shared engine) | 1.7.0 Dec 6 2026 (b): Honduras + Bolivia landing cards (threat scan, travel advisory, military pressure) | 1.6.9 Dec 6 2026: Panama -- rhetoric tracker (shared engine) + canal watch (Gatun Lake, draft limits, PortWatch ship counts) | 1.6.8 Nov 6 2026: card scores kept 36h, page loads never scan, no made-up % for unscanned cards, /api/wha/cache-status | 1.6.7 Nov 4 2026 (late night): polar gateways | 1.6.6 Canada + Paraguay rhetoric trackers | 1.6.5 Nov 4 2026 (eve): Mexico + Argentina rhetoric trackers (shared engine) | 1.6.4 Nov 4 2026 (late): Hizballah LatAm module | 1.6.3 Nov 4 2026: regional sweep drops stale items (>10d) and counts real outlets behind Google News (evidence_gate) | 1.6.2 Nov 3 2026: WHA market quotes (6 pulses) | advisories from the State Dept JSON feed (matches ME) | Argentina/Paraguay/Canada, NOTAM route, military key, advisories | Nov 1 2026: Flight Watch (first flight sensor) | Oct 3 2026 -- one derived User-Agent (was hardcoded 1.0)
 
 # v1.3.1 (Oct 3 2026) -- the UA now derives from VERSION above.
 # WHA was already the cleanest backend on the platform: two call sites, both
@@ -327,6 +328,7 @@ WHA_COUNTRIES = [
     'colombia', 'mexico', 'brazil', 'us',
     'chile', 'peru',  # v1.2.0 (May 2026) -- copper convergence anchors
     'argentina', 'paraguay', 'canada',  # v1.6.0 (Nov 2026) -- China/BRI, Tri-Border, US-Canada rupture
+    'el_salvador',                      # v1.8.0 (Dec 26 2026) -- Bukele, the vote, the army in Haiti
     'honduras', 'bolivia',              # v1.7.0 (Dec 2026) -- Taiwan/China review + gangs; lithium, fuel and dollars
 ]
 
@@ -385,6 +387,8 @@ WHA_PRESSURE_SOURCES = {
     # v1.7.0: ME military tracker 3.19.2 adds both actors (internal pressure: security forces on the streets)
     'honduras':  {'external': None,     'internal': 'honduras'},  # Soto Cano is partnership, not pressure
     'bolivia':   {'external': None,     'internal': 'bolivia'},   # 2024 failed coup; army in fuel/protest crises
+    # v1.8.0: El Salvador's army is busy abroad (Haiti), which is not pressure on or inside El Salvador.
+    'el_salvador': {'external': None,   'internal': None},
     # haiti: handled separately via gang-control signals (future work)
 }
 
@@ -591,6 +595,7 @@ _PI_EXTRA_TERMS = {
     'venezuela': ('venezuelan', 'caracas', 'maduro', 'machado'),
     'cuba': ('cuban', 'havana', 'diaz-canel', 'guantanamo'),
     'haiti': ('haitian', 'port-au-prince', 'viv ansanm'),
+    'el_salvador': ('salvadoran', 'san salvador', 'bukele'),
     'panama': ('panamanian', 'panama canal', 'mulino'),
     'colombia': ('colombian', 'bogota', 'petro', 'farc', 'eln'),
     'mexico': ('mexican', 'mexico city', 'sheinbaum', 'cartel', 'sinaloa', 'cjng'),
@@ -750,7 +755,9 @@ COUNTRY_CONFIG = {
         'name': 'Haiti',
         'flag': '🇭🇹',
         'base_conflict_pct': 85,
-        'context': 'Failed state. MSS/Viv Ansanm gang coalition controls majority of Port-au-Prince. Kenyan-led MSS security mission active. No functioning central government.',
+        'context': ('Gangs of the Viv Ansanm alliance hold about half of Port-au-Prince. A UN-backed Gang Suppression Force and about '
+                    '2,000 Salvadoran soldiers fight them beside the Haitian police. Prime Minister Fils-Aime governs with no '
+                    'parliament and no president. The vote is set for July 18, 2027.'),
         'labels': {
             'low':    'Reduced Violence',
             'medium': 'Active Gang War',
@@ -758,12 +765,13 @@ COUNTRY_CONFIG = {
             'surge':  'Catastrophic'
         },
         'gdelt_queries_en': [
-            'haiti gang violence MSS Viv Ansanm',
-            'haiti Kenyan security mission',
+            'haiti gang violence Viv Ansanm',
+            'haiti gang suppression force',
+            'haiti salvadoran troops',
             'haiti port-au-prince gang control',
             'haiti G9 gang attack police',
             'haiti government collapse security',
-            'haiti multinational security force',
+            'haiti election prime minister',
             'haiti gang weapons territory',
             'haiti hostage kidnapping',
             'haiti police overwhelmed gang',
@@ -771,29 +779,29 @@ COUNTRY_CONFIG = {
         ],
         'gdelt_queries_es': [
             'haiti pandillas armadas violencia',
-            'haiti mision seguridad kenia',
+            'haiti tropas salvadorenas',
             'haiti crisis gobierno pandillas',
         ],
         'newsapi_queries': [
-            'Haiti gang violence MSS security mission',
-            'Haiti Kenyan police security force',
+            'Haiti gang violence Gang Suppression Force',
+            'Haiti Salvadoran troops',
             'Haiti Viv Ansanm gang control',
             'Haiti government collapse instability',
         ],
         'rss_feeds': [
-            'https://news.google.com/rss/search?q=haiti+gang+violence+OR+mss+mission+OR+security&hl=en&gl=US&ceid=US:en',
+            'https://news.google.com/rss/search?q=haiti+gang+OR+troops+OR+election+OR+displaced&hl=en&gl=US&ceid=US:en',
             'https://news.google.com/rss/search?q=haiti+viv+ansanm+OR+g9+gang+OR+port-au-prince+security&hl=en&gl=US&ceid=US:en',
         ],
         'keywords_escalation': [
             'gang attack', 'gang violence', 'gang control', 'gang seize',
-            'gang massacre', 'viv ansanm', 'g9 gang', 'mss gang',
+            'gang massacre', 'viv ansanm', 'g9 gang', 'salvadoran soldiers killed', 'offensive',
             'police overwhelmed', 'police retreat', 'government collapse',
             'port-au-prince attack', 'cite soleil', 'hostage', 'kidnapping',
             'haiti crisis', 'armed gang', 'gang territory',
         ],
         'keywords_stability': [
             'security mission progress', 'gang surrender', 'gang dismantled',
-            'kenyan mission success', 'haiti police restored', 'gang arrested',
+            'gang suppression force arrives', 'haiti police restored', 'gang arrested',
             'security restored', 'haiti ceasefire',
         ],
         'score_modifiers': {
@@ -1384,6 +1392,53 @@ COUNTRY_CONFIG = {
         'score_modifiers': {},
     },
 
+    # ── v1.8.0 (Dec 26 2026): EL SALVADOR ──────────────────────────────
+    'el_salvador': {
+        'name': 'El Salvador',
+        'flag': '🇸🇻',
+        'base_conflict_pct': 24,
+        'context': ('President Bukele asks for a third term on February 28, 2027. Homicides are down about 97% since 2019 on police '
+                    'figures, under emergency powers renewed every 30 days since March 2022 and more than 90,000 arrests. '
+                    'About 2,000 of his soldiers fight gangs in Haiti. Money sent home from the United States is about 27% '
+                    'of the economy.'),
+        'labels': {'low': 'Stable', 'medium': 'Stressed', 'high': 'Unstable', 'surge': 'Crisis'},
+        'gdelt_queries_en': [
+            'el salvador bukele',
+            'el salvador election 2027',
+            'salvadoran troops haiti',
+            'el salvador state of exception',
+            'el salvador cecot prison',
+            'el salvador deportation remittances',
+        ],
+        'gdelt_queries_es': [
+            'bukele elecciones',
+            'soldados salvadorenos haiti',
+            'el salvador regimen de excepcion',
+            'el salvador fmi deuda',
+        ],
+        'newsapi_queries': [
+            'El Salvador Bukele',
+            'El Salvador Haiti troops',
+        ],
+        'rss_feeds': [
+            'https://news.google.com/rss/search?q=%22el+salvador%22+OR+bukele+OR+salvadoran&hl=en&gl=US&ceid=US:en',
+            'https://news.google.com/rss/search?q=%22el+salvador%22+OR+bukele&hl=es-419&gl=US&ceid=US:es-419',
+            'https://news.google.com/rss/search?q=site:elsalvador.com+OR+site:laprensagrafica.com+OR+site:elfaro.net&hl=es-419&gl=US&ceid=US:es-419',
+        ],
+        'keywords_escalation': [
+            'salvadoran soldiers killed', 'soldados salvadorenos muertos', 'salvadoran troops', 'el salvador massacre', 'masacre el salvador',
+            'el salvador protests', 'protestas el salvador', 'el salvador state of exception extended', 'regimen de excepcion',
+            'el salvador opposition arrested', 'opositor detenido', 'el salvador election fraud', 'fraude electoral',
+            'el salvador prison deaths', 'muertes en prision', 'us sanctions el salvador', 'tps el salvador ends',
+            'el salvador journalist arrested', 'periodista detenido', 'el salvador default',
+        ],
+        'keywords_stability': [
+            'el salvador imf approves', 'el salvador investment', 'el salvador credit rating upgrade',
+            'technicians freed', 'tecnicos liberados', 'el salvador homicides fall',
+        ],
+        'score_modifiers': {},
+    },
+
     # ── v1.7.0 (Dec 6 2026): HONDURAS ──────────────────────────────────
     'honduras': {
         'name': 'Honduras',
@@ -1967,6 +2022,7 @@ SOCIAL_KEYWORDS = {
     'argentina': ['Argentina', 'Buenos Aires', 'Milei'],
     'paraguay':  ['Paraguay', 'Asuncion', 'Paraguayan'],
     'honduras':  ['Honduras', 'Tegucigalpa', 'Honduran'],
+    'el_salvador': ['El Salvador', 'Bukele', 'Salvadoran'],
     'bolivia':   ['Bolivia', 'La Paz', 'Bolivian'],
     'canada':    ['Canada', 'Ottawa', 'Canadian'],
 }
@@ -2617,6 +2673,18 @@ try:
     register_honduras_rhetoric_endpoints(app, force_gate=_public_force_allowed)
 except Exception as _hnr_err:
     print(f'[WHA Backend] WARNING: Honduras rhetoric tracker unavailable ({_hnr_err})')
+# v1.8.0 (Dec 26 2026): Haiti and El Salvador on the shared engine. Haiti rests at L4 (haiti_hold.py).
+# One scan each every 12 hours, the first about 10 and 11 minutes after a start.
+try:
+    from rhetoric_tracker_haiti import register_haiti_rhetoric_endpoints
+    register_haiti_rhetoric_endpoints(app, force_gate=_public_force_allowed)
+except Exception as _htr_err:
+    print(f'[WHA Backend] WARNING: Haiti rhetoric tracker unavailable ({_htr_err})')
+try:
+    from rhetoric_tracker_el_salvador import register_el_salvador_rhetoric_endpoints
+    register_el_salvador_rhetoric_endpoints(app, force_gate=_public_force_allowed)
+except Exception as _svr_err:
+    print(f'[WHA Backend] WARNING: El Salvador rhetoric tracker unavailable ({_svr_err})')
 # v1.7.3 (Dec 21 2026): shared hazard watch for WHA stability pages (stats only): USGS
 # earthquakes by bounding box, GDACS alerts naming the country, ReliefWeb v2 reports once
 # RELIEFWEB_APPNAME is set. One cycle every 12 hours, skipped when the stored read is fresh.
@@ -3042,7 +3110,7 @@ print('[WHA Backend] ✅ Military tracker proxy endpoints registered (v1.1.0 wit
 # level is typed in here. To add a country, add its key to this list.
 TRAVEL_ADVISORY_TARGETS = [
     'venezuela', 'cuba', 'haiti', 'panama', 'colombia', 'mexico', 'brazil', 'chile',
-    'peru', 'argentina', 'paraguay', 'canada', 'honduras', 'bolivia',
+    'peru', 'argentina', 'paraguay', 'canada', 'honduras', 'bolivia', 'el_salvador',
 ]
 
 try:

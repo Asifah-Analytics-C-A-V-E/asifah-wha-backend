@@ -87,6 +87,28 @@ COUNTRIES = {
         ],
         'reliefweb_country_url': 'https://reliefweb.int/country/bol',
     },
+    'haiti': {
+        'name': 'Haiti', 'iso3': 'hti',
+        'bbox': {'minlatitude': 17.3, 'maxlatitude': 20.6,
+                 'minlongitude': -75.0, 'maxlongitude': -71.4},
+        'aliases': ['haiti', 'port-au-prince', 'cap-haitien', 'les cayes', 'jeremie'],
+        'seasons': [
+            'Atlantic hurricane season: June 1 to November 30.',
+            'Two rainy seasons, with floods in the camps for displaced people: about April to June and August to November.',
+        ],
+        'reliefweb_country_url': 'https://reliefweb.int/country/hti',
+    },
+    'el_salvador': {
+        'name': 'El Salvador', 'iso3': 'slv',
+        'bbox': {'minlatitude': 12.0, 'maxlatitude': 14.6,
+                 'minlongitude': -90.4, 'maxlongitude': -87.5},
+        'aliases': ['el salvador', 'san salvador', 'santa ana', 'san miguel'],
+        'seasons': [
+            'Rainy season, with floods and landslides: about May to October.',
+            'Dry season, with drought in the Dry Corridor of the east: about November to April.',
+        ],
+        'reliefweb_country_url': 'https://reliefweb.int/country/slv',
+    },
     'honduras': {
         'name': 'Honduras', 'iso3': 'hnd',
         'bbox': {'minlatitude': 12.5, 'maxlatitude': 18.2,
