@@ -1,0 +1,222 @@
+"""Run: python tests/test_brazil.py. No network. Headlines in the style of Dec 14 to 26 2026 news,
+plus made-up ones for events that have not happened."""
+import contextlib
+import io
+import json
+import os
+import sys
+import threading
+from datetime import datetime, timedelta, timezone
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+threading.Thread.start = lambda self: None
+import wha_rhetoric_engine as E
+import brazil_hold as H
+import level_reasons
+import us_spokes
+import wha_regional_bluf as B
+import rhetoric_tracker_brazil as BR
+
+NOW = datetime.now(timezone.utc)
+bad = 0
+STORE = {}
+
+
+def check(name, ok, got=''):
+    global bad
+    bad += not ok
+    print('   [%s] %s %s' % ('PASS' if ok else 'FAIL', name, '' if ok else got))
+
+
+def rows(items, days=1, now=None):
+    when = ((now or NOW) - timedelta(days=days)).isoformat()
+    return [{'title': t, 'source': o, 'url': 'https://%s.example/%d' % (o.lower().replace(' ', ''), i), 'published': when,
+             'feed_type': 'google_news', 'language': 'pt' if any(c in t for c in 'ãõçéíê') else 'en'} for i, (t, o) in enumerate(items)]
+
+
+E.redis_get = lambda k: STORE.get(k)
+E.redis_set = lambda k, v, ttl_hours=13: STORE.__setitem__(k, v) or True
+E.redis_lpush_trim = lambda *a, **k: True
+
+
+def _fake_cmd(args):
+    if args[0] == 'GET':
+        return STORE.get(args[1])
+    if args[0] == 'SET':
+        STORE[args[1]] = args[2]
+        return 'OK'
+
+
+us_spokes._cmd = _fake_cmd
+
+
+def scan(items):
+    t = BR.tracker
+    for f in ('fetch_rss', 'fetch_gdelt', 'fetch_newsapi', 'fetch_brave', 'fetch_social'):
+        setattr(t, f, lambda *a, **k: [])
+    t.fetch_google = lambda: [dict(x) for x in items]
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        r = t._scan(7)
+    r['_log'] = out.getvalue()
+    return r
+
+
+line = lambda h: json.loads(STORE['spoke:%s:brazil' % h])
+tw = lambda r: {t['id']: t['grade'] for t in r['tripwires_global']}
+
+
+def spread(items, now=None):
+    out = []
+    for i, x in enumerate(items):
+        out += rows([x], days=0.3 + (i % 6) * 0.9, now=now)
+    for i, a in enumerate(out):
+        a['url'] += '/%d' % i
+    return out
+
+
+PLOT = [('Brazilian police target alleged plot to attack capital ahead of Lula\'s inauguration', 'AP'),
+        ('Brazil Police Raid Network Suspected of Planning Violent Attacks During Lula\'s Inauguration', 'Reuters')]
+WEEK = [
+    ('U.S. and Brazil end diplomatic standoff with deal on ambassador visas', 'Washington Post'), ('Lula costura acordo com Trump e encerra crise diplomática entre Brasil e EUA', 'Diario de Pernambuco'),
+    ('Lula assume 4º mandato sob tarifa de 37,5% dos EUA e sem reunião com Trump', 'TV Sim'), ('Brasil cria grupo para avaliar retaliação comercial contra tarifas dos Estados Unidos', 'NN1'),
+    ('Brazil weighs rare earth export curbs over Trump tariffs', 'Mining'), ('Governo Lula avalia taxar big techs e barrar minerais dos EUA em retaliação a Trump', 'DCM'),
+    ('Lula diz que Brasil não pode vender terras raras a preço de banana', 'Tribuna'), ('China fixa cota de carne bovina do Brasil para 2027', 'TV Sim'), ('China Clears Three More Brazil Beef Plants', 'Rio Times'),
+    ('US-China Trade Truce Extended Six Months: what it means for Brazil soy', 'Rio Times'), ('Exportações do Brasil em novembro: vendas aos EUA disparam 45,5%; China compra 9,7% mais', 'Diario de Pernambuco'),
+    ('Brasil fornece quase metade da carne importada pela China', 'O Cafezinho'), ('Indulto de Natal 2026: Lula barra Bolsonaro e golpistas', 'Forum'), ('Defesa de Bolsonaro pede ao STF redução da condenação para 22 anos', 'SP Diario'),
+    ('Chacina em Pirajá começou após acerto de contas entre PCC e CV', 'Correio 24 Horas'), ('Ataque que deixou oito mortos em Pirajá ocorreu após festa do Comando Vermelho', 'Bahia Noticias'),
+    ('Brazil retirement home fire kills 14 on Christmas Day', 'Punch'), ('Brazil Amazon lakes are drying amid El Nino-fueled drought, researchers say', 'AP')]
+
+print('THIS WEEK')
+r = scan(spread(WEEK + PLOT))
+want = 3 if H.PLOT_COUNTS else 2
+check('L%d on the December news' % want, r['theatre_level'] == want, (r['theatre_level'], r['level_hold'], r['_log'][-500:]))
+check('only the stopped plot carries it', [e['id'] for e in r['level_hold']['events']] == (['plot'] if H.PLOT_COUNTS else []), r['level_hold']['events'])
+check('both lines written', set(r['spokes_written']) == {'us', 'china'}, r['spokes_written'])
+for h in ('us', 'china'):
+    p = line(h)
+    check('the %s line is lit with a headline and an outlet that name both sides' % h, p['level'] >= 1 and '"' in p['top_signal'] and '(' in p['top_signal'], (p['level'], p['top_signal']))
+    print('      %s L%d %s | %s | %s' % (h, p['level'], p['lean'], p['plain'], p['top_signal']))
+why = B._level_reason('brazil', {'raw': r, 'levels': {'threat': r['theatre_level']}})
+print('     ', r['level_explainer']['sentence'])
+print('     ', why['text'][:420])
+print('     ', r['top_indicator'][:300])
+for b in r['so_what'][:4]:
+    print('      -', b['bullet'][:170])
+STORE.clear()
+r = scan(spread(WEEK))
+check('L2 without the plot', r['theatre_level'] == 2, (r['theatre_level'], r['level_hold']))
+print('     ', r['level_explainer']['sentence'])
+STORE.clear()
+r = scan(spread(WEEK + PLOT[:1]))
+check('one outlet does not make L3', r['theatre_level'] == 2, r['theatre_level'])
+
+print('WHEN THE NEWS IS QUIET')
+STORE.clear()
+check('L2 holds in a quiet week', scan(rows([('Brazil coffee harvest starts', 'AP')]))['theatre_level'] == 2)
+check('L2 holds with no articles', scan([])['theatre_level'] == 2)
+
+print('A LOUD WEEK WITH NO ACT STAYS AT L2')
+STORE.clear()
+loud = [('Trump threatens new tariff on Brazil, round %d' % i, o) for i, o in enumerate(['AP', 'Reuters', 'BBC', 'CNN', 'FT', 'Folha', 'G1', 'UOL'] * 6)]
+loud += [('Tiroteio no Rio de Janeiro deixa 9 mortos, bairro %d' % i, o) for i, o in enumerate(['G1', 'UOL', 'Folha', 'Extra'] * 5)]
+r = scan(spread(loud))
+check('L2', r['theatre_level'] == 2, (r['theatre_level'], r['level_gate']['basis']))
+
+print('UP TO L3')
+for name, two, key in (
+        ('a new US tariff', [('US imposes 10% tariff on Brazilian aircraft', 'AP'), ('EUA impõem tarifa de 10% sobre aviões brasileiros', 'Folha')], 'measure'),
+        ('a mineral limit by Brazil', [('Brazil restricts rare earth exports to US in retaliation', 'Reuters'), ('Brasil restringe exportação de minerais críticos para os EUA', 'G1')], 'measure'),
+        ('a Chinese import stop', [('China suspends imports of Brazilian beef', 'Reuters'), ('China suspende importação de carne do Brasil', 'UOL')], 'measure'),
+        ('a US threat of force', [('Hegseth threatens strikes on PCC in Brazil', 'AP'), ('EUA ameaçam atacar PCC no Brasil', 'UOL')], 'force'),
+        ('gang attacks in several places', [('PCC burns buses in wave of attacks across Sao Paulo', 'AP'), ('Facção queima ônibus em série de ataques em São Paulo', 'G1')], 'gangs'),
+        ('a mob in Congress', [('Mob storms Brazil Congress', 'AP'), ('Manifestantes invadem o Congresso Nacional em Brasília', 'G1')], 'storm')):
+    STORE.clear()
+    check('one outlet is not enough: ' + name, scan(rows(two[:1]))['theatre_level'] == 2)
+    STORE.clear()
+    r = scan(rows(two))
+    check('L3 on two outlets: ' + name, r['theatre_level'] == 3 and r['level_hold']['trigger'] == key, (r['theatre_level'], r['level_hold']))
+    check('its red line is crossed: ' + name, any(x['status'] == 'BREACHED' for x in r['red_lines']), [(x['id'], x['status']) for x in r['red_lines']])
+    print('     ', r['level_explainer']['sentence'][:240])
+    STORE.clear()
+    check('old news does not count: ' + name, scan(rows(two, days=8.5))['theatre_level'] == 2)
+STORE.clear()
+r = scan(rows([('Brazil restricts rare earth exports to US in retaliation', 'Reuters'), ('Brasil restringe exportação de minerais críticos para os EUA', 'G1')]))
+check('the limit is put down to Brazil, not to the US', 'brazil_measure' in tw(r) and 'us_measure' not in tw(r), tw(r))
+
+print('UP TO L4')
+for name, two, key in (
+        ('a US strike without approval', [('US strikes PCC camp in Brazil', 'AP'), ('EUA bombardeiam base do PCC no Brasil', 'G1')], 'us'),
+        ('the army against the government', [('Brazil army units surround Congress in Brasilia', 'AP'), ('Militares tomam o Congresso em Brasília, no Brasil', 'G1')], 'army')):
+    STORE.clear()
+    check('one outlet is not enough: ' + name, scan(rows(two[:1]))['theatre_level'] == 2)
+    STORE.clear()
+    r = scan(rows(two))
+    check('L4 on two outlets: ' + name, r['theatre_level'] == 4 and r['level_hold']['trigger'] == key, (r['theatre_level'], r['level_hold']))
+    why = B._level_reason('brazil', {'raw': r, 'levels': {'threat': 4}})
+    check('the summary names it', H.SAYS_LEAD[key][:24] in why['text'][:160] and why['level'] == 4, why['text'])
+    print('     ', why['text'][:260])
+    check('L4 stays the next day', scan(rows([('Brazil market reopens', 'AP')]))['theatre_level'] == 4)
+    STORE[H.KEY]['events'][key]['last'] = (NOW - timedelta(days=8)).isoformat()
+    check('back to L2 after 7 quiet days', scan(rows([('Brazil market reopens', 'AP')]))['theatre_level'] == 2)
+STORE.clear()
+r = scan(rows([('US and Brazil carry out joint raid in Brazil against PCC', 'AP'), ('US strikes PCC base in Brazil with Lula government approval', 'Reuters')]))
+check('a US strike with approval is not L4', r['theatre_level'] < 4, (r['theatre_level'], r['level_hold']))
+
+print('DOWN TO L1')
+get, put, mem = (lambda k: mem.get(k)), (lambda k, v, t=0: mem.__setitem__(k, v) or True), {}
+day0 = datetime(2027, 3, 1, 12, tzinfo=timezone.utc)
+deal = [('US lifts tariffs on Brazil', 'AP'), ('EUA retiram tarifaço sobre produtos do Brasil', 'Folha')]
+s = H.state(rows(deal, 0.5, day0), get, put, day0)
+check('L2 on the day of the deal', s['floor'] == 2 and s['info']['relief'], s)
+floors, d = [], day0
+for i in range(1, 33):
+    d = day0 + timedelta(days=i)
+    floors.append(H.state(rows([('Brazil: coffee harvest starts', 'AP')], 0.2, d), get, put, d)['floor'])
+check('L2 for 29 days, then L1', floors[27] == 2 and floors[-1] == 1, floors)
+d += timedelta(days=1)
+s = H.state(rows([('US imposes 10% tariff on Brazilian aircraft', 'AP'), ('EUA impõem tarifa de 10% sobre aviões brasileiros', 'Folha')], 0.2, d), get, put, d)
+check('a new tariff brings L3 back, and the deal no longer counts', s['floor'] == 3 and not mem[H.KEY].get('relief'), s)
+check('an error holds the resting level', H.state([{'title': 'x'}], lambda k: 1 / 0, put, d)['floor'] == 2)
+
+print('HEADLINES, ONE BY ONE')
+CASES = [
+    ('measure', ['US imposes 10% tariff on Brazilian aircraft', 'US tariffs on Brazilian sugar take effect Monday', 'Brazil restricts rare earth exports to US in retaliation', 'China suspends imports of Brazilian beef']),
+    ('force', ['Hegseth threatens strikes on PCC in Brazil', 'Trump says US could strike gangs in Brazil', 'EUA ameaçam atacar PCC no Brasil']),
+    ('us', ['US strikes PCC camp in Brazil', 'US drone strike kills Comando Vermelho leaders in Rio de Janeiro', 'EUA bombardeiam base do PCC no Brasil']),
+    ('army', ['Brazil army units surround Congress in Brasilia', 'Militares tomam o Congresso em Brasília, no Brasil']),
+    ('storm', ['Mob storms Brazil Congress', 'Manifestantes invadem o Congresso Nacional', 'Explosão em frente ao STF deixa um morto']),
+    ('gangs', ['PCC burns buses in wave of attacks across Sao Paulo', 'Police raid in Rio de Janeiro kills 64', 'Megaoperação no Rio de Janeiro deixa 64 mortos']),
+    ('relief', ['US lifts tariffs on Brazil', 'Brazil and US sign trade agreement', 'EUA retiram tarifaço sobre produtos do Brasil']),
+    ('', ['USTR proposes 10% tariff on Brazilian aircraft', 'Brazil weighs limits on rare earth exports to the US', 'Trump cuts tariffs on Brazilian coffee', 'Itamaraty alerta para risco de ação militar dos EUA no Brasil',
+          'US strikes boat off Brazil, killing four', 'Brazil military takes over security in Rio favela', 'Supreme Court convicts Brazil generals in coup plot', 'US lifts tariffs on some Brazilian goods',
+          'Police arrest PCC members with explosives in Sao Paulo', 'Brazil Supreme Court upholds Bolsonaro coup plot sentence', 'Exportações do Brasil aos EUA sobem apesar das tarifas', 'Conta de luz: Aneel anuncia tarifa no Brasil'])]
+for want_id, titles in CASES:
+    wrong = [(t, k) for t in titles for k in [[n for n, f in H._READERS.items() if f(t)]] if k != ([want_id] if want_id else [])]
+    check('%s on %d headlines' % (want_id or 'nothing', len(titles)), not wrong, wrong)
+
+print('PORTUGUESE ON THE US AND CHINA LINES, FOR BRAZIL ONLY')
+import hub_spokes
+one = lambda t: [{'title': t, 'source': 'G1', 'url': 'https://g1.example/1', 'published': NOW.isoformat()}]
+us = lambda t, c='brazil': sorted((us_spokes.read(c, one(t))['items'] or [{'threads': ['not both']}])[0]['threads'])
+cn = lambda t, c='brazil': sorted((hub_spokes.read('china', c, one(t))['items'] or [{'threads': ['not both']}])[0]['threads'])
+for t, want_t in (('Trump ameaça impor nova tarifa ao Brasil', ['friction', 'penalties']), ('Governo americano retira sobretaxa sobre carne do Brasil', ['money']), ('Vieira conversa com Rubio e Brasil aceita novo embaixador dos EUA', ['talks']),
+                  ('Voo com brasileiros deportados dos EUA chega ao Brasil', ['migration']), ('Exportações do Brasil para os EUA caem 12% em novembro', []), ('Líderes sul-americanos se reúnem no Brasil', ['not both'])):
+    check('US: ' + t, us(t) == want_t, us(t))
+for t, want_t in (('China suspende importação de carne de três frigoríficos do Brasil', ['penalties']), ('Exportações de soja do Brasil para a China batem recorde', ['money']), ('Exportações de carne do Brasil para a China caem 20%', ['pullback']),
+                  ('Lula deve visitar Pequim em 2027', ['talks']), ('Investimento chinês no Brasil cresce em 2025', ['money'])):
+    check('China: ' + t, cn(t) == want_t, cn(t))
+check('another country does not get the Portuguese words', us('Governo americano retira sobretaxa sobre carne da Argentina', 'argentina') == ['not both'], us('Governo americano retira sobretaxa sobre carne da Argentina', 'argentina'))
+
+print('PAGE TEXT')
+c = BR.CONFIG
+txt = json.dumps({k: c[k] for k in ('meanings', 'red_lines', 'green_lines', 'so_what_rules', 'standing_so_what', 'ripples')}, ensure_ascii=False)
+check('no unknown trigger, actor or meaning',
+      {t for l in c['red_lines'] + c['green_lines'] + c['so_what_rules'] for t in l['tripwires']} <= set(c['tripwire_plain'])
+      and {t[0] for a in c['actors'].values() for t in a['tripwires']} == set(c['tripwire_plain']) == set(c['tripwire_meaning'])
+      and set(c['tripwire_meaning'].values()) <= set(c['meanings']) and set(c['ripples']) == set(c['actors'])
+      and {a for v in c['vectors'].values() for a in v['actors']} == set(c['actors']))
+check('no double dash', ' -- ' not in txt.replace('"--"', ''))
+
+print('%d failed' % bad if bad else 'ALL PASS')
+sys.exit(1 if bad else 0)
