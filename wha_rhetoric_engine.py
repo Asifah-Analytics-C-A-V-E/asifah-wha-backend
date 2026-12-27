@@ -480,7 +480,10 @@ class CountryRhetoricTracker:
             if gate and not any(has_phrase(text, g) for g in gate):
                 continue
             # v1.3.1: a local paper's story about the United States is not a story about both countries.
-            if a.get('requires_home') and not any(has_phrase(text, t) for t in self.c['context_terms']):
+            # A tuple adds names that also mean this country for this actor (a president, a city, a base).
+            home = a.get('requires_home')
+            if home and not any(has_phrase(text, t) for t in
+                                tuple(self.c['context_terms']) + (home if isinstance(home, tuple) else ())):
                 continue
             if any(has_phrase(text, k) for k in a['keywords']):
                 hits.append(aid)

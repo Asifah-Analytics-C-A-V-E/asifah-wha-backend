@@ -72,31 +72,61 @@ ROWS = [{'title': t, 'source': o, 'url': 'https://paper%d.hn/x' % i, 'published'
          'language': 'es'} for i, (t, o) in enumerate(NEWS)]
 
 
-def scan(home):
+# Stories the live US line held on Dec 27 2026 beyond the list above.
+MORE = [
+    ("The United States is putting $300 million on the table to strengthen Honduras's electrical system.", 'Energ\u00eda Estrat\u00e9gica'),
+    ('Estados Unidos pone USD 300 millones sobre la mesa para fortalecer el sistema el\u00e9ctrico de Honduras', 'Energ\u00eda Estrat\u00e9gica'),
+]
+ROWS += [dict(ROWS[0], title=t, source=o, url='https://more%d.hn/x' % i) for i, (t, o) in enumerate(MORE)]
+HOME = {a: c.get('requires_home') for a, c in HN.ACTORS.items()}
+
+
+def scan(**home):
     t = HN.tracker
     STORE.clear()
     for f in ('fetch_rss', 'fetch_gdelt', 'fetch_newsapi', 'fetch_brave', 'fetch_social'):
         setattr(t, f, lambda *a, **k: [])
     t.fetch_google = lambda: [dict(r) for r in ROWS]
-    t.actors['russia_honduras']['requires_home'] = home
+    for a in HOME:
+        t.actors[a]['requires_home'] = home.get(a, HOME[a])
     with contextlib.redirect_stdout(io.StringIO()):
         return t._scan(7)
 
 
-assert HN.ACTORS['russia_honduras'].get('requires_home') is True
-old, new = scan(False), scan(True)
-line = lambda r, a='russia_honduras': r['actor_summaries'][a]
-print('   Honduras L%d -> L%d | Russia line: %d stories, %s -> %d stories, %s' % (
-    old['theatre_level'], new['theatre_level'], line(old)['article_count'], line(old)['level'],
-    line(new)['article_count'], line(new)['level']))
+line = lambda r, a: r['actor_summaries'][a]
+old, new = scan(russia_honduras=False, us_honduras=False), scan()
+print('   Honduras L%d -> L%d' % (old['theatre_level'], new['theatre_level']))
+for a in ('russia_honduras', 'us_honduras'):
+    print('   %s: %d stories, %s -> %d stories, %s' % (a, line(old, a)['article_count'], line(old, a)['level'],
+                                                       line(new, a)['article_count'], line(new, a)['level']))
 assert old['theatre_level'] == new['theatre_level'] == 2
 assert old['vector_levels'] == new['vector_levels'], (old['vector_levels'], new['vector_levels'])
 for a in old['actor_summaries']:
-    if a != 'russia_honduras':
+    if a not in ('russia_honduras', 'us_honduras'):
         assert line(old, a) == line(new, a), a
-titles = [x['title'] for x in line(new)['top_articles']]
+titles = [x['title'] for x in line(new, 'russia_honduras')['top_articles']]
 assert titles and all('ondur' in t for t in titles), titles
-print('ok  the Russia line keeps only stories about Honduras, and no level moves')
+print('ok  the Russia and US lines keep only stories about Honduras, and no level moves')
+
+fold = lambda t: HN.tracker.scrub(E.article_text({'title': t}))
+us = lambda t: 'us_honduras' in HN.tracker.classify(fold(t))
+for t in ('Trump anuncia nuevos aranceles a las exportaciones hondure\u00f1as',
+          'US troops leave Soto Cano after 40 years, Washington says',
+          'Estados Unidos ampl\u00eda la base a\u00e9rea de Palmerola',
+          'Embajada de Estados Unidos en Tegucigalpa suspende la entrega de visas',
+          'Trump recibe a Asfura en Mar-a-Lago',
+          'Trump indulta a Juan Orlando Hern\u00e1ndez',
+          'EEUU retira la visa a Salvador Nasralla',
+          'JTF-Bravo gets a new commander, Southcom says'):
+    assert us(t), t
+for t in ('Peligrosa tormenta invernal afecta a gran parte de EEUU y complica viajes navide\u00f1os',
+          'Rusia advierte a Estados Unidos por "medidas precipitadas" contra Cuba',
+          'Trump dice que \u00abno hay un plan inmediato\u00bb sobre Ir\u00e1n tras su reuni\u00f3n con Eisenkot',
+          '\u00abEs muy dif\u00edcil estar lejos\u00bb, la vida de los migrantes mexicanos tras deportaci\u00f3n de EEUU',
+          'Trump y Eisenkot se olvidan de Netanyahu y definen lazos de cooperaci\u00f3n',
+          'Gracias a Dios est\u00e1 vivo, dice la madre del soldado de Estados Unidos'):
+    assert not us(t), t
+print('ok  a US act that names a Honduran person, city or base still counts; other US news does not')
 
 got = level_reasons.build('honduras', new, 2, 'Honduras')
 print('   ' + got['reason'])

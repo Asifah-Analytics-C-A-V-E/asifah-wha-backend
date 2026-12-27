@@ -60,7 +60,7 @@ from wha_ripples import RIPPLES, UNASKED, RIPPLES_AS_OF
 from wha_migration_watch import (migration_actor, migration_read, migration_signal,
                                  MIGRATION_TRIPWIRE_PLAIN)
 
-VERSION = '1.0.1'   # Dec 27 2026: the Russia line counts only stories that name Honduras
+VERSION = '1.0.2'   # Dec 27 2026: the US and Russia lines count only stories that name Honduras
 
 ACTORS = {
     'asfura_government': {
@@ -109,6 +109,11 @@ ACTORS = {
         'name': 'US-Honduras: Soto Cano, Deportations & Trade', 'flag': '🇺🇸', 'icon': '🦅', 'vector': 'us',
         'role': 'Asfura\'s alignment with Washington, Soto Cano / JTF-Bravo, extraditions, deportation and trade deals, US aid',
         'baseline': 5,
+        # A Honduran paper's story about snow in the US is not about Honduras. A US act aimed
+        # at Honduras can name only the person, the city or the base, so those count too.
+        'requires_home': ('hondureñas', 'juan orlando hernández', 'xiomara castro', 'manuel zelaya', 'mel zelaya',
+                          'salvador nasralla', 'jtf-bravo', 'joint task force bravo', 'fuerza de tarea conjunta bravo',
+                          'puerto cortés', 'islas del cisne', 'swan islands'),
         'keywords': ['estados unidos', 'eeuu', 'ee.uu.', 'united states', 'washington', 'trump', 'rubio', 'embajada de estados unidos',
                      'us embassy', 'soto cano', 'palmerola', 'jtf-bravo', 'fuerza de tarea conjunta bravo', 'joint task force bravo',
                      'southcom', 'comando sur', 'extradicion', 'extradición', 'extradition', 'aranceles', 'tariffs',
