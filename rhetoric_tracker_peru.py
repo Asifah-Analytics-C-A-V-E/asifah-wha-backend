@@ -1164,6 +1164,8 @@ TRIPWIRE_EXCLUSIONS = {
                            'extension', 'extiende', 'extienden', 'amplía', 'amplia', 'renews',
                            'renewed', 'renueva', 'renovación'],
     'las_bambas_full_closure': ['resumes', 'reanuda', 'restart', 'reinicia'],
+    # The post of party chair is not the presidency.
+    'presidential_vacancy': ('party leader', 'party chair', 'party president', 'party chief', 'party leadership', 'presidencia del partido', 'presidente del partido', 'presidenta del partido', 'presidenta de fuerza popular', 'fuerza popular leader', 'fuerza popular president'),
 }
 
 

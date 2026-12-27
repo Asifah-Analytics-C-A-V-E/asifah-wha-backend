@@ -487,6 +487,8 @@ CONFIG = {
     'foreign_markers': ('argentina', 'milei', 'mexico', 'colombia', 'venezuela', 'peru', 'chile', 'bolivia',
                         'uruguay', 'espana', 'trump', 'estados unidos elecciones'),
     'exclusions': {
+        # The post of party chair is not the presidency.
+        'president_resigns': ('party leader', 'party chair', 'party president', 'party chief', 'party leadership', 'presidencia del partido', 'presidente del partido'),
         'terror_plot': ('aniversario', 'anniversary', '1994', '1992', 'pelicula', 'serie'),
         'switch_to_beijing': ('descarta', 'rechaza', 'no romperá', 'no rompera', 'rules out', 'rejects', 'honduras',
                               'nicaragua', 'panama', 'republica dominicana', 'el salvador'),

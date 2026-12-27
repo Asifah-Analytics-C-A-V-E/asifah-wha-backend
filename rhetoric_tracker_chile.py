@@ -957,6 +957,8 @@ TRIPWIRE_EXCLUSIONS = {
     'escondida_strike': ('evita huelga', 'averts strike', 'acuerdo', 'agreement', 'deal reached',
                          'votacion', 'vote on', 'strike vote', 'could strike', 'amenaza'),
     'codelco_strike': ('evita huelga', 'averts strike', 'acuerdo', 'agreement', 'deal reached'),
+    # The post of party chair is not the presidency.
+    'president_resignation': ('party leader', 'party chair', 'party president', 'party chief', 'party leadership', 'presidencia del partido', 'presidente del partido'),
 }
 
 

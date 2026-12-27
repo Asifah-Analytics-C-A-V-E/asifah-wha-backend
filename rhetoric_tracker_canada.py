@@ -308,6 +308,7 @@ CONFIG = {
     'own_tld': '.ca/',
     'foreign_markers': ('mexico', 'sheinbaum', 'australia', 'united kingdom', 'india', 'japan', 'germany', 'france'),
     'exclusions': {
+        'government_falls': ('falls short', 'falls behind', 'falls foul', 'falls silent', 'falls flat', 'falls back', 'falls in line', 'falls out with', 'falls victim', 'falls further'),
         'new_us_tariffs': ('exempt', 'exemption', 'pause', 'delay', 'suspend'),
         'annexation_move': ('joke', 'jokes', 'rhetoric', 'rules out', 'denies'),
         'quebec_referendum_called': ('1995', '1980', 'no referendum', 'pas de referendum', 'apres 2029'),

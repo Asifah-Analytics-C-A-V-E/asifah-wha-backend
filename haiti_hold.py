@@ -93,7 +93,7 @@ _GOVERNMENT = [
     _c(_PM + r"(?: \w+){0,3} (?:is |was |has been )?(?:killed|shot dead)(?=$|[,:;]| (?:in|by|at|during|as|after|outside)\b)"),
     _c(_PM + r"(?:[\s,'-]+[\w'.-]+){0,3}?[\s,]+(?:flees?|fled|fuit|a fui|huye|huyo) (?:the country|haiti|into exile|to exile|abroad|le pays|del pais|el pais)"),
     _c(r"(?:government|gouvernement|gobierno)(?: of haiti| haitien| haitiano| d'haiti| de haiti)?[\s,]+(?:has |a |ha |is |est |es )?(?:been )?"
-       r"(?:collapses?|collapsed|falls?|fallen|toppled|overthrown|ousted|s'effondre|effondre|tombe|renverse|cae|cayo|colapsa|derrocado)\b(?! (?:short|behind|apart over|sous|on))"),
+       r"(?:collapses?|collapsed|falls?|fallen|toppled|overthrown|ousted|s'effondre|effondre|tombe|renverse|cae|cayo|colapsa|derrocado)\b(?! (?:short|behind|foul|silent|flat|victim|back|below|further|in (?:line|step)|out (?:with|over|of)|apart over|sous|on|to (?:an? |its )?(?:new|record|low)))"),
     _c(r"\bcoup(?: d'etat)?\b(?:[\s,'-]+[\w'.-]+){0,3}?[\s,]+(?:in haiti|topples|ousts|en haiti)|(?:golpe de estado en haiti)|gangs? (?:seize|take|overrun|storm and seize) (?:the )?(?:national palace|prime minister's office|villa d'accueil)"),
 ]
 # Someone took over after the fall.
