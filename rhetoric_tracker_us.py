@@ -2937,6 +2937,15 @@ def run_us_rhetoric_scan(force=False):
         except Exception as e:
             print(f"[US Rhetoric] look back rule skipped: {str(e)[:80]}")
 
+        # Leader voices (Dec 27 2026): who said what this week, from the articles above
+        # plus the Fed's own free speech feed. Those speeches are not added to the
+        # articles, so they cannot move this tracker's level.
+        try:
+            import leader_voices
+            leader_voices.run('us', articles)
+        except Exception as e:
+            print(f"[Leader voices] us skipped: {str(e)[:80]}")
+
         # Phase 2: classify by actor
         print("[US Rhetoric] Phase 2: classifying by actor...")
         actor_results = _classify_articles(articles)
