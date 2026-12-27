@@ -44,9 +44,10 @@ ACTORS = {
                      'liberal government', 'gouvernement liberal', 'federal budget', 'budget federal',
                      'confidence vote', 'vote de confiance', 'snap election', 'election anticipee'],
         'tripwires': [
-            ('government_falls', 4, ['government falls', 'loses confidence vote', 'gouvernement renverse',
+            # Dec 27 2026, the ripple sets the level (leader_exit.py).
+            ('government_falls', 2, ['government falls', 'loses confidence vote', 'gouvernement renverse',
                                      'non-confidence vote passes', 'motion de censure adoptee']),
-            ('snap_election_called', 3, ['calls snap election', 'dissolves parliament', 'declenche des elections',
+            ('snap_election_called', 2, ['calls snap election', 'dissolves parliament', 'declenche des elections',
                                          'dissolution du parlement']),
         ],
     },
@@ -307,6 +308,7 @@ CONFIG = {
     'own_tld': '.ca/',
     'foreign_markers': ('mexico', 'sheinbaum', 'australia', 'united kingdom', 'india', 'japan', 'germany', 'france'),
     'exclusions': {
+        'government_falls': ('falls short', 'falls behind', 'falls foul', 'falls silent', 'falls flat', 'falls back', 'falls in line', 'falls out with', 'falls victim', 'falls further'),
         'new_us_tariffs': ('exempt', 'exemption', 'pause', 'delay', 'suspend'),
         'annexation_move': ('joke', 'jokes', 'rhetoric', 'rules out', 'denies'),
         'quebec_referendum_called': ('1995', '1980', 'no referendum', 'pas de referendum', 'apres 2029'),

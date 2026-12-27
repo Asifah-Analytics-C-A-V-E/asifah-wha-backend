@@ -630,13 +630,19 @@ TRIPWIRES = {
     'presidential_vacancy': {
         'patterns': [
             # v1.1.0: current office-holder + generic removal language
-            'fujimori impeachment vote', 'vacancia fujimori', 'moción de vacancia contra fujimori',
             'vacancia presidencial aprobada', 'moción de vacancia aprobada',
             'congress removes president peru', 'peru congress ousts president',
             'fujimori removed', 'fujimori resigns', 'fujimori renuncia',
         ],
-        'severity': 'surge',
-        'description': 'Presidential vacancy / impeachment vote — institutional rupture',
+        # Dec 27 2026, the ripple sets the level (leader_exit.py): Congress has removed several
+        # presidents, and markets hardly moved. A lawful exit is L2, and a motion alone is L1.
+        'severity': 'elevated',
+        'description': 'The president resigns or is removed — a lawful handover of power',
+    },
+    'vacancy_motion': {
+        'patterns': ['fujimori impeachment vote', 'vacancia fujimori', 'moción de vacancia contra fujimori'],
+        'severity': 'normal',
+        'description': 'A motion to remove the president — not a removal',
     },
     'ffaa_intervention': {
         'patterns': [
@@ -1158,6 +1164,8 @@ TRIPWIRE_EXCLUSIONS = {
                            'extension', 'extiende', 'extienden', 'amplía', 'amplia', 'renews',
                            'renewed', 'renueva', 'renovación'],
     'las_bambas_full_closure': ['resumes', 'reanuda', 'restart', 'reinicia'],
+    # The post of party chair is not the presidency.
+    'presidential_vacancy': ('party leader', 'party chair', 'party president', 'party chief', 'party leadership', 'presidencia del partido', 'presidente del partido', 'presidenta del partido', 'presidenta de fuerza popular', 'fuerza popular leader', 'fuerza popular president'),
 }
 
 

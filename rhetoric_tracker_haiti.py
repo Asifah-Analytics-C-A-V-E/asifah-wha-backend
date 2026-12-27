@@ -193,7 +193,7 @@ VECTORS = {
 
 RED_LINES = [
     {'id': 'government', 'label': 'The government falls', 'tripwires': ['government_falls'],
-     'why': 'No parliament and no president can fill the gap. This moves Haiti to L5.'},
+     'why': 'No parliament and no president can fill the gap. This moves Haiti to L5 until someone takes over.'},
     {'id': 'ports', 'label': 'Gangs take the airport or the fuel port', 'tripwires': ['infrastructure_seized'],
      'why': 'Most fuel for the capital comes in at Varreux, and supply flights land at the airport. This moves Haiti to L5.'},
     {'id': 'vacuum', 'label': 'A foreign force leaves, and gangs take back the ground', 'tripwires': ['salvadoran_pullout', 'mandate_ends'], 'hold': 'vacuum',
@@ -301,7 +301,7 @@ TRIPWIRE_MEANING = {
 
 SO_WHAT_RULES = [
     {'tripwires': ['government_falls'], 'weight': 8.0,
-     'confirmed': 'The government fell. No parliament and no president can replace it, so the foreign forces have no elected partner.',
+     'confirmed': 'The government fell. No parliament and no president can replace it, so the question is who takes over. If someone does, the level goes back to L4.',
      'single': 'One outlet reports that the government fell. No second outlet confirms it yet.'},
     {'tripwires': ['salvadoran_pullout', 'mandate_ends'], 'weight': 7.6,
      'confirmed': ('A foreign force is leaving. The question is what it leaves behind. If gangs take back streets, it left a gap. '
@@ -379,7 +379,7 @@ CONFIG = {
         'vote_postponed': _p(r"\bnot\b|\bno\b|\bwill not\b|\bn'est pas\b|\bcould\b|\bmay\b|\bif\b"),
     },
     'standing_note': 'That does not mean calm: gangs still hold about half of the capital, and foreign soldiers fight there.',
-    'hold_l5_note': ('L5 needs one of three events, reported by two or more outlets: the government falls, gangs take the airport or '
+    'hold_l5_note': ('L5 needs one of three events, reported by two or more outlets: the government falls and nobody takes over, gangs take the airport or '
                      'the fuel port, or gangs take back ground in the 30 days after a foreign force leaves. This scan found none.'),
     'red_lines': RED_LINES, 'green_lines': GREEN_LINES,
     'meanings': MEANINGS, 'tripwire_plain': TRIPWIRE_PLAIN, 'tripwire_meaning': TRIPWIRE_MEANING,

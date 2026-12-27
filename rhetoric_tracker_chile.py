@@ -216,9 +216,10 @@ ACTORS = {
             'aprobacion de kast', 'kast approval', 'cadem', 'encuesta cep', 'criteria',
         ],
         'tripwires': [
-            ('president_resignation', 4, ['renuncia kast', 'kast resigns', 'dimision de kast',
+            # Dec 27 2026, the ripple sets the level (leader_exit.py): a lawful exit hands power over, so it stays at L2.
+            ('president_resignation', 2, ['renuncia kast', 'kast resigns', 'dimision de kast',
                                           'renuncia del presidente kast']),
-            ('cabinet_collapse',     3, ['renuncia masiva de ministros', 'cabinet collapses',
+            ('cabinet_collapse',     2, ['renuncia masiva de ministros', 'cabinet collapses',
                                           'ministers resign en masse', 'crisis de gabinete']),
         ],
     },
@@ -386,8 +387,8 @@ ACTORS = {
             'oposición chilena', 'partidos oposición',
         ],
         'tripwires': [
-            ('impeachment_vote',         4, ['acusación constitucional aprobada', 'impeachment passed chile']),
-            ('cabinet_minister_ousted',  3, ['ministro destituido', 'minister ousted chile', 'censura ministro aprobada']),
+            ('impeachment_vote',         2, ['acusación constitucional aprobada', 'impeachment passed chile']),
+            ('cabinet_minister_ousted',  1, ['ministro destituido', 'minister ousted chile', 'censura ministro aprobada']),
             ('major_reform_collapse',    2, ['reforma previsional rechazada', 'pension reform rejected', 'reforma tributaria rechazada']),
         ],
     },
@@ -956,6 +957,8 @@ TRIPWIRE_EXCLUSIONS = {
     'escondida_strike': ('evita huelga', 'averts strike', 'acuerdo', 'agreement', 'deal reached',
                          'votacion', 'vote on', 'strike vote', 'could strike', 'amenaza'),
     'codelco_strike': ('evita huelga', 'averts strike', 'acuerdo', 'agreement', 'deal reached'),
+    # The post of party chair is not the presidency.
+    'president_resignation': ('party leader', 'party chair', 'party president', 'party chief', 'party leadership', 'presidencia del partido', 'presidente del partido'),
 }
 
 

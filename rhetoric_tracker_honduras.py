@@ -75,8 +75,10 @@ ACTORS = {
                                    'muere manifestante']),
             ('general_strike', 2, ['huelga general', 'general strike', 'paro nacional', 'national strike']),
             ('cabinet_crisis', 2, ['renuncia el ministro', 'renuncia la ministra', 'minister resigns', 'crisis de gabinete']),
-            ('political_crisis', 3, ['juicio politico', 'juicio político', 'impeachment', 'crisis institucional',
-                                     'golpe de estado', 'coup']),
+            # Dec 27 2026, the ripple sets the level (leader_exit.py).
+            # A coup is force, not a lawful exit, so it has its own line and stays at L3.
+            ('political_crisis', 2, ['juicio politico', 'juicio político', 'impeachment', 'crisis institucional']),
+            ('coup_move', 3, ['golpe de estado', 'coup']),
         ],
     },
     'china_honduras': {
@@ -277,7 +279,8 @@ TRIPWIRE_PLAIN = {
     'deadly_protest': ('deaths at a protest', 'kinetic'),
     'general_strike': ('a general strike', 'governance'),
     'cabinet_crisis': ('a cabinet crisis', 'governance'),
-    'political_crisis': ('an institutional crisis', 'governance'),
+    'political_crisis': ('an impeachment or a crisis between institutions', 'governance'),
+    'coup_move': ('a coup or a coup attempt', 'kinetic'),
     'taiwan_switch': ('a switch of recognition to Taiwan', 'diplomatic'),
     'china_retaliation': ('Chinese retaliation against Honduras', 'diplomatic'),
     'review_result': ('a result of the China review', 'diplomatic'),
@@ -300,7 +303,7 @@ TRIPWIRE_PLAIN = {
 TRIPWIRE_PLAIN.update(MIGRATION_TRIPWIRE_PLAIN)
 
 TRIPWIRE_MEANING = {
-    'deadly_protest': 'politics', 'general_strike': 'politics', 'cabinet_crisis': 'politics', 'political_crisis': 'politics',
+    'deadly_protest': 'politics', 'general_strike': 'politics', 'cabinet_crisis': 'politics', 'political_crisis': 'politics', 'coup_move': 'politics',
     'taiwan_switch': 'china', 'china_retaliation': 'china', 'review_result': 'china', 'china_deal': 'china',
     'us_security_step': 'us', 'soto_cano_change': 'us', 'extradition_step': 'us', 'us_aid_or_sanction': 'us',
     'prison_massacre': 'security', 'mass_killing': 'security', 'exception_step': 'security', 'major_seizure': 'security',

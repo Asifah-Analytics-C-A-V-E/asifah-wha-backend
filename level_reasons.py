@@ -732,8 +732,16 @@ def _build(theatre, raw, level, name):
         lift, watch = threat_pairs.lift_reason(raw, level), threat_pairs.watch_line(raw) if level else ''
     except Exception:
         pass
+    fell, fell_too = None, ''
+    try:
+        import leader_exit
+        fell, fell_too = leader_exit.reason(raw, level), leader_exit.also(raw, level)
+    except Exception:
+        pass
     if level == 0:
         reason = 'No report shows pressure above normal this week.'
+    elif fell:                      # Dec 27 2026: a leader's exit set the level (leader_exit.py)
+        reason, item = fell
     elif lift:
         reason, item = lift
     elif _act(raw, level):
@@ -757,6 +765,8 @@ def _build(theatre, raw, level, name):
     if not reason and not quote:
         reason = ('Reports show talk, but no new threat or act this week.' if level == 1 else
                   'No new act or threat stands out this week.')
+    if fell_too:
+        reason = fell_too if _NOTHING.search(reason) else (reason + ' ' + fell_too).strip()
     if watch and _NOTHING.search(reason):
         reason = watch if not quote else reason.replace('No new act or threat stands out this week.', watch)
         watch = ''

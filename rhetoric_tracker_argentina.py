@@ -55,9 +55,10 @@ ACTORS = {
                      'argentine government', 'presidente milei', 'gabinete nacional', 'decreto de necesidad',
                      'dnu'],
         'tripwires': [
-            ('cabinet_crisis', 3, ['crisis de gabinete', 'renuncia masiva', 'cabinet crisis argentina',
+            # Dec 27 2026, the ripple sets the level (leader_exit.py).
+            ('cabinet_crisis', 2, ['crisis de gabinete', 'renuncia masiva', 'cabinet crisis argentina',
                                    'ministers resign']),
-            ('impeachment_move', 3, ['juicio politico a milei', 'impeachment milei', 'juicio politico al presidente']),
+            ('impeachment_move', 2, ['juicio politico a milei', 'impeachment milei', 'juicio politico al presidente']),
             ('state_of_siege', 4, ['estado de sitio', 'state of siege']),
         ],
     },
@@ -93,7 +94,7 @@ ACTORS = {
                             'missed a bond payment', 'no pago los bonos']),
             ('peso_run', 3, ['corrida cambiaria', 'run on the peso', 'devaluacion brusca', 'peso plunges',
                              'peso se desploma', 'el dolar se dispara', 'dollar soars', 'salto del dolar']),
-            ('caputo_exit', 3, ['renuncia caputo', 'caputo renuncia', 'caputo resigns', 'caputo leaves',
+            ('caputo_exit', 2, ['renuncia caputo', 'caputo renuncia', 'caputo resigns', 'caputo leaves',
                                 'renuncio caputo', 'salida de caputo']),
             ('imf_breakdown', 3, ['fmi suspende', 'imf suspends', 'imf halts', 'suspende el programa con el fmi']),
             # green
