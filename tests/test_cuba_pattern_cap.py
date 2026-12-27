@@ -80,8 +80,8 @@ def second(rows, forces):
 
 
 for name, rows, forces, want in (('three steps, no strike: L3', STEPS, 0, (3, None, 3)), ('three steps and US ships at the coast: L3', STEPS, 3, (3, None, 3)),
-                                 ('three steps and a strike: L4', STEPS, 4, (4, None, 4)), ('two outside powers send arms, no US step: as before', ARMS, 0, (None, 4, 4)),
-                                 ('arms and steps, no strike: the arms line only', ARMS + STEPS, 0, (3, 4, 4)), ('arms, steps and a strike', ARMS + STEPS, 4, (4, 4, 5))):
+                                 ('three steps and a strike: L4', STEPS, 4, (4, None, 4)), ('two outside powers send arms, no source confirms it: a claim, L3', ARMS, 0, (None, 3, 0)),
+                                 ('claimed arms and steps, no strike: L3', ARMS + STEPS, 0, (3, 3, 3)), ('claimed arms, steps and a strike', ARMS + STEPS, 4, (4, 3, 4))):
     check(name, second(rows, forces) == want, second(rows, forces))
 
 print('The red line: US military action against Cuba')

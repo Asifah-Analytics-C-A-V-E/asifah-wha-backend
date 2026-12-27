@@ -1,10 +1,15 @@
 """
 cuba_signal_interpreter.py
 Asifah Analytics -- WHA Backend Module
-v1.3.0 -- Nov 4, 2026   (Venezuela-pattern checklist; v1.2.0 earlier today; v1.1.0 May 17 2026)
+v1.4.0 -- Dec 27, 2026   (v1.3.0 Nov 4 2026, Venezuela-pattern checklist; v1.2.0 earlier today; v1.1.0 May 17 2026)
 
 Signal interpretation engine for the Cuba Rhetoric Tracker: red lines,
 So What, historical matches, top signals, top indicator, RUMINT.
+
+v1.4.0 (Dec 27 2026)
+  * A line reads L4 only for an event: a US strike or a landing (cuba_us_acts.py), or an
+    event that cuba_l4_acts.py confirms. Steps, threats, claims, hardship, visits and
+    phrases stop at L3. The event comes first in the top indicator.
 
 v1.2.0 (Nov 4 2026)
   * build_top_signals() and build_top_indicator() ADDED. The tracker has
@@ -210,11 +215,26 @@ def _status(grade):
     return {'corroborated': 'BREACHED', 'single_source': 'APPROACHING', 'rumint': 'WATCHING'}.get(grade)
 
 
-def check_red_lines(articles, actor_results, struck=False):
+# Dec 27 2026: these lines are crossed only by the event itself (cuba_l4_acts.py), never by a phrase.
+_NEEDS_EVENT = {'mass_migration_event': ('departure', ('disaster',)), 'lourdes_reactivation': ('base', ('russia',)),
+                'adversary_weapons_staging_cuba': (None, ('russia', 'iran'))}
+
+
+def _event_for(rl_id, events):
+    """The confirmed L4 event behind a red line, or None."""
+    kind, who = _NEEDS_EVENT.get(rl_id, (None, ()))
+    hits = [(events or {}).get(w) or {} for w in who]
+    if rl_id == 'adversary_weapons_staging_cuba':       # two outside powers, each confirmed
+        return hits[0] if all(h.get('level') == 4 and h.get('kind') in ('weapons', 'missiles') for h in hits) else None
+    return next((h for h in hits if h.get('level') == 4 and h.get('kind') == kind), None)
+
+
+def check_red_lines(articles, actor_results, struck=False, events=None):
     """Evidence-graded red lines across every article. Returns BREACHED,
     APPROACHING and WATCHING entries (the page shows the status).
     struck: two outlets report a US strike or a landing (cuba_us_acts.py). Without
-    it, the words 'US military action' are a threat or a plan, and no line is crossed."""
+    it, the words 'US military action' are a threat or a plan, and no line is crossed.
+    events: what cuba_l4_acts.py found. The lines in _NEEDS_EVENT are crossed only by it."""
     out = []
     led = TripwireLedger()
     for a in articles or []:
@@ -240,6 +260,15 @@ def check_red_lines(articles, actor_results, struck=False):
                 out[-1].update(status='APPROACHING', threat_only=True,
                                evidence='Threats or plans, reported by %s. No outlet pair reports a US strike or a landing.'
                                         % ', '.join(r['outlets'][:4]))
+            elif rl['id'] in _NEEDS_EVENT and st == 'BREACHED' and not _event_for(rl['id'], events):
+                out[-1].update(status='APPROACHING', claim_only=True,
+                               evidence='Reports or claims, carried by %s. The event itself is not confirmed.' % ', '.join(r['outlets'][:4]))
+    for rid in ('mass_migration_event', 'lourdes_reactivation'):      # the event, with no matching phrase
+        ev = _event_for(rid, events)
+        if ev and not any(r['id'] == rid for r in out):
+            rl = next(r for r in RED_LINES if r['id'] == rid)
+            out.append({**{k: v for k, v in rl.items() if k != 'phrases'}, 'status': 'BREACHED', 'outlets': ev['outlets'],
+                        'rumint_outlets': [], 'evidence': 'Confirmed by ' + ', '.join(ev['outlets'][:4]), 'source': rl['plain']})
 
     # Two adversaries arming Cuba, each confirmed
     wl = TripwireLedger()
@@ -251,10 +280,14 @@ def check_red_lines(articles, actor_results, struck=False):
     confirmed = [adv for adv in WEAPONS_TRANSFER if wl.result(adv)['grade'] == 'corroborated']
     single = [adv for adv in WEAPONS_TRANSFER if wl.result(adv)['grade'] == 'single_source']
     rl = next(r for r in RED_LINES if r['id'] == 'adversary_weapons_staging_cuba')
+    staged = _event_for(rl['id'], events)
+    if staged:
+        confirmed = ['russia', 'iran']
     if len(confirmed) >= 2 or (confirmed and single):
-        st = 'BREACHED' if len(confirmed) >= 2 else 'APPROACHING'
+        st = 'BREACHED' if staged else 'APPROACHING'
         out.append({**{k: v for k, v in rl.items() if k != 'phrases'}, 'status': st,
-                    'evidence': ('Weapons transfers confirmed from ' + ' and '.join(x.title() for x in confirmed)
+                    **({} if staged else {'claim_only': True}),
+                    'evidence': (('Weapons transfers confirmed from ' if staged else 'Claims of weapons transfers, not confirmed, from ') + ' and '.join(x.title() for x in confirmed)
                                  + ((' (plus a single report on ' + ', '.join(x.title() for x in single) + ')') if single else '')),
                     'source': rl['plain'], 'adversaries_confirmed': confirmed})
 
@@ -368,7 +401,7 @@ def build_so_what(scan_data, red_lines_triggered, historical_matches, struck=Fal
         if r['status'] == 'BREACHED':
             indicators.append({'icon': '🔴', 'text': 'Crossed (2+ outlets): ' + r['label']})
         elif r['status'] == 'APPROACHING':
-            indicators.append({'icon': '🟠', 'text': 'Approaching (%s): ' % ('a threat, not an act' if r.get('threat_only') else '1 outlet') + r['label']})
+            indicators.append({'icon': '🟠', 'text': 'Approaching (%s): ' % ('a threat, not an act' if r.get('threat_only') else 'a claim, not confirmed' if r.get('claim_only') else '1 outlet') + r['label']})
     for hm in (historical_matches or [])[:2]:
         indicators.append({'icon': '🕰️', 'text': f"Past pattern: {hm['label']} -- {hm['similarity']}"})
 
@@ -381,6 +414,8 @@ def build_so_what(scan_data, red_lines_triggered, historical_matches, struck=Fal
     elif approaching and approaching[0].get('threat_only'):
         assessment = ('Two or more outlets report a US threat or plan to use force against Cuba. No strike and '
                       'no landing is confirmed.')
+    elif approaching and approaching[0].get('claim_only'):
+        assessment = approaching[0]['label'] + ': outlets carry reports or claims. The event itself is not confirmed.'
     elif approaching:
         assessment = (approaching[0]['label'] + ' is reported by one outlet only. It counts once a second '
                       'outlet confirms it.')
@@ -441,8 +476,15 @@ def build_top_signals(result):
     frac = result.get('regime_fracture', 0) or 0
     adv = result.get('adversary_access', 0) or 0
     mig = result.get('migration_out_level', 0) or 0
+    # Dec 27 2026: the events that make L4 lead. Hardship, departures, claims and visits stop at L3.
+    events = result.get('l4_events') or {}
+    for who, ev in events.items():
+        if ev.get('level', 0) >= 3:
+            disaster = who == 'disaster' or ev.get('kind') in ('nature', 'disease', 'accident')
+            sigs.append(_sig('cuba_event_' + who, ev['level'], 'Cuba: ' + ev['say'].split('. ')[0].rstrip('.') + '.', ev['say'],
+                             'humanitarian' if disaster else 'kinetic', extra={'evidence': 'corroborated', 'meaning': ' '.join(ev['ripple'].values())}))
     if civ >= 2:
-        lvl = min(4, civ)
+        lvl = min(3, civ)
         sigs.append(_sig('humanitarian_civilian_pressure', lvl,
                          'Cuba: blackouts and shortages are ' + ('severe' if civ >= 4 else 'widespread' if civ >= 3 else 'visible')
                          + ' -- power, water, food and medicine',
@@ -453,15 +495,15 @@ def build_top_signals(result):
                          'Cuba: US pressure is ' + ('heavy' if us_p >= 3 else 'steady') + ' -- the fuel blockade and regime-change goal',
                          MEANINGS['us_pressure']['plain'] + ' ' + MEANINGS['us_pressure']['global'], 'economic', 'us_pressure'))
     if frac >= 3:
-        sigs.append(_sig('regime_fracture', min(4, frac),
+        sigs.append(_sig('regime_fracture', min(3, frac),
                          'Cuba: protest activity confirmed by 2+ outlets',
                          MEANINGS['protest']['plain'] + ' ' + MEANINGS['protest']['local'], 'governance', 'protest'))
     if adv >= 3:
-        sigs.append(_sig('adversary_access', min(4, adv),
-                         'Cuba: Russia / China / Iran activity is up -- ' + ('confirmed high-impact report' if adv >= 4 else 'more reporting than usual'),
+        sigs.append(_sig('adversary_access', min(3, adv),
+                         'Cuba: Russia / China / Iran activity is up -- ' + ('a military move is confirmed' if adv >= 4 else 'more reporting than usual'),
                          MEANINGS['patrons']['plain'] + ' ' + MEANINGS['patrons']['global'], 'diplomatic', 'patrons'))
     if mig >= 3:
-        sigs.append(_sig('migration_out', min(4, mig), 'Cuba: departures by sea rising, confirmed by 2+ outlets',
+        sigs.append(_sig('migration_out', min(3, mig), 'Cuba: departures by sea rising, confirmed by 2+ outlets',
                          MEANINGS['migration']['plain'] + ' ' + MEANINGS['migration']['regional'], 'humanitarian', 'migration'))
     struck = (result.get('us_forces_near_cuba') or {}).get('level') == 4
     for r in (result.get('red_lines') or []):
@@ -469,11 +511,15 @@ def build_top_signals(result):
             sigs.append(_sig('red_line_' + r['id'], 3, 'Cuba: US threats or plans to use force -- reported by 2+ outlets',
                              'No US strike and no landing is confirmed. Only an act takes this line to L4.', 'kinetic',
                              extra={'type': 'red_line', 'evidence': 'corroborated'}))
+        if r.get('claim_only'):
+            sigs.append(_sig('red_line_' + r['id'], 3, 'Cuba: ' + r['label'] + ' -- reported, not confirmed',
+                             'Reports or claims only. Only the event itself takes this line to L4.', 'diplomatic',
+                             extra={'type': 'red_line', 'evidence': 'claimed'}))
         if r.get('status') != 'BREACHED':
             continue
-        lvl = 4 if r.get('severity', 2) >= 3 else 3
-        if r['id'] == 'kinetic_precursor_cadence_cuba' and not struck:
-            lvl = 3   # Steps, plans and threats stop at L3. A US strike or a landing is L4.
+        # L4 needs an event: a US strike or a landing, or what cuba_l4_acts.py confirms.
+        act = _event_for(r['id'], events) or (struck and r['id'] in ('us_direct_military_action', 'kinetic_precursor_cadence_cuba'))
+        lvl = 4 if act else 3
         ptype = {'us_escalation': 'kinetic', 'coalition_threat': 'kinetic', 'adversary_access': 'diplomatic',
                  'regime_fracture': 'governance'}.get(r.get('category'), 'governance')
         sigs.append(_sig('red_line_' + r['id'], lvl, 'Cuba: ' + r['label'] + ' -- confirmed by 2+ outlets',
@@ -502,7 +548,11 @@ def build_top_indicator(result):
     rls = result.get('red_lines') or []
     breached = [r for r in rls if r.get('status') == 'BREACHED']
     approaching = [r for r in rls if r.get('status') == 'APPROACHING']
-    if breached:
+    big = next((e for e in (result.get('l4_events') or {}).values() if e.get('level') == 4), None)
+    forces = result.get('us_forces_near_cuba') or {}
+    if forces.get('level') == 4 or big:           # Dec 27 2026: the event that makes L4 comes first
+        main = forces['say'] if forces.get('level') == 4 else big['say']
+    elif breached:
         main = 'Red line crossed, confirmed by more than one outlet: ' + breached[0]['label'] + '. ' + breached[0].get('plain', '')
     elif civ >= 3 and us_p >= 2:
         main = ('Cuba is under siege conditions: the US fuel blockade has left the grid covering about a '
@@ -513,7 +563,8 @@ def build_top_indicator(result):
     else:
         main = 'No protest wave, defection or US military move is confirmed in Cuba this cycle.'
     if approaching and not breached:
-        main += ' Watching: ' + approaching[0]['label'] + ', reported by one outlet only.'
+        main += ' Watching: ' + approaching[0]['label'] + (', reported as a claim or a threat, not as a confirmed event.'
+                if approaching[0].get('claim_only') or approaching[0].get('threat_only') else ', reported by one outlet only.')
     if (result.get('oil_tanker_level') or 0) >= 4:
         main += (' Confirmed by 2+ outlets: an oil tanker reached Cuba despite the US blockade -- '
                  'a few days of extra power, and a test of whether Washington enforces at sea.')

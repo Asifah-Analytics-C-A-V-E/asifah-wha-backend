@@ -1,7 +1,18 @@
 """
 Asifah Analytics -- Cuba Rhetoric & Pressure Tracker
 WHA Backend Module
-v1.8.2 -- Dec 27 2026   (v1.8.1 Dec 26 2026; v1.8.0 Dec 24 2026; v1.7.0 Dec 21 2026; v1.6.0 Dec 6 2026; v1.5.0 Nov 4 2026; v1.3.0 Jul 23 2026)
+v1.9.0 -- Dec 27 2026   (v1.8.2 Dec 27 2026; v1.8.1 Dec 26 2026; v1.8.0 Dec 24 2026; v1.7.0 Dec 21 2026; v1.6.0 Dec 6 2026; v1.5.0 Nov 4 2026; v1.3.0 Jul 23 2026)
+
+v1.9.0 (Dec 27 2026) -- WHAT PUTS CUBA AT L4 (cuba_l4_acts.py)
+  * Three events, two outlets each: a US strike or a landing; a humanitarian
+    disaster that spreads past Cuba (a mass departure by sea, or a collapse or
+    epidemic that brings a rescue from outside); a Russian or Iranian military
+    move in Cuba (forces, missiles, a base, a confirmed weapons delivery).
+  * Room for the unexpected: a large event that the list does not name counts too,
+    when two outlets report it and two report that other countries act on it.
+  * Everything else stops at L3: phrases, sanctions, protests, visits, port calls,
+    pacts, blackouts, shortages, one side's claims, and any move by China.
+  * Each event says what it does in Cuba, in the region and in the world.
 
 v1.8.2 (Dec 27 2026) -- STEPS BEFORE A RAID STOP AT L3
   * The Venezuela-pattern line and the US line to Cuba reach L4 only when two
@@ -187,6 +198,7 @@ import json
 import threading
 import unicodedata
 import time
+import cuba_l4_acts
 import cuba_us_acts
 import requests
 import xml.etree.ElementTree as ET
@@ -1945,14 +1957,10 @@ def _classify_global_signals(articles):
     }
 
 
-# Red lines that name a deployment, a drill, a plan or a threat, not an attack. They stop at L3.
-# A US strike or landing reads L4 through cuba_us_acts.py.
-_TALK_TRIPWIRES = {
-    'us warship cuba', 'gtmo reinforcement', 'coast guard surge cuba', 'southcom cuba contingency', 'us forces caribbean deployment',
-    'cuba pretext for military action', 'us strike cuba contingency', 'us military action cuba', 'cuba 300 drones',
-    'ratcliffe ultimatum cuba', 'cuban officials drone plans guantanamo', 'trump threatens cuba', 'us warns cuba',
-    'us calls for cuba regime change', 'us reviews cuba policy', 'rubio cuba ultimatum', 'cuba bastion exercise',
-}
+# Dec 27 2026: a phrase stops at L3, whoever it names. L4 needs an event that two outlets
+# report: cuba_us_acts.py (a US strike or a landing) and cuba_l4_acts.py (a disaster that
+# spreads past Cuba, a Russian or Iranian military move).
+_PHRASE_TOP = 3
 
 
 def _classify_articles(articles):
@@ -1964,8 +1972,7 @@ def _classify_articles(articles):
       L2  busier than usual (matches >= the actor's weekly baseline) -- the
           ceiling for VOLUME
       L2  a tripwire reported by ONE outlet (approaching)
-      L4  a tripwire reported by 2+ separate outlets, unhedged (L3 when it
-          names a drill, a plan or a threat: _TALK_TRIPWIRES)
+      L3  a tripwire reported by 2+ separate outlets, unhedged (_PHRASE_TOP)
       rumour / hedged tripwire mentions do not lift the level
     """
     actor_results = {}
@@ -1993,16 +2000,14 @@ def _classify_articles(articles):
         for tw in ledger.ids():
             r = ledger.result(tw)
             tripwires.append({'tripwire': tw, **r})
-            top = 3 if tw in _TALK_TRIPWIRES else 4        # Dec 26 2026: drills, plans and threats stop at L3
-            if r['grade'] == 'corroborated' and level < top:
-                level, phrase = top, tw
+            if r['grade'] == 'corroborated' and level < _PHRASE_TOP:
+                level, phrase = _PHRASE_TOP, tw
             elif r['grade'] == 'single_source' and level < 2:
                 level, phrase = 2, tw
         for a in matched:
             if a.get('match_kind') == 'tripwire':
                 g = next((t['grade'] for t in tripwires if t['tripwire'] == a['trigger_phrase']), 'none')
-                a['escalation_level'] = ((3 if a['trigger_phrase'] in _TALK_TRIPWIRES else 4) if g == 'corroborated'
-                                         else (2 if g == 'single_source' else 1))
+                a['escalation_level'] = _PHRASE_TOP if g == 'corroborated' else (2 if g == 'single_source' else 1)
             else:
                 a['escalation_level'] = 1
         matched.sort(key=lambda x: -x.get('escalation_level', 0))
@@ -2044,12 +2049,8 @@ _SOCIAL_OUTLETS = ('facebook', 'x', 'twitter', 'x.com', 'instagram', 'youtube', 
 _GRADE = {2: 'corroborated', 1: 'single_source', 0: 'none'}
 
 
-def _us_forces_near_cuba(pool, now=None):
-    """What outlets report this week: US forces that move to or stand off Cuba (L3), and a US
-    strike on Cuba or a landing there (L4). Two outlets are needed for each; one reads L2.
-    Hedged headlines, social posts and undated items do not count."""
-    now = now or datetime.now(timezone.utc)
-    seen, out = {'ship': [], 'troops': [], 'strike': [], 'landing': []}, None
+def _this_week(pool, now):
+    """(item, outlet, folded headline) for each dated news item of the last 8 days. No social posts."""
     for a in pool or []:
         when = article_date(a)
         if when is None or not (now - timedelta(days=8) <= when <= now + timedelta(hours=6)):
@@ -2057,7 +2058,16 @@ def _us_forces_near_cuba(pool, now=None):
         o = outlet_of(a)
         if o in _SOCIAL_OUTLETS or str(a.get('feed_type') or '').lower() in ('reddit', 'bluesky', 'telegram', 'social'):
             continue
-        t = _fold(_headline_only(a, o))
+        yield a, o, _fold(_headline_only(a, o))
+
+
+def _us_forces_near_cuba(pool, now=None):
+    """What outlets report this week: US forces that move to or stand off Cuba (L3), and a US
+    strike on Cuba or a landing there (L4). Two outlets are needed for each; one reads L2.
+    Hedged headlines, social posts and undated items do not count."""
+    now = now or datetime.now(timezone.utc)
+    seen, out = {'ship': [], 'troops': [], 'strike': [], 'landing': []}, None
+    for a, o, t in _this_week(pool, now):
         for kind in (cuba_us_acts.attack(t, is_hedged), cuba_us_acts.moves(t, is_hedged)):
             if kind:
                 seen[kind].append(dict(a, outlet=o, match_kind='act', trigger_phrase=(
@@ -2113,10 +2123,89 @@ def _headline_only(a, outlet):
     return head if head and len(tail) <= 45 else t
 
 
-def _apply_forces(actor_results, forces):
+# Dec 27 2026: the other events that put Cuba at L4 (cuba_l4_acts.py).
+_AXIS = {'russia': 'russia_cuba_axis', 'iran': 'iran_cuba_axis', 'china': 'china_cuba_axis'}
+
+
+def _big_events(pool, now=None):
+    """{'disaster'|'russia'|'iran'|'china'|'unlisted': event}. Two outlets make L4 (China: L3), one makes L2."""
+    now = now or datetime.now(timezone.utc)
+    seen, wild = {}, {}
+    for a, o, t in _this_week(pool, now):
+        u = cuba_l4_acts.unlisted(t, is_hedged)
+        if u:
+            w = wild.setdefault(u[0], {'label': u[1], 'all': {}, 'far': {}})
+            row = dict(a, outlet=o, match_kind='act')
+            w['all'].setdefault(o, row)
+            if u[2]:
+                w['far'].setdefault(o, row)
+        d = cuba_l4_acts.disaster(t, is_hedged)
+        for who, kind in ([('disaster', d)] if d else []) + cuba_l4_acts.foreign_moves(t, is_hedged):
+            seen.setdefault(who, {}).setdefault(kind, {}).setdefault(o, dict(a, outlet=o, match_kind='act'))
+    out = {}
+    for who, by_kind in seen.items():
+        outlets = {o for rows in by_kind.values() for o in rows}
+        kind = max(sorted(by_kind), key=lambda k: len(by_kind[k]))
+        sure = len(by_kind[kind]) >= 2
+        if not sure and who in _AXIS and len(outlets) >= 2:        # two outlets, two kinds: one says troops, one says a base
+            kind, sure = 'move', True
+        act, say, ripple = cuba_l4_acts.words(kind, who if who in _AXIS else '')
+        items = [a for k in [kind] + sorted(set(by_kind) - {kind}) for a in by_kind.get(k, {}).values()]
+        out[who] = {'grade': 'corroborated' if sure else 'single_source', 'level': (3 if who == 'china' else 4) if sure else 2,
+                    'kind': kind, 'act': act, 'outlets': sorted(outlets)[:8],
+                    'say': (say + ' ' + cuba_l4_acts.ripple_line(ripple)) if sure else cuba_l4_acts.SAY['one'] % act,
+                    'ripple': ripple, 'items': [dict(a, trigger_phrase=act) for a in items][:6]}
+    # Room for the unexpected: an event that no rule names. Two outlets must report that other
+    # countries already act on it. Without that, it stays a note in the log and lifts nothing.
+    kind = max(sorted(wild), key=lambda k: len(wild[k]['far']), default=None)
+    if kind and len(wild[kind]['all']) >= 2:
+        w = wild[kind]
+        if len(w['far']) >= 2 and not any(e['level'] == 4 for e in out.values()):
+            act, say, ripple = cuba_l4_acts.words('unlisted', label=w['label'])
+            out['unlisted'] = {'grade': 'corroborated', 'level': 4, 'kind': kind, 'act': act, 'outlets': sorted(w['all'])[:8],
+                               'say': say + ' ' + cuba_l4_acts.ripple_line(ripple), 'ripple': ripple,
+                               'items': [dict(a, trigger_phrase=act) for a in w['far'].values()][:6]}
+        else:
+            print('[Cuba Rhetoric] Not on the list: %s, %d outlets, %d report a reaction abroad. No lift.' % (w['label'], len(w['all']), len(w['far'])))
+    return out
+
+
+def _apply_events(actor_results, events):
+    """A military move by Russia, Iran or China lifts that country's own row, and so its line."""
+    for who, ev in (events or {}).items():
+        if who in _AXIS:
+            _apply_forces(actor_results, ev, _AXIS[who], ev['act'])
+            r = actor_results.get(_AXIS[who])
+            if isinstance(r, dict):
+                r['act_say'] = ev['say']
+    return actor_results
+
+
+def _level_act(forces, events):
+    """The act behind the level: the highest one, and a US strike first."""
+    rows = [forces] + [events[k] for k in ('disaster', 'russia', 'iran', 'unlisted', 'china') if k in (events or {})]
+    rows = [r for r in rows if r.get('items')]
+    if not rows:
+        return None
+    top = max(rows, key=lambda r: r['level'])
+    say = top['say']
+    if top is forces and forces['level'] == 4:
+        say += ' ' + cuba_l4_acts.ripple_line(cuba_l4_acts.RIPPLE['strike'])
+    return {'at': top['level'], 'say': say, 'item': top['items'][0]}
+
+
+def _l4_reason(forces, events):
+    """Why L4 stands on its own evidence, or '' when no event makes L4."""
+    if forces.get('level') == 4:
+        return 'two or more outlets report a US strike or landing'
+    ev = next((e for e in (events or {}).values() if e['level'] == 4), None)
+    return 'two or more outlets report this event: %s' % ev['act'] if ev else ''
+
+
+def _apply_forces(actor_results, forces, key='us_military_posture', act=''):
     """US military posture follows the act: L3 for forces near Cuba, L4 for a strike or a
-    landing, L2 when only one outlet reports it."""
-    r = actor_results.get('us_military_posture')
+    landing, L2 when only one outlet reports it. Also used for Russia, Iran and China."""
+    r = actor_results.get(key)
     want = forces.get('level') or 0
     if not isinstance(r, dict) or not want:
         return actor_results
@@ -2128,9 +2217,9 @@ def _apply_forces(actor_results, forces):
     r['silence_alert'] = False
     if forces['grade'] == 'corroborated':
         r['evidence_grade'] = 'corroborated'      # the shared level rule reads this
-    act = 'US strike or landing in Cuba' if want == 4 else 'US forces near Cuba'
+    act = act or ('US strike or landing in Cuba' if want == 4 else 'US forces near Cuba')
     r['tripwires'] = list(r.get('tripwires') or []) + [
-        {'tripwire': act.lower(), 'grade': forces['grade'], 'outlets': forces['outlets']}]
+        {'tripwire': act if key != 'us_military_posture' else act.lower(), 'grade': forces['grade'], 'outlets': forces['outlets']}]
     if want > int(r.get('escalation_level') or 0):
         r.update(escalation_level=want, own_level=want, escalation_phrase=act,
                  escalation_label=ESCALATION_LEVELS[want]['label'], escalation_color=ESCALATION_LEVELS[want]['color'])
@@ -2487,10 +2576,13 @@ def _write_cuba_spokes(actor_results, result, articles=None):
         tws = a.get('tripwires') or []
         conf = [t for t in tws if t.get('grade') == 'corroborated']
         once = [t for t in tws if t.get('grade') == 'single_source']
-        if oil_lv >= 3 and oil_ev == 'corroborated' and not conf:
+        if oil_lv >= 3 and oil_ev == 'corroborated' and not conf and lvl < 4:
             lvl = max(lvl, 3)
             top = (f"{cfg['name']}-Cuba: a {cfg['name']} oil tanker reached Cuba despite the US blockade "
                    "-- confirmed by 2+ outlets.")
+            evidence = 'corroborated'
+        elif conf and a.get('act_say') and any(t.get('tripwire') == a.get('escalation_phrase') for t in conf):
+            top = f"{cfg['name']}-Cuba: {a['act_say']}"
             evidence = 'corroborated'
         elif conf:
             top = f"{cfg['name']}-Cuba: confirmed by 2+ outlets -- {conf[0]['tripwire'].replace('_', ' ')}."
@@ -2523,9 +2615,15 @@ def _write_cuba_spokes(actor_results, result, articles=None):
     vp = result.get('venezuela_pattern') or {}
     us_lvl = max(int(result.get('us_pressure', 0) or 0),
                  int(vp.get('level', 0) or 0) if vp.get('final_confirmed') else 0)
+    # Dec 27 2026: a mass departure by sea, or a Russian or Iranian military move in Cuba, is a
+    # US matter at once. The US line follows it to L4. No country's own level moves with it.
+    big = next((e for k, e in (result.get('l4_events') or {}).items()
+                if e.get('level') == 4 and (k != 'disaster' or e.get('kind') == 'departure')), None)
+    if big:
+        us_lvl = 4
     us_payload = {
             'ts': now, 'hub': 'us', 'country': 'cuba', 'level': us_lvl,
-            'top_signal': vp.get('short') or 'US-Cuba: fuel blockade and regime-change pressure.',
+            'top_signal': ('US-Cuba: ' + big['say']) if big else vp.get('short') or 'US-Cuba: fuel blockade and regime-change pressure.',
             'why': ('Stated US goal is regime change. The checklist tracks the steps that came before '
                     'the Jan 2026 Maduro raid.'),
             'relationship': 'regime_change_pressure', 'trajectory': _traj('us', us_lvl),
@@ -2537,6 +2635,8 @@ def _write_cuba_spokes(actor_results, result, articles=None):
     try:
         import us_spokes
         us_payload = us_spokes.enrich(us_payload, 'cuba', articles or [], keep_level=True, hostile=True, lean='pressure')
+        if big:
+            us_payload['top_signal'] = 'US-Cuba: ' + big['say']
     except Exception as e:
         print(f'[Cuba Rhetoric] US spoke headline skipped: {str(e)[:80]}')
     if _redis_set('spoke:us:cuba', _plain_names(us_payload), ttl=CUBA_SPOKE_TTL):
@@ -2653,6 +2753,10 @@ def run_cuba_rhetoric_scan(force=False):
         _us_forces = _us_forces_near_cuba(articles + _scn_scored)
         actor_results = _apply_forces(actor_results, _us_forces)
         print("[Cuba Rhetoric] US forces near Cuba: %s (%s)" % (_us_forces['grade'], ', '.join(_us_forces['outlets'])))
+        _events = _big_events(articles + _scn_scored)
+        actor_results = _apply_events(actor_results, _events)
+        for _who, _ev in _events.items():
+            print("[Cuba Rhetoric] Event: %s, L%d (%s)" % (_ev['act'], _ev['level'], ', '.join(_ev['outlets'])))
 
         # 3b. v2.1: Cross-actor signal sweep (migration, civilian pressure, oil tankers)
         global_signals = _classify_global_signals(articles)
@@ -2698,7 +2802,7 @@ def run_cuba_rhetoric_scan(force=False):
         so_what = None
         if _INTERPRETER_AVAILABLE:
             try:
-                red_lines_triggered = check_red_lines(articles, actor_results, struck=_us_forces['level'] == 4)
+                red_lines_triggered = check_red_lines(articles, actor_results, struck=_us_forces['level'] == 4, events=_events)
             except Exception as e:
                 print(f"[Cuba Rhetoric] Red lines error: {str(e)[:120]}")
             try:
@@ -2733,6 +2837,8 @@ def run_cuba_rhetoric_scan(force=False):
             vectors.get('us_pressure', 0),
             vectors.get('regime_fracture', 0),
             vectors.get('adversary_access', 0),
+            (_events.get('disaster') or {}).get('level', 0),      # Dec 27 2026: a disaster that spreads past Cuba
+            (_events.get('unlisted') or {}).get('level', 0),      # ... or an event that no rule names (cuba_l4_acts.py)
         )
 
         # ── L5 RESERVATION CONTRACT (v1.0.0 May 21 2026) ──
@@ -2868,9 +2974,8 @@ def run_cuba_rhetoric_scan(force=False):
             'actors':                actor_results,
             # The act behind the level, when US forces near Cuba set it (level_reasons.py)
             'us_forces_near_cuba':   {k: _us_forces[k] for k in ('grade', 'level', 'outlets', 'say')},
-            'level_act':             ({'at': _us_forces['level'],
-                                       'say': _us_forces['say'], 'item': _us_forces['items'][0]}
-                                      if _us_forces['items'] else None),
+            'l4_events':             {k: {x: v[x] for x in ('grade', 'level', 'kind', 'act', 'outlets', 'say', 'ripple')} for k, v in _events.items()},
+            'level_act':             _level_act(_us_forces, _events),
 
             # 3 composite vectors
             'us_pressure':           vectors.get('us_pressure', 0),
@@ -2931,7 +3036,7 @@ def run_cuba_rhetoric_scan(force=False):
             'timestamp':             datetime.now(timezone.utc).isoformat(),
             'from_cache':            False,
             'refresh_triggered':     True,
-            'version':               '1.8.2',
+            'version':               '1.9.0',
             'meanings':              CUBA_MEANINGS if _INTERPRETER_AVAILABLE else {},
             'evidence_rules': {
                 'max_article_age_days': MAX_ARTICLE_AGE_DAYS,
@@ -3001,10 +3106,10 @@ def run_cuba_rhetoric_scan(force=False):
         # result['level_gate'].
         try:
             import level_gate
-            # A US strike or landing that two outlets report is its own evidence for L4.
-            _struck = _us_forces['level'] == 4
-            result = level_gate.apply(result, 'cuba', ladder=ESCALATION_LEVELS, floor=4 if _struck else None,
-                                      floor_reason='two or more outlets report a US strike or landing' if _struck else '', articles=articles)
+            # A US strike or landing, or another L4 event, that two outlets report is its own evidence for L4.
+            _why4 = _l4_reason(_us_forces, _events)
+            result = level_gate.apply(result, 'cuba', ladder=ESCALATION_LEVELS, floor=4 if _why4 else None,
+                                      floor_reason=_why4, articles=articles)
             # Threats aimed at the country (SCORING_NOTES.md): a flag first, and L3 at most from a pattern.
             import threat_pairs
             result = threat_pairs.apply(result, 'cuba', articles + _scn_scored, ladder=ESCALATION_LEVELS)
