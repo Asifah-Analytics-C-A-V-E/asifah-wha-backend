@@ -119,6 +119,29 @@ for name, two, key in (
     check('back to L4 after 7 days', r['theatre_level'] == 4, r['theatre_level'])
     print('     ', why['text'][:260])
 
+print('WHO TAKES OVER')
+FELL = [("Haiti's prime minister resigns as gangs advance", 'AP'), ('Haiti PM Fils-Aimé steps down', 'Reuters')]
+HEIR = [('Haiti: new prime minister sworn in after Fils-Aimé resignation', 'AP'), ("Haiti's council names interim prime minister", 'Reuters')]
+STORE.clear()
+r = scan(HT, rows(FELL + HEIR))
+check('the government falls and someone takes over: L4', r['theatre_level'] == 4 and 'someone took over' in r['level_hold']['line'], (r['theatre_level'], r['level_hold']))
+STORE.clear()
+r = scan(HT, rows(FELL))
+check('nobody has taken over yet: L5', r['theatre_level'] == 5, r['theatre_level'])
+r = scan(HT, rows(FELL + HEIR[:1]))
+check('one outlet on a successor is not enough', r['theatre_level'] == 5, r['theatre_level'])
+r = scan(HT, rows(FELL + HEIR))
+check('two outlets on a successor: back to L4', r['theatre_level'] == 4, r['theatre_level'])
+r = scan(HT, rows(FELL))
+check('late reports of the same fall do not bring L5 back', r['theatre_level'] == 4, r['theatre_level'])
+STORE.clear()
+r = scan(HT, rows(HEIR))
+check('a successor with no fall changes nothing', r['theatre_level'] == 4 and not STORE[H.KEY].get('heir'), STORE[H.KEY])
+for t in ('Haïti : un nouveau premier ministre nommé', 'Haití: nuevo primer ministro asume el cargo', 'Garry Conille sworn in as Haiti prime minister', 'Transitional council takes power in Haiti', 'Haiti appoints Jean as interim prime minister'):
+    check('took over: ' + t, H.is_successor(t))
+for t in ('Haiti may name a new prime minister', 'Haiti without a prime minister as council fails to name successor', 'New police chief sworn in in Haiti', 'Who will be the new prime minister of Haiti?', 'US calls for new government in Haiti', 'Dominican Republic: new prime minister visits'):
+    check('nobody took over: ' + t, not H.is_successor(t))
+
 print('A FORCE THAT LEAVES')
 EXIT = [('El Salvador withdraws troops from Haiti', 'AP'), ('Last Salvadoran soldiers leave Haiti', 'Reuters')]
 LOST = [('Gangs retake Martissant after Salvadoran troops leave', 'AP'), ('Haiti gangs return to Village-de-Dieu', 'Reuters')]

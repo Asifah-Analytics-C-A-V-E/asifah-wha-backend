@@ -181,7 +181,7 @@ TRIPWIRE_MEANING_KEY = {
     'las_bambas_full_closure': 'las_bambas', 'chancay_disruption': 'chancay',
     'anchoveta_season_cancelled': 'fishmeal', 'fishing_quota_slashed': 'fishmeal',
     'fishing_fleet_protest': 'fishmeal', 'state_of_emergency': 'state_of_emergency',
-    'presidential_vacancy': 'politics',
+    'presidential_vacancy': 'politics', 'vacancy_motion': 'politics',
 }
 COMMODITY_MEANING_KEY = {'copper': 'copper', 'silver': 'silver', 'fishmeal': 'fishmeal',
                          'fish_meal': 'fishmeal', 'anchoveta': 'fishmeal'}
@@ -240,7 +240,8 @@ TRIPWIRE_PLAIN = {
     'state_of_emergency':        ('a new state of emergency', 'domestic_stability', 'governance'),
     'las_bambas_full_closure':   ('Las Bambas copper mine operations suspended', 'resource_sector', 'economic'),
     'chancay_disruption':        ('disruption at the Chinese-run Chancay port', 'china_alignment', 'economic'),
-    'presidential_vacancy':      ('a move to remove the president', 'domestic_stability', 'governance'),
+    'presidential_vacancy':      ('the president leaving office', 'domestic_stability', 'governance'),
+    'vacancy_motion':            ('a motion to remove the president', 'domestic_stability', 'governance'),
     'ffaa_intervention':         ('the military stepping into politics', 'domestic_stability', 'governance'),
     'mass_casualty_protest':     ('protesters killed', 'domestic_stability', 'humanitarian'),
     'sendero_attack':            ('an attack by Shining Path remnants or drug gangs', 'domestic_stability', 'kinetic'),
@@ -619,9 +620,9 @@ def build_so_what_factor(actor_summaries, vector_scores, vector_levels, tripwire
         bullets.append({'bullet': ('A new state of emergency is confirmed. ' + MEANINGS['state_of_emergency']['plain']),
                         'weight': 5.0})
     if 'presidential_vacancy' in corro:
-        bullets.append({'bullet': ('A move to remove the president is confirmed by 2+ outlets. Peru has '
-                                   'changed presidents repeatedly this decade; a removal would hand power to '
-                                   'Congress\'s succession line and unsettle the mining fast-track agenda.'),
+        bullets.append({'bullet': ('Peru\'s president has left office, confirmed by 2+ outlets. Congress has '
+                                   'changed presidents repeatedly this decade, so this alone keeps the level at L2. '
+                                   'It goes up if unrest shuts copper mines or the port of Chancay, or if the army takes over.'),
                         'weight': 5.6})
     if corro & {'anchoveta_season_cancelled', 'fishing_quota_slashed'}:
         bullets.append({'bullet': 'Anchoveta catch cut, confirmed. ' + MEANINGS['fishmeal']['global'], 'weight': 5.2})

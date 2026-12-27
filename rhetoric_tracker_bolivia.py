@@ -88,7 +88,9 @@ ACTORS = {
                                    'cob convoca', 'national strike']),
             ('cabinet_crisis', 2, ['renuncia el ministro', 'renuncia la ministra', 'minister resigns', 'crisis de gabinete',
                                    'cambio de gabinete', 'cabinet reshuffle']),
-            ('resignation_demand', 3, ['renuncia de paz', 'que renuncie paz', 'demand paz resign', 'calls for paz to resign',
+            # Dec 27 2026, the ripple sets the level (leader_exit.py):
+            # a call to resign is a demand and not a fall. The resignation itself is L2.
+            ('resignation_demand', 1, ['renuncia de paz', 'que renuncie paz', 'demand paz resign', 'calls for paz to resign',
                                        'adelanto de elecciones', 'early elections bolivia', 'revocatorio']),
         ],
     },

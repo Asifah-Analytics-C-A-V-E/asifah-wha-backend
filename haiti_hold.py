@@ -1,6 +1,7 @@
 """
 haiti_hold.py -- Asifah Analytics -- WHA backend
 v1.1.0 -- 26 December 2026 -- a departure is a watch; only a security vacuum after it brings L5
+v1.2.0 -- 27 December 2026 -- the government falls: L5 only while nobody takes over
 
 HAITI'S HELD LEVEL (Rachel, Dec 26 2026)
 
@@ -9,11 +10,14 @@ HAITI'S HELD LEVEL (Rachel, Dec 26 2026)
   that, so a quiet news week does not lower the level.
 
   UP TO L5, when 2 or more outlets report one of these in the last 72 hours:
-    government  the prime minister or the government falls
+    government  the prime minister or the government falls, and nobody takes over
     ports       gangs take the airport or the fuel port in Port-au-Prince
     vacuum      a foreign force left in the last 30 days, and gangs take back ground
                 or a named place has no force to hold it
   L5 stays for 7 days after the newest such report. Then the level goes back to L4.
+  WHEN THE GOVERNMENT FALLS (v1.2.0): L5 starts, because nobody holds the office. When 2 or
+  more outlets report that someone took over (a new, interim or acting prime minister, or a
+  council), the level goes back to L4 at once. A handover is not a vacuum.
 
   DOWN TO L3, when both of these are true:
     vote        2 or more outlets report that Haiti held its national vote
@@ -51,7 +55,7 @@ import re
 import unicodedata
 from datetime import datetime, timedelta, timezone
 
-__version__ = '1.1.0'
+__version__ = '1.2.0'
 
 KEY = 'haiti:hold_state'
 WINDOW_HOURS = 72
@@ -92,6 +96,17 @@ _GOVERNMENT = [
        r"(?:collapses?|collapsed|falls?|fallen|toppled|overthrown|ousted|s'effondre|effondre|tombe|renverse|cae|cayo|colapsa|derrocado)\b(?! (?:short|behind|apart over|sous|on))"),
     _c(r"\bcoup(?: d'etat)?\b(?:[\s,'-]+[\w'.-]+){0,3}?[\s,]+(?:in haiti|topples|ousts|en haiti)|(?:golpe de estado en haiti)|gangs? (?:seize|take|overrun|storm and seize) (?:the )?(?:national palace|prime minister's office|villa d'accueil)"),
 ]
+# Someone took over after the fall.
+_NEW_PM = r"(?:(?:new|interim|acting|caretaker|transitional) (?:haitian? |haiti's )?(?:prime minister|premier|pm|government|cabinet|leader)|(?:nouveau|nouvelle) (?:premier(?:e)? ministre|gouvernement)|premier ministre (?:par interim|interimaire|de transition)|(?:nuevo|nueva) (?:primer(?:a)? ministr[oa]|gobierno)|primer ministro (?:interino|de transicion))"
+_TAKEN_OVER = [
+    _c(_NEW_PM + r"(?: [\w'.,-]+){0,4}? (?:(?:is |was |has been |est |a ete |fue |es )?(?:named|appointed|sworn in|installed|chosen|nomme\w*|investi\w*|installe\w*|nombrad[oa]|designad[oa]|juramentad[oa])|takes? (?:office|over|power|charge)|took (?:office|over|power|charge)|assumes? (?:office|power)|prend (?:ses fonctions|le pouvoir)|entre en fonction|asume|asumio|toma posesion|jura)\b"),
+    _c(r"\b(?:names?|named|appoints?|appointed|installs?|installed|swears? in|swore in|picks?|nomme|designe|installe|nombra|nombro|designa|designo|juramenta)\b(?: [\w'.,-]+){0,6}? (?:as )?(?:(?:a|an|the|un|une|el|le|son|its|haiti's) )?" + _NEW_PM),
+    _c(r"\b(?:sworn in|takes? over|took over|installed|appointed|named|takes? office|investi|installe|nomme|asume|juramentado|nombrado)(?: [\w'.,-]+){0,2}? (?:as |comme |como )(?:haiti(?:'s|an)? |the |le |el |de )?(?:new |interim |acting |nouveau |nuevo )?(?:prime minister|premier|pm|premier ministre|primer ministro)\b"),
+    _c(r"\b(?:succeeds?|succeeded|replaces?|replaced|remplace|succede a|reemplaza a) (?:alix didier )?fils-aime\b"),
+    _c(r"\b(?:presidential|transition(?:al)?|governing) council(?: [\w'.,-]+){0,2}? (?:takes?|took|assumes?|assumed) (?:over|power|control|office)\b|\bconseil (?:presidentiel|de transition)(?: [\w'.,-]+){0,3}? (?:prend|assume) le pouvoir\b"),
+]
+
+
 _GANG = r"(?:gangs?|gangsters?|gang (?:members|coalition|alliance)|viv ansanm|bandits?|armed (?:men|groups?)|groupes? armes?|bandes? armees?|bandas(?: armadas| criminales)?|pandill\w+|grupos armados)"
 _TAKE = (r"(?:(?:have |has |had |ont |han )?(?:seiz(?:e|es|ed)|tak(?:e|es|en) (?:over|control of)|takes?|took(?: over| control of)?|captur(?:e|es|ed)|overr[ua]n\w*|occup(?:y|ies|ied)|now (?:hold|control)s?|"
          r"prennent(?: le controle de)?|pris(?: le controle de)?|s'emparent d\w+|occupent|toman|tomaron|tomado|ocupan|ocuparon|se apoderan d\w+|se apoderaron d\w+|capturan|capturaron)|(?:se sont empares? d\w+))")
@@ -195,6 +210,12 @@ def is_vacuum(title):
     return any(rx.search(t) for rx in _VACUUM)
 
 
+def is_successor(title):
+    """Someone took over the government. Pure. It matters only after a fall (state)."""
+    t = fold(title)
+    return bool(_HAITI.search(t) and any(rx.search(t) for rx in _TAKEN_OVER)) and not _HEDGE.search(t) and not re.search(r"\bpolice chief\b|\bno (?:new|successor)\b|\bwithout\b|\bsans\b|\bsin\b|\bnobody\b|\bno one\b", t)
+
+
 def is_vote(title):
     t = fold(title)
     return bool(_HAITI.search(t) and _VOTE.search(t) and not _NOT_VOTE.search(t) and not _HEDGE.search(t))
@@ -211,12 +232,12 @@ def is_loud(title):
 
 
 SAYS = {
-    'government': 'the government of Haiti has fallen, and no elected body can replace it',
+    'government': 'the government of Haiti has fallen, and nobody has taken over',
     'ports': 'gangs hold the airport or the fuel port, and the capital depends on both',
     'vacuum': 'a foreign force left, and gangs take back ground that no other force holds',
 }
 SAYS_LEAD = {
-    'government': 'The government of Haiti fell.',
+    'government': 'The government of Haiti fell, and nobody has taken over.',
     'ports': 'Gangs took the airport or the fuel port in Port-au-Prince.',
     'vacuum': 'A foreign force left Haiti, and gangs take back the ground.',
 }
@@ -258,7 +279,7 @@ def state(articles, redis_get, redis_set, now=None):
         record = redis_get(KEY)
         record = dict(record) if isinstance(record, dict) else {}
         found = {'government': [], 'ports': [], 'pullout': []}
-        votes, loud, vacuum, replaced = [], [], [], False
+        votes, loud, vacuum, successor, replaced = [], [], [], [], False
         for a in articles or []:
             if not isinstance(a, dict) or banner_gate.is_social(a):
                 continue
@@ -268,6 +289,8 @@ def state(articles, redis_get, redis_set, now=None):
                 found[k].append(a)
             if is_vacuum(t):
                 vacuum.append(a)
+            if is_successor(t):
+                successor.append(a)
             if is_vote(t):
                 votes.append(a)
             if is_loud(t):
@@ -294,6 +317,25 @@ def state(articles, redis_get, redis_set, now=None):
         found['vacuum'] = vacuum if left else []
 
         five, five_last = str(record.get('five') or ''), _ts(record, 'five_last')
+        # v1.2.0: someone took over after the fall. The same fall no longer counts. A later one does.
+        fell = _backed(found['government'], now) if found['government'] else None
+        heir = _backed(successor, now) if successor and (fell or five == 'government' or record.get('heir')) else None
+        took = _ts(record, 'heir')
+        if heir:
+            took = max(heir[0], took or heir[0])
+            record['heir_item'] = {'title': str(heir[1].get('title') or '')[:240], 'url': str(heir[1].get('url') or ''), 'source': str(heir[1].get('source') or heir[1].get('outlet') or '')}
+        if took and (now - took > timedelta(days=LEFT_WATCH_DAYS) or (fell and not heir and fell[0] - took > timedelta(days=KEEP_L5_DAYS))):
+            took = None
+        if took:
+            record['heir'] = took.isoformat()
+            found['government'] = []
+            if five == 'government':
+                for f in ('five', 'five_last', 'five_since', 'five_item', 'five_outlets'):
+                    record.pop(f, None)
+                five, five_last = '', None
+        else:
+            record.pop('heir', None)
+            record.pop('heir_item', None)
         for k in ('government', 'ports', 'vacuum'):
             hit = _backed(found[k], now) if found[k] else None
             if hit and (five_last is None or hit[0] > five_last or not five):
@@ -338,6 +380,10 @@ def state(articles, redis_get, redis_set, now=None):
             info.update(left_since=record.get('left_since'), left_watch_until=end.isoformat(), replaced=replaced)
             watch = (' A foreign force left. That alone does not change the level. If gangs take back ground by %s, the level goes to L5.'
                      % _day(end)) + (' Reports name a replacement.' if replaced else '')
+
+        if took and now - took <= timedelta(days=KEEP_L5_DAYS):
+            info.update(took_over=took.isoformat(), took_over_item=record.get('heir_item'))
+            watch = ' The government fell, and someone took over. That alone keeps the level at L4.' + watch
 
         if five:
             until = five_last + timedelta(days=KEEP_L5_DAYS)

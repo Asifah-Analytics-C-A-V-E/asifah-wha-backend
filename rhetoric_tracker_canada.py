@@ -44,9 +44,10 @@ ACTORS = {
                      'liberal government', 'gouvernement liberal', 'federal budget', 'budget federal',
                      'confidence vote', 'vote de confiance', 'snap election', 'election anticipee'],
         'tripwires': [
-            ('government_falls', 4, ['government falls', 'loses confidence vote', 'gouvernement renverse',
+            # Dec 27 2026, the ripple sets the level (leader_exit.py).
+            ('government_falls', 2, ['government falls', 'loses confidence vote', 'gouvernement renverse',
                                      'non-confidence vote passes', 'motion de censure adoptee']),
-            ('snap_election_called', 3, ['calls snap election', 'dissolves parliament', 'declenche des elections',
+            ('snap_election_called', 2, ['calls snap election', 'dissolves parliament', 'declenche des elections',
                                          'dissolution du parlement']),
         ],
     },

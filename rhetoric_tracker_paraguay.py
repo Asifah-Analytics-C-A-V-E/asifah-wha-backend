@@ -21,7 +21,7 @@ money flowing to Lebanon. Attack risk needs 2+ outlets reporting a plot.
 v1.1.0 (Nov 6 2026): Peña resigned on Nov 5 2026 as the Chamber of Deputies moved
 to impeach him; the tracker only knew "impeachment move" (L3) and its background
 still said "his single term ends in 2028". Added: president_resigns /
-president_removed tripwires (L4, governance crisis), a red line for a president
+president_removed tripwires (L4 then, L2 since Dec 27 2026: leader_exit.py), a red line for a president
 forced out, a So What that asks the unasked question (does the Taiwan tie
 survive a new government?), and a dated background line.
 
@@ -69,15 +69,20 @@ ACTORS = {
                      'gobierno paraguayo', 'paraguayan government', 'congreso paraguayo', 'senado paraguayo',
                      'camara de diputados', 'juicio politico', 'gabinete'],
         'tripwires': [
-            ('impeachment_move', 3, ['juicio politico a pena', 'juicio politico al presidente', 'impeachment pena',
+            # Dec 27 2026, the ripple sets the level (leader_exit.py): a lawful exit is a
+            # handover, so it is L2. L3 and L4 come from the Taiwan tie or from unrest that crosses a border.
+            ('impeachment_move', 2, ['juicio politico a alliana', 'juicio politico contra alliana', 'impeach alliana',
+                                    'impeachment against alliana', 'impeachment alliana',
+                                    'juicio politico a pena', 'juicio politico al presidente', 'impeachment pena',
                                     'juicio politico contra pena', 'juicio politico contra santiago pena',
                                     'impeach pena', 'impeachment against pena']),
-            # v1.1.0 (Nov 6 2026): a head of state forced out is a governance crisis (L4)
-            ('president_resigns', 4, ['renuncia de pena', 'pena renuncia', 'renuncio pena', 'renuncio el presidente',
+            ('president_resigns', 2, ['renuncia de alliana', 'alliana renuncia', 'renuncio alliana', 'alliana resigns',
+                                      'alliana resigned', 'renuncia de pena', 'pena renuncia', 'renuncio pena', 'renuncio el presidente',
                                       'renuncia del presidente', 'renuncia a la presidencia', 'pena resigns',
                                       'pena resigned', 'resignation of president pena', 'paraguay president resigns',
                                       'paraguayan president resigns']),
-            ('president_removed', 4, ['destituyen a pena', 'pena destituido', 'destitucion de pena',
+            ('president_removed', 2, ['destituyen a alliana', 'alliana destituido', 'destitucion de alliana', 'alliana removed from office',
+                                      'alliana ousted', 'destituyen a pena', 'pena destituido', 'destitucion de pena',
                                       'destitucion del presidente', 'senado destituye', 'pena removed from office',
                                       'pena ousted', 'removed from office in paraguay']),
             ('cabinet_crisis', 2, ['crisis de gabinete', 'renuncia masiva de ministros']),
@@ -334,7 +339,7 @@ TRIPWIRE_PLAIN = {
     'jerusalem_embassy_reaffirmed': ('the new government reaffirming the Jerusalem embassy', 'diplomatic'),
     'isaac_accords_step': ('Paraguay joining or acting under the Isaac Accords', 'diplomatic'),
     'israel_defence_deal': ('an Israel-Paraguay defence or security deal', 'diplomatic'),
-    'impeachment_move': ('an impeachment move against Peña', 'governance'),
+    'impeachment_move': ('an impeachment move against the president', 'governance'),
     'president_resigns': ('the president resigning under pressure', 'governance'),
     'president_removed': ('the president removed from office', 'governance'),
     'cabinet_crisis': ('a cabinet crisis', 'governance'),
@@ -380,10 +385,10 @@ TRIPWIRE_MEANING = {
 
 SO_WHAT_RULES = [
     {'tripwires': ['president_resigns', 'president_removed'], 'weight': 6.5,
-     'confirmed': ('Paraguay\'s president has been forced out mid-term over a bank collapse, confirmed by 2+ outlets. The '
-                   'unasked question is not who governs next week but what the transition reopens: a Cartes ally now holds '
-                   'the presidency, depositors want their money, and the Taiwan tie -- a new government that needs a lender '
-                   'is the moment Beijing\'s offer is easiest to accept.'),
+     'confirmed': ('Paraguay\'s president has been forced out mid-term, confirmed by 2+ outlets. The '
+                   'unasked question is not who governs next week but what the transition reopens. That alone keeps the '
+                   'level at L2. It goes up if the new government moves to switch its recognition from Taiwan to China, or '
+                   'if unrest crosses a border.'),
      'single': ('One outlet reports the president resigning or being removed; wait for a second before reading it as a '
                 'governance crisis.')},
     {'tripwires': ['switch_to_beijing'], 'weight': 7.5,

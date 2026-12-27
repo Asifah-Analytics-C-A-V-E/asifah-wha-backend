@@ -67,7 +67,8 @@ ACTORS = {
                                    'muere manifestante', 'deaths during protests']),
             ('general_strike', 2, ['huelga general', 'general strike', 'paro nacional', 'national strike', 'huelga indefinida']),
             ('cabinet_crisis', 2, ['renuncia el ministro', 'renuncia la ministra', 'minister resigns', 'crisis de gabinete']),
-            ('impeachment_move', 3, ['juicio politico', 'impeachment', 'revocatoria de mandato']),
+            # Dec 27 2026, the ripple sets the level (leader_exit.py).
+            ('impeachment_move', 2, ['juicio politico', 'impeachment', 'revocatoria de mandato']),
         ],
     },
     'canal_operations': {
