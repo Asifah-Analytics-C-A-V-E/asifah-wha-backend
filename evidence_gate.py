@@ -1,5 +1,7 @@
 """
 evidence_gate.py -- Asifah Analytics -- SHARED MODULE (WHA backend)
+v1.1.0 -- Dec 27 2026: outlet_of counts one paper once. 'El Nuevo Herald (Cuba, ES)' and
+          'El Nuevo Herald' were two outlets, so one paper could confirm itself.
 v1.0.1 -- Nov 4 2026 (pm): outlet_of treats 'news.google.com' (any name containing
           'google') as the aggregator, not the outlet. v1.0.0 Nov 4 2026.
 
@@ -31,7 +33,7 @@ to any backend.
 import re
 from datetime import datetime, timezone
 
-__version__ = '1.0.1'
+__version__ = '1.1.0'
 
 MAX_ARTICLE_AGE_DAYS = 10
 CORROBORATION = 2
@@ -58,8 +60,60 @@ def _text(article):
     return ' '.join(str(article.get(k) or '') for k in ('title', 'description', 'snippet'))
 
 
+# ── One paper, one name ─────────────────────────────────────────────────
+# A feed's label can hold our own notes: 'Granma (Official, EN)', 'Tal Cual (Indie)'.
+_NOTE_RX = re.compile(
+    r"\s*\((?:(?:indie|independent|state|official|dissident|us-funded|human rights|protest tracker|"
+    r"drone pipeline|cuba(?: desk)?|emol|en|es)(?:, ?)?)+\)$", re.IGNORECASE)
+# The desks, the web addresses and the unaccented labels of the papers we read directly.
+_SAME_PAPER = {alias: paper for paper, aliases in {
+    'reuters': ('reuters world', 'reuters americas', 'reuters latam', 'reuters.com', 'reutersagency.com'),
+    'efe': ('efe americas', 'agencia efe', 'efe.com'),
+    'axios': ('axios politics', 'axios.com'),
+    'foreign policy': ('foreignpolicy.com',),
+    'el país': ('el país internacional', 'el pais', 'elpais.com'),
+    'el nuevo herald': ('elnuevoherald.com',),
+    'martí noticias': ('marti noticias', 'martinoticias.com'),
+    'periódico cubano': ('periodico cubano', 'periodicocubano.com'),
+    'infobae': ('infobae.com',),
+    'granma': ('granma.cu', 'en.granma.cu'),
+    'cubadebate': ('cubadebate.cu',),
+    'prensa latina': ('prensa-latina.cu', 'plenglish.com'),
+    'juventud rebelde': ('juventudrebelde.cu',),
+    '14ymedio': ('14ymedio.com',),
+    'diario de cuba': ('diariodecuba.com',),
+    'cibercuba': ('cibercuba.com',),
+    'adn cuba': ('adncuba', 'adncuba.com'),
+    'cubanet': ('cubanet.org',),
+    'havana times': ('havanatimes.org',),
+    'dronexl': ('dronexl.co',),
+    'telesur': ('telesurtv.net', 'telesur tv', 'telesur english', 'telesurenglish.net'),
+    'caracas chronicles': ('caracaschronicles.com',),
+    'efecto cocuyo': ('efectococuyo.com',),
+    'tal cual': ('talcual', 'talcualdigital.com'),
+    'el pitazo': ('elpitazo.net',),
+    'provea': ('provea.org',),
+    'la tercera': ('latercera.com',),
+    'el mercurio': ('emol', 'emol.com'),
+    'biobiochile': ('biobiochile.cl', 'biobio chile', 'bíobíochile'),
+    'cooperativa': ('cooperativa.cl',),
+}.items() for alias in aliases}
+
+
+def one_name(name):
+    """The paper's own name, lower-case, whichever feed carried the story."""
+    n = _NOTE_RX.sub('', str(name or '').strip().lower())
+    n = n[4:] if n.startswith('www.') else n
+    return _SAME_PAPER.get(n, n)
+
+
 def outlet_of(article):
-    """The real outlet behind an item.
+    """The real outlet behind an item, one name for each paper."""
+    return one_name(_outlet_label(article))
+
+
+def _outlet_label(article):
+    """The name that the item itself carries.
 
     Google News RSS names itself as the source; the true outlet is in the
     item's <source> tag ('outlet' if the fetcher captured it) or the
@@ -78,7 +132,7 @@ def outlet_of(article):
     m = re.match(r'(?i)newsapi\s*\((.+)\)$', name)
     if m:
         return m.group(1).strip().lower()
-    if re.match(r'(?i)^(gdelt|brave|newsapi|rss)\b', name):
+    if re.match(r'(?i)^(gdelt|brave|newsapi|rss|topical)\b', name):   # 'Topical ES (...)' is one of our searches
         name = ''
     if not name or 'google' in name.lower():
         m = re.search(r'\s[-–—]\s([^-–—]{2,40})$', title)

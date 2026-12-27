@@ -1154,7 +1154,17 @@ def _is_hedged(text):
 
 
 def _outlet_of(article):
-    """The real outlet behind an item.
+    """The real outlet behind an item, one name for each paper ('Tal Cual (Indie)' is Tal Cual)."""
+    label = _outlet_label(article)
+    try:
+        from evidence_gate import one_name
+        return one_name(label)
+    except Exception:
+        return label
+
+
+def _outlet_label(article):
+    """The name that the item itself carries.
 
     Google News RSS names itself as the feed source; the true outlet sits in
     the item's <source> tag (captured as 'outlet') or the ' - Outlet' title
