@@ -1,7 +1,12 @@
 """
 Asifah Analytics -- Cuba Rhetoric & Pressure Tracker
 WHA Backend Module
-v1.8.1 -- Dec 26 2026   (v1.8.0 Dec 24 2026; v1.7.0 Dec 21 2026; v1.6.0 Dec 6 2026; v1.5.0 Nov 4 2026; v1.3.0 Jul 23 2026)
+v1.8.2 -- Dec 27 2026   (v1.8.1 Dec 26 2026; v1.8.0 Dec 24 2026; v1.7.0 Dec 21 2026; v1.6.0 Dec 6 2026; v1.5.0 Nov 4 2026; v1.3.0 Jul 23 2026)
+
+v1.8.2 (Dec 27 2026) -- STEPS BEFORE A RAID STOP AT L3
+  * The Venezuela-pattern line and the US line to Cuba reach L4 only when two
+    outlets report a US strike or a landing. Before, two confirmed steps made L4.
+  * Outlet names carry no feed notes ('El Nuevo Herald', not '(cuba, es)').
 
 v1.8.0 (Dec 24 2026) -- CUBA'S OWN NEWS SETS CUBA'S LEVEL (SCORING_NOTES.md)
   * Another country's level lifts nothing here. It stays on the page as context.
@@ -1313,6 +1318,32 @@ RHETORIC_RSS_FEEDS = [
      'name': 'Topical ES (blackout/scarcity/detention)', 'weight': 0.80, 'lang': 'es'},
 ]
 
+# Our own notes behind a feed's name are for us, not for a reader. 'El Nuevo Herald
+# (Cuba, ES)' is El Nuevo Herald. A note that tells the reader who speaks stays:
+# (State), (Official), (Dissident), (Independent), (US-funded).
+def _plain_name(name):
+    if name.startswith('Topical '):
+        return 'Google News search'
+    note = re.search(r' \(([^()]*)\)$', name)
+    if not note:
+        return name
+    said = [p for p in note.group(1).split(', ') if p not in ('EN', 'ES', 'Cuba', 'Cuba desk', 'Drone Pipeline')]
+    return name[:note.start()] + (' (%s)' % ', '.join(said) if said else '')
+
+
+_FEED_NAMES = {f['name'].lower(): _plain_name(f['name']) for f in RHETORIC_RSS_FEEDS if '(' in f['name']}
+_FEED_NAME_RX = re.compile('|'.join(re.escape(n) for n in _FEED_NAMES), re.I)
+
+
+def _plain_names(x):
+    """The scan result with every feed label written as the paper's name."""
+    if isinstance(x, str):
+        return _FEED_NAME_RX.sub(lambda m: _FEED_NAMES[m.group(0).lower()], x)
+    if isinstance(x, dict):
+        return {k: _plain_names(v) for k, v in x.items()}
+    return [_plain_names(v) for v in x] if isinstance(x, (list, tuple)) else x
+
+
 # GDELT query strategy: Cuba in multiple languages.
 # Spanish is CRITICAL -- signal volume ~= English for this tracker.
 GDELT_QUERIES = {
@@ -2508,7 +2539,7 @@ def _write_cuba_spokes(actor_results, result, articles=None):
         us_payload = us_spokes.enrich(us_payload, 'cuba', articles or [], keep_level=True, hostile=True, lean='pressure')
     except Exception as e:
         print(f'[Cuba Rhetoric] US spoke headline skipped: {str(e)[:80]}')
-    if _redis_set('spoke:us:cuba', us_payload, ttl=CUBA_SPOKE_TTL):
+    if _redis_set('spoke:us:cuba', _plain_names(us_payload), ttl=CUBA_SPOKE_TTL):
         written.append('us')
     print(f'[Cuba Rhetoric] Spoke keys written: {written}')
     return written
@@ -2899,7 +2930,7 @@ def run_cuba_rhetoric_scan(force=False):
             'timestamp':             datetime.now(timezone.utc).isoformat(),
             'from_cache':            False,
             'refresh_triggered':     True,
-            'version':               '1.8.1',
+            'version':               '1.8.2',
             'meanings':              CUBA_MEANINGS if _INTERPRETER_AVAILABLE else {},
             'evidence_rules': {
                 'max_article_age_days': MAX_ARTICLE_AGE_DAYS,
@@ -2915,7 +2946,8 @@ def run_cuba_rhetoric_scan(force=False):
         result['venezuela_pattern'] = None
         if _INTERPRETER_AVAILABLE and build_venezuela_pattern:
             try:
-                result['venezuela_pattern'] = build_venezuela_pattern(articles + _scn_scored)
+                result['venezuela_pattern'] = build_venezuela_pattern(
+                    articles + _scn_scored, struck=_us_forces['level'] == 4)
             except Exception as e:
                 print(f"[Cuba Rhetoric] Venezuela pattern error: {str(e)[:120]}")
 
@@ -2980,6 +3012,8 @@ def run_cuba_rhetoric_scan(force=False):
             result['theatre_label'] = theatre_label
         except Exception as _lg_err:
             print(f"[Cuba Rhetoric] level gate skipped: {str(_lg_err)[:80]}")
+
+        result = _plain_names(result)   # Dec 27 2026: after every count, so no level can move
 
         # Write cache + history + fingerprint
         _redis_set(RHETORIC_CACHE_KEY, result)

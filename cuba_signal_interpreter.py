@@ -841,9 +841,18 @@ def _vz_term_hit(text, terms):
     return any(all(t in text for t in combo) for combo in terms)
 
 
-def build_venezuela_pattern(articles):
+def _names(steps):
+    """The steps as a list inside a sentence. 'US strikes' keeps its capitals."""
+    return ', '.join(x['label'] if x['label'][1:2].isupper() else x['label'][:1].lower() + x['label'][1:] for x in steps)
+
+
+def build_venezuela_pattern(articles, struck=False):
     """Checklist read: which steps that preceded the Maduro raid are in place
-    for Cuba. Never a probability. Final steps must be in this cycle's news."""
+    for Cuba. Never a probability. Final steps must be in this cycle's news.
+
+    Dec 27 2026: the line follows the Cuba rule. Steps, drills, plans and threats
+    reach L3 at most. L4 needs an act: 'struck' is True when two or more outlets
+    report a US strike on Cuba or a landing there (cuba_us_acts.py)."""
     led = TripwireLedger()
     for a in articles or []:
         text = _atext(a)
@@ -868,25 +877,32 @@ def build_venezuela_pattern(articles):
             'outlets': r.get('outlets', [])[:4],
             'items': r.get('items', [])[:2],
         })
+        if struck and step['id'] == 'kinetic_shaping':
+            steps[-1].update(status='confirmed', status_text=VZ_STATUS_TEXT['confirmed'])
     in_place = [s for s in steps if s['status'] in ('standing', 'confirmed')]
     final = [s for s in steps if s['phase'] == 'final']
     f_conf = [s for s in final if s['status'] == 'confirmed']
     f_once = [s for s in final if s['status'] == 'reported_once']
     f_rum = [s for s in final if s['status'] == 'rumour']
-    names = lambda xs: ', '.join(x['label'][:1].lower() + x['label'][1:] for x in xs)
+    names = _names
+    others = [s for s in final if s['status'] != 'confirmed']
 
-    if len(f_conf) >= 2:
+    if struck:
         level = 4
+        read = ('Two or more outlets report a US strike on Cuba or a landing there. That is an act, not a step '
+                f'before one. Final steps confirmed by 2+ outlets: {names(f_conf)}.')
+        short = 'Venezuela pattern: a US strike or a landing is confirmed'
+    elif len(f_conf) >= 2:
+        level = 3
         read = (f'{len(f_conf)} of the final steps that came right before the Maduro raid are now '
                 f'confirmed by 2+ outlets: {names(f_conf)}. In Venezuela these arrived in the last '
-                'seven weeks. This is what preparing an operation looks like -- it is not proof one '
-                'has been ordered.')
+                'seven weeks. This is what preparing an operation looks like. It is not proof that one '
+                'has been ordered. Only a US strike or a landing takes this line to L4.')
         short = f'Venezuela pattern: {len(f_conf)} final-stage steps confirmed ({names(f_conf)})'
     elif len(f_conf) == 1:
         level = 3
         read = (f'One of the final steps that came before the Maduro raid is confirmed: {names(f_conf)}. '
-                'One step is a signal, not a pattern. Watch for the others: forces massing, deployment '
-                'orders, airspace warnings, an embassy drawdown, an ultimatum.')
+                f'One step is a signal, not a pattern. Watch for the others: {names(others)}.')
         short = f'Venezuela pattern: a final-stage step is confirmed ({names(f_conf)})'
     else:
         level = 2
@@ -934,4 +950,4 @@ def interpret_signals(scan_data):
             'historical_matches': historical_matches, 'rumint': rumint}
 
 
-print('[Cuba Interpreter] Module loaded -- v1.3.0 (evidence-graded red lines, Venezuela-pattern checklist)')
+print('[Cuba Interpreter] Module loaded -- v1.3.1 (evidence-graded red lines, Venezuela-pattern checklist)')
