@@ -202,7 +202,9 @@ _MAYBE = re.compile(r"\b(?:could|would|might|may|if|fears?|risks?|warn\w*|threat
 _PAST = re.compile(r"\b(?:19\d\d|20[01]\d|202[0-5])\b")
 _ASKS = re.compile(r"\?\s*$|^list:|^(?:how|why|what|who|when|where|is|are|can|could|will|should|comment|pourquoi|que|por que|como)\b.*")
 _SKIP_OUTLET = re.compile(r"britannica|wikipedia|facebook|youtube|reddit|holiday hours|instagram|tiktok|bluesky|pinterest|tasnim|press ?tv|fars news|mehr news|hispantv|sputnik|\brt\b|\btass\b|cgtn|xinhua|global times", re.I)
-_FEEDS = re.compile(r"^(?:googlenews|google news|gnews|gdelt|rss|newsapi|brave|bing|telegram|bluesky|reddit|unknown)\b", re.I)
+_FEEDS = re.compile(r"^(?:googlenews|google news|gnews|gdelt|rss|newsapi|brave|bing|telegram|bluesky|reddit|topical|unknown)\b", re.I)
+# Our own notes behind a source's name: 'El Pitazo (Indie)' is El Pitazo.
+_TAG = re.compile(r"\s*\((?:indie|independent|state|official|dissident|us-funded|human rights|protest tracker|drone pipeline|cuba(?: desk)?)(?:, ?[a-z]{2})?\)$", re.I)
 _SKIP_KEYS = {'voice_of_lane', 'voices', 'voice_of', 'spokes', 'spokes_written', 'outbound_spokes', 'convergence_panel', 'ripple', 'ripples', 'ripple_map',
               'historical_matches', 'level_explainer', 'milestones', 'hub_presence', 'rumint', 'foreign_shabaab_dropped', 'disaster_state', 'humanitarian_context'}
 _NAMES = {'rfi': 'RFI', 'rfi afrique': 'RFI', 'bbc': 'BBC', 'tv5monde': 'TV5Monde', 'dw.com': 'DW', 'bloomberg.com': 'Bloomberg', 'corbeaunews-centrafrique.org': 'Corbeau News',
@@ -229,7 +231,7 @@ def _head(item):
     t = _s(item.get('title') or item.get('headline'))
     m = re.match(r"^(.{15,}) [-|\u2013] ([^-|\u2013]{2,45})$", t)
     if m and (len(m.group(2).split()) <= 5):
-        tail, own = _fold(m.group(2)), _fold(item.get('source') or item.get('outlet'))
+        tail, own = _fold(m.group(2)), _fold(_source(item) or item.get('outlet'))
         if ' - ' in t or tail in own or own in tail or tail.endswith(('.com', '.org', 'news')):
             t = m.group(1)
     t = _LEADS.sub('', t)
@@ -237,9 +239,19 @@ def _head(item):
     return first.group(1) if first else t
 
 
+def _source(item):
+    """The source as plain words. Some trackers save it as {'name': 'El Pitazo (Indie)'}."""
+    src = item.get('source')
+    if not isinstance(src, dict):
+        return _s(src)
+    name = _s(src.get('name'))
+    inner = re.match(r'^NewsAPI \((.+)\)$', name)
+    return _TAG.sub('', inner.group(1) if inner else name)
+
+
 def outlet(item):
     """The paper's own name, never a feed's label."""
-    own = _s(item.get('source')) or _s(item.get('outlet'))
+    own = _source(item) or _s(item.get('outlet'))
     title = _s(item.get('title'))
     named = re.match(r"^(?:rss|gdelt)/([^()]{2,40})$", own)            # 'rss/Axios' is Axios
     own = named.group(1) if named else own
