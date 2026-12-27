@@ -309,7 +309,8 @@ def build_historical_matches(actor_results, vectors):
 # ============================================================
 # SO WHAT
 # ============================================================
-def build_so_what(scan_data, red_lines_triggered, historical_matches):
+def build_so_what(scan_data, red_lines_triggered, historical_matches, struck=False):
+    """struck: two outlets report a US strike or a landing. Without it, US steps stop at L3."""
     actors = scan_data.get('actors', {}) or {}
 
     def lvl(k):
@@ -326,10 +327,10 @@ def build_so_what(scan_data, red_lines_triggered, historical_matches):
     approaching = [r for r in red_lines_triggered if r.get('status') == 'APPROACHING']
     staging = any(r['id'] == 'adversary_weapons_staging_cuba' and r['status'] == 'BREACHED' for r in red_lines_triggered)
     cadence = any(r['id'] == 'kinetic_precursor_cadence_cuba' and r['status'] == 'BREACHED' for r in red_lines_triggered)
-    coalition_threat = 5 if (staging and cadence) else 4 if (staging or cadence) else \
-        3 if any(r.get('category') == 'coalition_threat' and r['status'] == 'BREACHED' for r in red_lines_triggered) else 0
+    coalition_threat = 5 if (staging and cadence and struck) else 4 if (staging or (cadence and struck)) else \
+        3 if cadence or any(r.get('category') == 'coalition_threat' and r['status'] == 'BREACHED' for r in red_lines_triggered) else 0
 
-    if coalition_threat >= 5:
+    if staging and cadence:
         scenario, color, icon = 'Military crisis pattern: outside powers arming Cuba as Washington lines up a strike', '#7c0a02', '🚨'
     elif breached:
         scenario, color, icon = 'Red line crossed: ' + breached[0]['label'], '#dc2626', '🔴'
@@ -376,7 +377,7 @@ def build_so_what(scan_data, red_lines_triggered, historical_matches):
                       'outlet confirms it.')
     else:
         assessment = 'No break in the picture this cycle. Hardship and US pressure are the standing conditions.'
-    if coalition_threat >= 5:
+    if staging and cadence:
         assessment = ('This now matches the 1962 shape in its essentials -- outside powers placing strike '
                       'capability near Florida while Washington lines up a response. In 1962 that took 13 days '
                       'to resolve; past timelines describe then, not now. ') + assessment
@@ -453,10 +454,13 @@ def build_top_signals(result):
     if mig >= 3:
         sigs.append(_sig('migration_out', min(4, mig), 'Cuba: departures by sea rising, confirmed by 2+ outlets',
                          MEANINGS['migration']['plain'] + ' ' + MEANINGS['migration']['regional'], 'humanitarian', 'migration'))
+    struck = (result.get('us_forces_near_cuba') or {}).get('level') == 4
     for r in (result.get('red_lines') or []):
         if r.get('status') != 'BREACHED':
             continue
         lvl = 4 if r.get('severity', 2) >= 3 else 3
+        if r['id'] == 'kinetic_precursor_cadence_cuba' and not struck:
+            lvl = 3   # Steps, plans and threats stop at L3. A US strike or a landing is L4.
         ptype = {'us_escalation': 'kinetic', 'coalition_threat': 'kinetic', 'adversary_access': 'diplomatic',
                  'regime_fracture': 'governance'}.get(r.get('category'), 'governance')
         sigs.append(_sig('red_line_' + r['id'], lvl, 'Cuba: ' + r['label'] + ' -- confirmed by 2+ outlets',

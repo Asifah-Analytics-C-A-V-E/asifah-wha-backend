@@ -64,6 +64,25 @@ for rows in ([], AIR + EXILE):
     check('struck: the strike step reads confirmed', 'kinetic_shaping' in vp['final_confirmed'], vp['final_confirmed'])
     check('struck: the text says so first', vp['read'].startswith('Two or more outlets report a US strike on Cuba or a landing there.'), vp['read'])
 
+print('The second line: US steps before the Venezuela raid')
+STEPS = (art('CIA director Havana visit ends', 'Reuters', 'AP') + art('Castro indicted in Miami', 'AP', 'Reuters')
+         + art('Senators file war powers Cuba resolution', 'Reuters', 'AP'))
+ARMS = art('Iran sends drones to Cuba', 'Reuters', 'AP') + art('Russia sends drones to Cuba', 'Reuters', 'AP')
+
+
+def second(rows, forces):
+    """(level of the steps line, level of the arms line, outside-powers number)"""
+    red = I.check_red_lines(rows, {})
+    at = {s['category']: s['level'] for s in I.build_top_signals({'red_lines': red, 'us_forces_near_cuba': {'level': forces}})}
+    return (at.get('red_line_kinetic_precursor_cadence_cuba'), at.get('red_line_adversary_weapons_staging_cuba'),
+            I.build_so_what({}, red, [], struck=forces == 4)['coalition_threat'])
+
+
+for name, rows, forces, want in (('three steps, no strike: L3', STEPS, 0, (3, None, 3)), ('three steps and US ships at the coast: L3', STEPS, 3, (3, None, 3)),
+                                 ('three steps and a strike: L4', STEPS, 4, (4, None, 4)), ('two outside powers send arms, no US step: as before', ARMS, 0, (None, 4, 4)),
+                                 ('arms and steps, no strike: the arms line only', ARMS + STEPS, 0, (3, 4, 4)), ('arms, steps and a strike', ARMS + STEPS, 4, (4, 4, 5))):
+    check(name, second(rows, forces) == want, second(rows, forces))
+
 print('The words')
 vp = I.build_venezuela_pattern(AIR + ONCE)
 check('US keeps its capitals', 'US strikes near or on Cuba' in vp['read'] and 'uS' not in vp['read'], vp['read'])

@@ -2709,7 +2709,8 @@ def run_cuba_rhetoric_scan(force=False):
                 historical_matches = build_historical_matches(
                     actor_results, {**vectors, 'civilian_pressure_level': civ_press_lvl}) \
                     if 'build_historical_matches' in globals() else []
-                so_what = build_so_what(scan_data_for_so_what, red_lines_triggered, historical_matches)
+                so_what = build_so_what(scan_data_for_so_what, red_lines_triggered, historical_matches,
+                                        struck=_us_forces['level'] == 4)
             except Exception as e:
                 print(f"[Cuba Rhetoric] So What error: {str(e)[:120]}")
 
