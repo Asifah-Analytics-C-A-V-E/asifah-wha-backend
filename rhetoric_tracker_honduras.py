@@ -60,7 +60,7 @@ from wha_ripples import RIPPLES, UNASKED, RIPPLES_AS_OF
 from wha_migration_watch import (migration_actor, migration_read, migration_signal,
                                  MIGRATION_TRIPWIRE_PLAIN)
 
-VERSION = '1.0.0'
+VERSION = '1.0.1'   # Dec 27 2026: the Russia line counts only stories that name Honduras
 
 ACTORS = {
     'asfura_government': {
@@ -188,6 +188,8 @@ ACTORS = {
         'name': 'Russia-Honduras (small spoke)', 'flag': '🇷🇺', 'icon': '🪆', 'vector': 'russia',
         'role': 'A diplomatic office announced in Tegucigalpa (Apr 2025), cooperation agreements, election-observer requests; watching for any economic or security step',
         'baseline': 2,
+        # A Honduran paper's story about Russian attacks on Ukraine is not about Honduras.
+        'requires_home': True,
         'keywords': ['rusia', 'russia', 'ruso', 'russian', 'moscu', 'moscú', 'moscow', 'embajada rusa', 'russian embassy',
                      'oficina diplomatica rusa', 'lavrov'],
         'requires_any': ['rusia', 'russia', 'ruso', 'russian', 'moscu', 'moscú', 'moscow', 'lavrov'],
