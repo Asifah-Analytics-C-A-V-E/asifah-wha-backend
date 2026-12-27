@@ -2445,6 +2445,40 @@ def _us_tier_to_int(tier_str):
     return 0
 
 
+def _iran_war_floor(cross_theater_fps, now=None):
+    """{'floor': 4, 'floor_reason': why} while large US or Israeli operations against Iran go on, or {}.
+
+    Rule approved December 27, 2026: two outlets that report large operations on Iranian soil put the US
+    at L4 or higher and Iran at L5. The Iran tracker reads the news for it and publishes the answer
+    (us_iran_state.py on the Middle East server). It ends after 14 days with no such report, or when a
+    ceasefire holds. An answer older than three days, or none, moves no level.
+    """
+    try:
+        now = now or datetime.now(timezone.utc)
+        value = ((cross_theater_fps or {}).get('iran') or {}).get('us_iran_state') or {}
+        e = value.get('newest') or {}
+        if value.get('state') != 'war' or str(value.get('version') or '') < '1.2':
+            return {}
+        read_at, when = (datetime.fromisoformat(str(v).replace('Z', '+00:00')) for v in (value['ts'], e['when']))
+        if now - read_at > timedelta(days=3) or now - when > timedelta(days=14):
+            return {}
+        return {'floor': 4, 'floor_reason': 'two outlets report that large US or Israeli operations against Iran started again. '
+                                            'The newest report, from %s %d: \u201c%s\u201d (%s)' % (when.strftime('%B'), when.day, e.get('title') or '', e.get('outlet') or '')}
+    except Exception as err:
+        print('[US Rhetoric] Iran war check skipped: %s' % str(err)[:80])
+        return {}
+
+
+def _tier_of_floor(result):
+    """When the Iran rule lifts the level, the posture card on the page says the same thing. The score stays."""
+    gate = result.get('level_gate') or {}
+    if gate.get('floor_applied') and gate.get('floor') == 4:
+        _, lvl, name, band, icon, _desc = TIER_THRESHOLDS[4]
+        result.update(tier=lvl, tier_name=name, tier_band=band, tier_icon=icon,
+                      tier_description='Large US or Israeli operations against Iran started again, on two outlets')
+    return result
+
+
 def _compute_us_l5_gate(tier_lvl, actor_results, cross_theater_fps, outbound_targets):
     """
     Per platform L5 Reservation Contract: US L5 "Crisis" requires
@@ -3186,7 +3220,9 @@ def run_us_rhetoric_scan(force=False):
         try:
             import level_gate
             result = level_gate.apply(result, 'us',
-                                      ladder={k: {'label': v} for k, v in us_label_map.items()}, articles=articles)
+                                      ladder={k: {'label': v} for k, v in us_label_map.items()}, articles=articles,
+                                      **_iran_war_floor(cross_theater_fps))
+            result = _tier_of_floor(result)
             # Threats aimed at the country (SCORING_NOTES.md): a flag first, and L3 at most from a pattern.
             import threat_pairs
             result = threat_pairs.apply(result, 'us', articles, ladder={k: {'label': v} for k, v in us_label_map.items()})
