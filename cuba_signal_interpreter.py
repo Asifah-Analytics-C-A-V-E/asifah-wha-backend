@@ -210,9 +210,11 @@ def _status(grade):
     return {'corroborated': 'BREACHED', 'single_source': 'APPROACHING', 'rumint': 'WATCHING'}.get(grade)
 
 
-def check_red_lines(articles, actor_results):
+def check_red_lines(articles, actor_results, struck=False):
     """Evidence-graded red lines across every article. Returns BREACHED,
-    APPROACHING and WATCHING entries (the page shows the status)."""
+    APPROACHING and WATCHING entries (the page shows the status).
+    struck: two outlets report a US strike or a landing (cuba_us_acts.py). Without
+    it, the words 'US military action' are a threat or a plan, and no line is crossed."""
     out = []
     led = TripwireLedger()
     for a in articles or []:
@@ -234,6 +236,10 @@ def check_red_lines(articles, actor_results):
                                      else 'One outlet so far: ' + ', '.join(r['outlets'][:1]) if st == 'APPROACHING'
                                      else 'Rumour or hedged wording only.'),
                         'source': rl['plain']})
+            if rl['id'] == 'us_direct_military_action' and st == 'BREACHED' and not struck:
+                out[-1].update(status='APPROACHING', threat_only=True,
+                               evidence='Threats or plans, reported by %s. No outlet pair reports a US strike or a landing.'
+                                        % ', '.join(r['outlets'][:4]))
 
     # Two adversaries arming Cuba, each confirmed
     wl = TripwireLedger()
@@ -362,7 +368,7 @@ def build_so_what(scan_data, red_lines_triggered, historical_matches, struck=Fal
         if r['status'] == 'BREACHED':
             indicators.append({'icon': '🔴', 'text': 'Crossed (2+ outlets): ' + r['label']})
         elif r['status'] == 'APPROACHING':
-            indicators.append({'icon': '🟠', 'text': 'Approaching (1 outlet): ' + r['label']})
+            indicators.append({'icon': '🟠', 'text': 'Approaching (%s): ' % ('a threat, not an act' if r.get('threat_only') else '1 outlet') + r['label']})
     for hm in (historical_matches or [])[:2]:
         indicators.append({'icon': '🕰️', 'text': f"Past pattern: {hm['label']} -- {hm['similarity']}"})
 
@@ -372,6 +378,9 @@ def build_so_what(scan_data, red_lines_triggered, historical_matches, struck=Fal
         assessment = ('The question is not whether Cubans are suffering -- they are -- but whether hardship '
                       'turns into protest, departures, or a deal. Watch for protests over power cuts, boats '
                       'leaving, and any new US-Cuba talks.')
+    elif approaching and approaching[0].get('threat_only'):
+        assessment = ('Two or more outlets report a US threat or plan to use force against Cuba. No strike and '
+                      'no landing is confirmed.')
     elif approaching:
         assessment = (approaching[0]['label'] + ' is reported by one outlet only. It counts once a second '
                       'outlet confirms it.')
@@ -456,6 +465,10 @@ def build_top_signals(result):
                          MEANINGS['migration']['plain'] + ' ' + MEANINGS['migration']['regional'], 'humanitarian', 'migration'))
     struck = (result.get('us_forces_near_cuba') or {}).get('level') == 4
     for r in (result.get('red_lines') or []):
+        if r.get('threat_only'):
+            sigs.append(_sig('red_line_' + r['id'], 3, 'Cuba: US threats or plans to use force -- reported by 2+ outlets',
+                             'No US strike and no landing is confirmed. Only an act takes this line to L4.', 'kinetic',
+                             extra={'type': 'red_line', 'evidence': 'corroborated'}))
         if r.get('status') != 'BREACHED':
             continue
         lvl = 4 if r.get('severity', 2) >= 3 else 3

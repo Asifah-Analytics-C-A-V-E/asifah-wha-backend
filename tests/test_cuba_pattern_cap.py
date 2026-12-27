@@ -4,6 +4,7 @@ import contextlib
 import io
 import os
 import sys
+from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import threading
@@ -82,6 +83,26 @@ for name, rows, forces, want in (('three steps, no strike: L3', STEPS, 0, (3, No
                                  ('three steps and a strike: L4', STEPS, 4, (4, None, 4)), ('two outside powers send arms, no US step: as before', ARMS, 0, (None, 4, 4)),
                                  ('arms and steps, no strike: the arms line only', ARMS + STEPS, 0, (3, 4, 4)), ('arms, steps and a strike', ARMS + STEPS, 4, (4, 4, 5))):
     check(name, second(rows, forces) == want, second(rows, forces))
+
+print('The red line: US military action against Cuba')
+THREAT = art('US military action Cuba: Trump says it is on the table', 'Reuters', 'AP')
+STRIKE = art('US strikes Cuba air base', 'Reuters', 'AP')
+
+
+def third(rows):
+    """(status, level of the line) with the strike test that the scan uses"""
+    with contextlib.redirect_stdout(io.StringIO()):
+        forces = C._us_forces_near_cuba([dict(r, publishedAt=datetime.now(timezone.utc).isoformat()) for r in rows])['level']
+    red = I.check_red_lines(rows, {}, struck=forces == 4)
+    at = {s['category']: s['level'] for s in I.build_top_signals({'red_lines': red, 'us_forces_near_cuba': {'level': forces}})}
+    return next((r['status'] for r in red if r['id'] == 'us_direct_military_action'), None), at.get('red_line_us_direct_military_action')
+
+
+for name, rows, want in (('a threat in two outlets: not crossed, L3', THREAT, ('APPROACHING', 3)), ('a threat in one outlet: no line', THREAT[:1], ('APPROACHING', None)),
+                         ('a strike in two outlets: crossed, L4', STRIKE, ('BREACHED', 4)), ('a strike in one outlet: no line', STRIKE[:1], ('APPROACHING', None))):
+    check(name, third(rows) == want, third(rows))
+said = I.build_so_what({}, I.check_red_lines(THREAT, {}), [])
+check('the page says that it is a threat', 'No strike and no landing is confirmed' in said['assessment'] and 'one outlet' not in said['assessment'], said['assessment'])
 
 print('The words')
 vp = I.build_venezuela_pattern(AIR + ONCE)

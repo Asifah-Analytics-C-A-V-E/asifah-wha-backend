@@ -2698,7 +2698,7 @@ def run_cuba_rhetoric_scan(force=False):
         so_what = None
         if _INTERPRETER_AVAILABLE:
             try:
-                red_lines_triggered = check_red_lines(articles, actor_results)
+                red_lines_triggered = check_red_lines(articles, actor_results, struck=_us_forces['level'] == 4)
             except Exception as e:
                 print(f"[Cuba Rhetoric] Red lines error: {str(e)[:120]}")
             try:
