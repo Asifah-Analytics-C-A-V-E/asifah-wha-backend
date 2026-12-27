@@ -56,6 +56,10 @@ from datetime import datetime, timezone, timedelta
 from urllib.parse import quote_plus
 
 import requests
+try:
+    import direct_feeds                 # Dec 27 2026: outlets' own feeds, read only when Google refuses a search
+except Exception:
+    direct_feeds = None
 
 __version__ = '1.5.0'   # Dec 26 2026 (f): Portuguese GDELT searches, and a hold can also set the highest level of the week (config 'hold' returns 'cap', Brazil: brazil_hold.py) | 1.4.2 Dec 26 2026 (e): a red line can wait for the hold's own trigger (Haiti: a force that leaves is not a vacuum) | 1.4.1 Dec 26 2026 (d): a country with a held level (Haiti, Colombia) no longer reads "not a crisis" in a week with no new event | 1.4.0 Dec 26 2026 (c): a country's options for a line can be a function of the week's articles (Colombia: a US strike with Bogota's approval is support), and Colombia's armed groups use hub_spokes.py | 1.3.1 Dec 26 2026 (b): an actor can ask that a story names the country itself (requires_home) | 1.3.0 Dec 26 2026: a country can carry a held level (config 'hold', Haiti: haiti_hold.py), a tripwire can be a pattern as well as a phrase, French GDELT searches, and three more hubs use hub_spokes.py | Dec 23 2026: a spoke's evidence must name BOTH sides (hub and home country); with none, the spoke reports no evidence and the wheel shows it quiet | 1.1.2 Dec 21 2026: spoke lines name the reporting behind them (headline + outlet, or tripwire + outlets) and carry up to 3 evidence items | 1.1.1 Dec 6 2026 (b): optional 4th item on a Google query = edition code (Chinese-language search for Panama) | 1.1.0 Dec 6 2026: voice-of lane, historical-year guard, ripple chains, unasked question (wha_discipline) | v1.0.2 Nov 11 2026: the theatre read names what happened instead of 'X reads level N this cycle' | v1.0.1 Nov 4 2026 night: no duplicate So What when an event bullet already covers its vector
 
@@ -742,8 +746,11 @@ class CountryRhetoricTracker:
         social = self.fetch_social(days)
         counts = {'rss': len(rss), 'google_news': len(goog), 'gdelt': len(gdelt),
                   'newsapi': len(napi), 'brave': len(brave), 'bluesky': len(social)}
+        direct = direct_feeds.fill(self.slug, rss + goog + gdelt + napi + brave, days) if direct_feeds else []
+        if direct:
+            counts['direct'] = len(direct)
         seen, dedup = set(), []
-        for a in rss + goog + gdelt + napi + brave + social:
+        for a in rss + goog + gdelt + napi + brave + direct + social:
             k = a.get('url') or a.get('title')
             tk = fold(a.get('title') or '')[:90]
             if k and k not in seen and tk not in seen:
