@@ -66,7 +66,6 @@ no `[Jawboning Compare]` lines. The catalog IS the implementation.
 
 ENDPOINTS REGISTERED ON WHA BACKEND:
 ====================================
-  POST /api/wha/jawboning/detect       — direct passthrough for testing
   GET  /api/wha/jawboning/debug        — ME reachability diagnostic
 
 CALL FROM app.py:
@@ -99,6 +98,8 @@ COPYRIGHT 2025-2026 Asifah Analytics. All rights reserved.
 import os
 import json
 import requests
+
+import internal_pass
 from datetime import datetime, timezone
 
 
@@ -164,13 +165,14 @@ def detect_jawboning_via_proxy(leader_id,
         body['scan_id'] = scan_id
 
     url = f"{ME_BACKEND_URL}/api/jawboning/detect"
+    sent = json.dumps(body).encode('utf-8')
 
     try:
         resp = requests.post(
             url,
-            json=body,
+            data=sent,
             timeout=DETECT_TIMEOUT_SECONDS,
-            headers={'Content-Type': 'application/json'},
+            headers=dict(internal_pass.issue(sent), **{'Content-Type': 'application/json'}),
         )
     except requests.exceptions.Timeout:
         print(f"[Jawboning Proxy WHA] Timeout calling ME detector for "
@@ -217,47 +219,10 @@ def register_jawboning_proxy(app):
         from jawboning_proxy_asia import register_jawboning_proxy
         register_jawboning_proxy(app)
     """
-    from flask import jsonify, request as flask_request
+    from flask import jsonify
 
-    @app.route('/api/wha/jawboning/detect', methods=['POST', 'OPTIONS'])
-    def api_wha_jawboning_detect():
-        """
-        WHA-side passthrough to ME's /api/jawboning/detect.
-        Accepts the same JSON body shape. Useful for testing + for WHA-side
-        callers other than the in-process trackers.
-        """
-        if flask_request.method == 'OPTIONS':
-            return '', 200
-
-        body = flask_request.get_json(silent=True) or {}
-        leader_id  = body.get('leader_id')
-        country_id = body.get('country_id')
-
-        if not leader_id or not country_id:
-            return jsonify({
-                'success': False,
-                'error':   "Missing required fields: leader_id, country_id",
-                'results': {},
-            }), 400
-
-        results = detect_jawboning_via_proxy(
-            leader_id=leader_id,
-            country_id=country_id,
-            actor_results=body.get('actor_results'),
-            articles=body.get('articles'),
-            write_fingerprints=bool(body.get('write_fingerprints', False)),
-            scan_id=body.get('scan_id'),
-        )
-
-        return jsonify({
-            'success':      True,
-            'leader_id':    leader_id,
-            'country_id':   country_id,
-            'results':      results,
-            'fired_count':  sum(1 for v in results.values() if v),
-            'last_updated': datetime.now(timezone.utc).isoformat(),
-            'proxy_layer':  'wha',
-        })
+    # Dec 27 2026: the test passthrough is retired. Nothing called it, and the
+    # trackers use the function above.
 
     @app.route('/api/wha/jawboning/debug', methods=['GET'])
     def api_wha_jawboning_debug():
@@ -327,5 +292,4 @@ def register_jawboning_proxy(app):
         return jsonify(debug)
 
     print("[Jawboning Proxy WHA] ✅ Endpoints registered:")
-    print("  POST /api/wha/jawboning/detect")
     print("  GET  /api/wha/jawboning/debug")
