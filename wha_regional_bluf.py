@@ -67,6 +67,7 @@ import re
 import traceback
 from datetime import datetime, timezone
 import requests
+import signal_line   # Dec 27 2026: one text per signal that says what happened
 
 # ── Shared spoke-and-wheel reader (v1.0.5, Jul 25 2026) ──────────────
 try:
@@ -1023,7 +1024,7 @@ def _build_signals(posture, trackers):
             sig.setdefault('color', '#6b7280')
             sig.setdefault('short_text', '')
             sig.setdefault('long_text', sig.get('short_text', ''))
-            all_signals.append(sig)
+            all_signals.append(signal_line.add(sig))
 
     # WHA cross-tracker signal: simultaneous multi-country elevation (>=2 at L3+)
     if posture.get('theatres_at_l3plus', 0) >= 2:
