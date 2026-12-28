@@ -172,6 +172,11 @@ _OUT_NOT = re.compile(
 _THROWS_OUT = (r"\b(?:expel\w*|expuls\w*|(?:sever\w*|cut(?:s|ting)?|break(?:s|ing)?|broke|end(?:s|ed|ing)?)(?: \w+){0,3} (?:ties|relations)|"
                r"(?:romp\w+|corta\w*|ruptura)(?: \w+){0,3} (?:relaciones|lazos|vinculos))\b|разрыва\w* (?:дип\w* )?отношен\w*|разорва\w* (?:дип\w* )?отношен\w*|высыла\w*|断交|驱逐")
 _HOST_ACTS = r"(?:'s)?(?: (?:government|regime|foreign ministry|gobierno|regimen))? (?:to )?(?:orders?|ordered|tells?|told|gives?|gave|demands?|asks?|closes?|closed|shuts?|kicks?|ordena\w*|ordeno|exige\w*|pide\w*|cierra\w*|da)\b"
+# "told to leave Cuba by Havana", "given 48 hours to leave". "Ordered to leave Cuba" alone can be Washington's order to its own staff.
+_LEAVE = r"(?:leave|depart|go|get out|out of|salir|irse|abandonar|marcharse)\b"
+_HOURS = r"\b(?:(?:\d+|[a-z-]+) (?:hours?|days?)(?: [\w'-]+){0,2} (?:to )?|(?:\d+|[a-z-]+) (?:horas|dias)(?: [\w'-]+){0,2} para )" + _LEAVE + \
+         r"|\bgiven (?:a|one|two|until)\b(?: [\w'-]+){1,4} to " + _LEAVE + r"|\b(?:leave|salir de|abandonar) [\w ]{3,20} (?:within|in|en) (?:\d+|[a-z-]+) (?:hours|days|horas|dias)\b"
+_TOLD = r"\b(?:told|ordered|asked|instructed|forced|must|have to|given|deben|debe|obligad\w+|tendran que)\b(?: [\w'-]+){0,6}? " + _LEAVE
 
 
 # ── Small helpers ────────────────────────────────────────────────────────
@@ -366,7 +371,9 @@ def diplomats(text, profile):
             re.search(r"\b(?:embajada|diplomatic\w+|embajador) (?:cuban[oa]s?|de %s en)\b" % profile.get('id', 'xxx'), text):
         return ''
     # The country throws them out, or breaks ties: its own act, not a sign that the other side prepares a strike.
-    if re.search(_THROWS_OUT, text) or re.search(_there(profile) + _HOST_ACTS, text):
+    there = _there(profile)
+    if re.search(_THROWS_OUT, text) or re.search(r"(?<!\bin )(?<!\ben )(?<!\bfrom )" + there + _HOST_ACTS, text) or re.search(_HOURS, text) or \
+            re.search(_TOLD, text) and re.search(r"\b(?:by|por) (?:the )?" + there + r"|" + there + r"(?:'s \w+(?: \w+)?)? (?:says?|said|announces?|dice|anuncia)\b", text):
         return ''
     return 'report' if re.search(_POST, text) and re.search(_OUT, text) else ''
 
