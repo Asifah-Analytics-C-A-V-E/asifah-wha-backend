@@ -179,8 +179,8 @@ def lead(result, s, meaning=None, now=None):
     else:
         so['description'] = (old + ' ' + said).strip()
     # Who feels it: in the region, in the world, and what to watch.
-    ripple = ['In the region: ' + m['region'] if m.get('region') else 'In the region: Cuba\u2019s page shows what its neighbors say and whether people leave by sea.',
-              'In the world: ' + m['world'] if m.get('world') else 'In the world: Cuba\u2019s page shows the answers of Russia, China and Iran.',
+    ripple = [m.get('region') or 'Cuba\u2019s page shows what its neighbors say about the strike and whether people leave Cuba by sea.',
+              m.get('world') or 'Cuba\u2019s page shows what Russia, China and Iran say about the strike.',
               'Watch for: %s, or a Russian or Iranian military move in Cuba.' % (
                   {'strike': 'a second strike, US troops on land in Cuba', 'second_strike': 'more strikes, US troops on land in Cuba'}.get(s['state'], 'fighting on land'))]
     so['bullet_points'] = ((ripple if new else ripple[:2]) + [b for b in so.get('bullet_points') or [] if 'No specific country' not in str(b)])[:7]
