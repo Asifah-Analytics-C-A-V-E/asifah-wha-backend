@@ -95,6 +95,7 @@ import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
 from datetime import datetime, timezone, timedelta
 from market_day_change import previous_close as _previous_close
+import us_ripples as _ripples
 
 # curl_cffi: TLS/JA3 fingerprint impersonation for sites that detect requests-library
 # at the network layer (Cloudflare bot detection). v1.5.0 (May 29 2026).
@@ -177,8 +178,14 @@ _COVERAGE = {}
 #
 # The rule is the one the other pages use: older than 7 days plus one day for time zones is
 # left out, a look back at the year is left out, and a story with no date stays and is counted.
-NEWS_WINDOW_LIVE = False
+NEWS_WINDOW_LIVE = True
 NEWS_WINDOW_DAYS = 7
+
+# ── US EVENTS ONLY, AND RIPPLES FROM ABROAD (Dec 28 2026, us_ripples.py) ────
+# False: the page counts as before, and the log shows both sets of numbers.
+# True:  an event in another country no longer counts toward the US scores, and the page gets
+#        the "Ripples from abroad" lines. A line adds points only with a real effect on the US.
+RIPPLES_LIVE = False
 
 
 def _story_date(article):
@@ -1877,6 +1884,76 @@ def _score_dimensions(articles, baseline_modifiers, economic, military):
     }
 
 
+def _live_iran_state():
+    """The live US-Iran state, from the US rhetoric page's last scan. No fetch from another server."""
+    page = _redis_get('rhetoric:us:latest')
+    fps = page.get('cross_theater_fps') if isinstance(page, dict) else None
+    iran = fps.get('iran') if isinstance(fps, dict) else None
+    state = iran.get('us_iran_state') if isinstance(iran, dict) else None
+    return state if isinstance(state, dict) else {}
+
+
+def split_by_place(articles):
+    """Take the counted stories about events in other countries out, and read the ripples.
+
+    Only stories that match one of the page's phrases are judged. 'unknown' stays in."""
+    abroad, unknown, gone = [], [], set()
+    for words in (POLITICAL_COHESION_KEYWORDS, CIVIL_SOCIAL_KEYWORDS,
+                  DEMOCRATIC_INSTITUTIONS_KEYWORDS, CYBER_INFRA_KEYWORDS):
+        for m in _detect_signals(articles, words):
+            where = _ripples.place_of(m['article'], m['pattern'])
+            if where == 'abroad':
+                abroad.append(m)
+                gone.add(id(m['article']))
+            elif where == 'unknown':
+                unknown.append(m)
+    lines = _ripples.ripples(articles, _live_iran_state())
+    return {'counted': [a for a in articles if id(a) not in gone], 'abroad': abroad, 'unknown': unknown,
+            'lines': lines, 'points': _ripples.points(lines)}
+
+
+def add_ripple_points(composite, extra):
+    """The composite with the ripple points on top. The points stay visible on their own."""
+    raw = min(100, composite['raw_score'] + extra)
+    return dict(composite, raw_score=round(raw, 1), score=round(raw), band=score_to_band(round(raw)),
+                ripple_points=extra)
+
+
+def _log_split(split, before_split, dimensions, composite, baseline_modifiers, economic, military,
+               rhetoric_fp, election_cycle):
+    """Write what the US-events rule and the ripples do to this scan. Stores nothing, never raises."""
+    try:
+        say = '[US Stability] US events only (%s): ' % ('on' if RIPPLES_LIVE else 'off, count only')
+        other = _score_dimensions(before_split if RIPPLES_LIVE else split['counted'], baseline_modifiers,
+                                  dict(economic), dict(military))
+        _apply_rhetoric_adjustments(other, rhetoric_fp)
+        other_total = compute_composite_score(other, election_cycle)
+        if RIPPLES_LIVE:
+            old, new, old_total, new_total = other, dimensions, other_total, composite
+        else:
+            old, new, old_total = dimensions, other, composite
+            new_total = add_ripple_points(other_total, split['points'])
+        print(say + 'score %s %s before, %s %s after (ripples add %s)' % (
+            old_total['raw_score'], old_total['band']['label'], new_total['raw_score'],
+            new_total['band']['label'], split['points']))
+        for dim in ('political_cohesion', 'civil_social', 'democratic_institutions', 'cyber_infrastructure'):
+            a, b = old[dim], new[dim]
+            if (a['score'], a['signals_detected']) != (b['score'], b['signals_detected']):
+                print(say + '%s: %s signals, score %s, %s before; %s signals, score %s, %s after' % (
+                    dim, a['signals_detected'], a['score'], a['band']['label'],
+                    b['signals_detected'], b['score'], b['band']['label']))
+        for what, found in (('abroad, not counted', split['abroad']), ('place not clear, still counted', split['unknown'])):
+            for m in found[:15]:
+                print(say + '%s: %s, %s: %s' % (what, m['category'], m['article'].get('source'),
+                                                ' '.join(str(m['article'].get('title') or '').split())[:120]))
+        for r in split['lines']:
+            print(say + 'ripple: %s, %s, %d outlets, %d with an effect on the US%s: %s (%s)' % (
+                r['place'], r['kind'], r['outlets'], r['effect_outlets'], ', adds points' if r['effect'] else '',
+                r['headline'][:120], r['outlet']))
+    except Exception as e:
+        print(f"[US Stability] US-events log failed (the page is not affected): {str(e)[:120]}")
+
+
 def _log_window(window, every_article, dimensions, composite, baseline_modifiers, economic,
                 military, rhetoric_fp, election_cycle):
     """Write what the 7-day limit does to this scan. It stores nothing and never raises."""
@@ -1884,10 +1961,14 @@ def _log_window(window, every_article, dimensions, composite, baseline_modifiers
         kept, out, why = window
         say = '[US Stability] 7-day limit (%s): ' % ('on' if NEWS_WINDOW_LIVE else 'off, count only')
         with_limit, without = dimensions, dimensions
-        other = _score_dimensions(every_article if NEWS_WINDOW_LIVE else kept, baseline_modifiers,
+        other_side = every_article if NEWS_WINDOW_LIVE else kept
+        split = split_by_place(other_side) if RIPPLES_LIVE else None       # compare like with like
+        other = _score_dimensions(split['counted'] if split else other_side, baseline_modifiers,
                                   dict(economic), dict(military))
         _apply_rhetoric_adjustments(other, rhetoric_fp)
         other_total = compute_composite_score(other, election_cycle)
+        if split:
+            other_total = add_ripple_points(other_total, split['points'])
         total_with, total_without = composite, other_total
         if NEWS_WINDOW_LIVE:
             without = other
@@ -2118,6 +2199,18 @@ def run_stability_scan():
         all_articles = window[0]
         _COVERAGE['left_out'] = window[2]
 
+    # ── US events only, and ripples from abroad ──
+    split = None
+    try:
+        split = split_by_place(all_articles)
+    except Exception as e:
+        print(f"[US Stability] US-events rule failed, every story is counted: {str(e)[:120]}")
+    split_on = RIPPLES_LIVE and split is not None
+    before_split = all_articles
+    if split_on:
+        all_articles = split['counted']
+        _COVERAGE['abroad_not_counted'] = len(split['abroad'])
+
     # ── Score each dimension ──
     print("[US Stability] Phase 2: scoring dimensions...")
     economic, military = score_economic_dimension(), score_military_posture()
@@ -2140,6 +2233,11 @@ def run_stability_scan():
 
     # ── Composite score ──
     composite = compute_composite_score(dimensions, election_cycle)
+    if split_on:
+        composite = add_ripple_points(composite, split['points'])
+    if split is not None:
+        _log_split(split, before_split, dimensions, composite, baseline_modifiers, economic,
+                   military, rhetoric_fp, election_cycle)
     if window is not None:
         _log_window(window, every_article, dimensions, composite, baseline_modifiers, economic,
                     military, rhetoric_fp, election_cycle)
@@ -2186,13 +2284,18 @@ def run_stability_scan():
         'structural_baseline':  structural_baseline,
         'government_data_freshness': govt.get('data_freshness'),
         'staleness_warning':    govt.get('staleness_warning'),
-        'articles_scanned':     len(all_articles),
+        'articles_scanned':     len(before_split),
+        # Dec 28 2026: foreign events that could change US decisions (us_ripples.py). None: not shown.
+        'ripples':              ({'lines': split['lines'], 'points': split['points'],
+                                  'points_each': _ripples.POINTS_EACH, 'points_cap': _ripples.POINTS_CAP,
+                                  'reasons_as_of': _ripples.REASONS_AS_OF}
+                                 if split_on else None),
         # Dec 28 2026: 7 when every count on the page covers the last 7 days, else None.
         'window_days':          NEWS_WINDOW_DAYS if window_on else None,
         # v1.2.0: what each source actually returned this scan.
         'coverage':             {**{k: v for k, v in _COVERAGE.items()},
-                                 'total_after_dedupe': len(all_articles),
-                                 'thin': len(all_articles) < MIN_ARTICLES_SENSED,
+                                 'total_after_dedupe': len(before_split),
+                                 'thin': len(before_split) < MIN_ARTICLES_SENSED,
                                  'newsapi_via_gateway': _newsapi_gw is not None,
                                  'gdelt_via_gateway': _gdelt_gw is not None},
         'acting_officials':     govt.get('acting_officials', []),
