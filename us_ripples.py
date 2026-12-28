@@ -27,7 +27,8 @@ riots in Tel Aviv. A reader takes that as unrest inside the United States.
    in all, only when two news outlets report a real effect on the US: US forces
    strike or are hit, Americans are hurt or told to leave, ties are cut, or US
    fuel prices move. Threats, plans and warnings are not effects. Social posts
-   can put up a line, but they are not one of the two outlets.
+   are not outlets. A country gets a line only when a news outlet reports the
+   event: in the first live scans, the lines with posts alone were claims.
 
 It reads stories that the page has already fetched. No news search, no store.
 """
@@ -301,6 +302,12 @@ _ATTACKS = re.compile(r"(?:'s|\u2019s)?\s+(?:[\w-]+\s+)?(?:(?:air ?)?strikes?|ai
 _BLOW = re.compile(r"(?:'s|\u2019s)?\s+(?:[\w-]+\s+)?(?:(?:air ?)?strikes?|shelling|bombardment|bombing|raids?|missiles?|drones?|rockets?)\b", re.I)
 # "Saudi forces shoot down drones", "Japanese troops hurt": this country is the one under attack.
 _DEFENDS = re.compile(r"\b(?:shoots? down|shot down|downs|downed|intercept\w*|repels?|defends?|under attack|(?:troops|forces|soldiers|army) (?:hurt|killed|wounded|hit|injured|attacked))\b", re.I)
+# "attack on Cuba", "strikes hit Beirut": the target, wherever the speaker is.
+_TARGET = re.compile(r"\b(?:(?:air ?)?strikes?|attacks?|raids?|assault|invasion|war)\s+(?:on|against|of)\s+(?:the |central |northern |southern |eastern |western |south |north )*$", re.I)
+# "Iraqi army strikes ISIS", "Israeli settlers attack a village": this country acts, and is not under attack.
+_DOES = re.compile(r"(?:'s|\u2019s)?\s+(?:army|forces|military|troops|navy|air ?force|settlers?|police|jets|warplanes?)\s+(?:strikes?|struck|attack(?:s|ed)?|hits?|bomb(?:s|ed)?|raid(?:s|ed)?|storm(?:s|ed)?|kill(?:s|ed)?)\b", re.I)
+# One headline can tell of two events: "Protests in Beirut intensify and Israeli strikes kill 3 in Gaza".
+_CLAUSE = re.compile(r"[;:|]\s|\s[\u2013\u2014-]\s|,\s(?:and|as|while|after|but)\s|\s(?:and|while)\s(?=(?:the\s)?[A-Z])")
 # Old attacks told as background are no event: "drones that were used to attack US forces".
 _BACKGROUND = re.compile(r"\bused to (?:attack|strike|hit|target|kill)\b", re.I)
 REASONS_AS_OF = '2026-12-28'        # the page prints it; read the reasons again when a war or a government changes
@@ -440,11 +447,29 @@ def _event(article):
     order = placed + [spots[0][2]]
     if spots[0][2] in attacks:                  # "Israeli jets bomb Tyre, Lebanon"
         order += [s[2] for s in spots]
+    targets = [s[2] for s in spots if _TARGET.search(head[:s[0]])]
+    does = {s[2] for s in spots if _DOES.match(head[s[1]:])}
+    order = targets + order
+    parts = []
+    side = re.search(r"\sas\s(?=(?:the\s)?[A-Z])", head)       # "... as strikes kill nine in Syria" has a place of its own
+    if side and not _placed(countries_in(head[side.end():]), head[side.end():]):
+        side = None
+    for c in _CLAUSE.split(head[:side.start()] + ' | ' + head[side.end():] if side else head):
+        if parts and len(parts[-1].split()) < 3:        # "Kuwait and Bahrain close airspace", "Iran: strikes hit Tehran"
+            parts[-1] += ' and ' + c
+        else:
+            parts.append(c)
+    several = len({s[2] for s in spots}) > 1
     for name in dict.fromkeys(order):
+        mine = [c for c in parts if any(s[2] == name for s in countries_in(c))] if several else [head]
         for kind, why in LINKS.get(name, {}).items():
             if kind != 'government' and name in _HOSTS and name in attacks and len({s[2] for s in spots}) > 1:
                 continue
-            if _KINDS[kind].search(head) and (kind != 'war' or not _CRIME.search(head)) and (
+            if kind == 'war' and ((targets and name not in targets) or (name in does and name in _HOSTS)):
+                continue
+            if name == 'Russia' and kind == 'nuclear' and not re.search(r'\bnuclear\b', head, re.I):
+                continue                        # a ballistic missile used in Ukraine is no nuclear news
+            if any(_KINDS[kind].search(c) for c in mine) and (kind != 'war' or not _CRIME.search(head)) and (
                     kind != 'war' or name not in _ALLIES or _HEAVY.search(head) or len({s[2] for s in spots}) > 1):
                 return name, kind, why, touched, effect
     if (touched and (_KINDS['war'].search(head) or effect)) or effect:
@@ -490,9 +515,11 @@ def ripples(articles, iran_state=None):
         line['posts' if is_social(a) else 'outlets'].add(outlet_of(a))
         if effect and not is_social(a):
             line['effect'].add(outlet_of(a))
-        line['stories'].append((effect, not _NOT_YET.search(headline_of(a)), not is_social(a), kind, a))
+        line['stories'].append((effect, not is_social(a), not _NOT_YET.search(headline_of(a)), kind, a))
     out = []
     for line in lines.values():
+        if not line['outlets']:                 # posts alone make no line: they carry claims and slogans
+            continue
         kind = max(line['kinds'], key=lambda k: line['kinds'][k])
         best = max(line['stories'], key=lambda s: (s[0], s[1], s[2], s[3] == kind))   # the first of the best
         a = best[4]

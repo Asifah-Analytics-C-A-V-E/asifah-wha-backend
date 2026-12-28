@@ -38,13 +38,14 @@ check('one outlet: a line, no points', len(R.ripples(one)) == 1 and R.points(R.r
 check('two outlets: points', R.points(R.ripples(two)) == R.POINTS_EACH)
 check('one paper, two sources', R.points(R.ripples(one + [dict(one[0], source='The Hill', link='https://thehill.com/b')])) == 0)
 post = {'title': 'US strikes on Cuba hit drone sites', 'link': 'https://t.me/x/1', 'source': 'Telegram @x', 'source_type': 'telegram'}
-check('a post is not an outlet', R.points(R.ripples(one + [post])) == 0 and len(R.ripples([post])) == 1)
+check('a post is not an outlet', R.points(R.ripples(one + [post])) == 0 and R.ripples([post]) == [])
+check('the outlet is shown, not the post', R.ripples([post, one[0]])[0]['post'] is False)
 check('threats add nothing', R.points(R.ripples([story('Trump says US may strike Cuba', 'a.com'), story('US could strike Cuba, aides say', 'b.com')])) == 0)
 many = [story('US airstrikes in %s kill ten' % c, s) for c in ('Cuba', 'Iran', 'Iraq', 'Syria', 'Venezuela', 'Yemen') for s in ('a.com', 'b.com')]
 check('cap', R.points(R.ripples(many)) == R.POINTS_CAP and len(R.ripples(many)) == R.MAX_LINES)
 check('model ripple', R.ripples([story('Riots in Tel Aviv against the government', 'cbsnews.com')])[0]['why'].endswith('US decisions on the war with Iran.'))
-advert = R.ripples([dict(post, title='\u26a1Riots in Tel Aviv against the government of Israel\n\n\U0001F4A7 Casino.example the best +18')])[0]
-check('no advert, no emoji', advert['headline'] == 'Riots in Tel Aviv against the government of Israel' and advert['outlet'] == 'Telegram @x')
+advert = dict(post, title='\u26a1Riots in Tel Aviv against the government of Israel\n\n\U0001F4A7 Casino.example the best +18')
+check('no advert, no emoji', R.headline_of(advert) == 'Riots in Tel Aviv against the government of Israel' and R.label_of(advert) == 'Telegram @x')
 for bad_input in ({}, {'title': None}, {'title': '', 'link': None, 'source': None}, {'title': 5, 'source': {'name': None}}):
     check('odd input', R.place_of(bad_input) in ('us', 'abroad', 'unknown') and R.ripples([bad_input]) == [])
 
