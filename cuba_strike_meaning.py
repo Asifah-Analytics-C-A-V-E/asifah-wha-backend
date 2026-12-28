@@ -78,7 +78,7 @@ _NOT_HARM = re.compile(
     r"\bkill\w* (?:off )?(?:the |any |all )?(?:talks|hopes?|deals?|chances?|peace|momentum|dialogue|diplomacy|plans?|drones?|programme|program)\b|"
     r"\b(?:mata|mato) (?:el |la |las |los )?(?:dialogo|esperanza\w*|negociacion\w*|paz)\b|\bdeadly (?:drones?|weapons?|serious)\b")
 SOCIAL = ('facebook', 'x', 'twitter', 'instagram', 'youtube', 'tiktok', 'reddit', 'telegram', 'bluesky')
-HAVANA_MEDIA = re.compile(r"prensa.?latina|granma|cubadebate|radio (?:rebelde|habana|reloj)|juventud ?rebelde|trabajadores\.cu|\bacn\b|agencia cubana|\.cu\b", re.I)
+HAVANA_MEDIA = watch.HAVANA_MEDIA
 
 
 def harm(items):
