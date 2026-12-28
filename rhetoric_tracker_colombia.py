@@ -16,8 +16,8 @@ THE SO WHAT (why Colombia matters)
 
 THE LEVEL
   Colombia rests at L3 (a proposal, Dec 26 2026). colombia_hold.py keeps it there and
-  states what moves it to L4 or L2. Every trigger in this file is severity 3 or lower,
-  so only colombia_hold.py can bring L4.
+  states what moves it to L5, L4 or L2. Every trigger in this file is severity 3 or lower,
+  so only colombia_hold.py can bring L4 or L5.
 
 A US STRIKE (site owner, Dec 26 2026)
   With the approval of the legitimate government it is support: the US line shows
@@ -474,7 +474,7 @@ CONFIG = {
         'border_closed': _p(r"\becuador\b|\bpanama\b"),
         'forces_killed': _p(r"\bvenezuelan (?:soldiers?|troops|marines?|police)\b", r"\b(?:soldados?|militares|policias?) venezolanos?\b", r"\b20(?:0\d|1\d|2[0-5])\b|\bso far this year\b|\ben lo (?:que va|corrido)\b"),
     },
-    'hold_l5_note': 'No rule here takes Colombia to L5. This tracker stops at L4, and the card above says what moves the level.',
+    'hold_l5_note': 'No L5 event. ' + H.RULE5,
     'red_lines': RED_LINES, 'green_lines': GREEN_LINES,
     'meanings': MEANINGS, 'tripwire_plain': TRIPWIRE_PLAIN, 'tripwire_meaning': TRIPWIRE_MEANING,
     'actor_meaning': {'attacks': 'attacks', 'eln': 'groups', 'farc_dissidents': 'groups', 'clan_del_golfo': 'groups', 'colombia_state': 'state', 'us_colombia': 'us',
