@@ -235,22 +235,24 @@ SAY = {
 ACT = {'departure': 'mass departure by sea', 'rescue': 'disaster with a rescue from outside', 'forces': '%(adj)s forces in Cuba',
        'missiles': '%(adj)s missiles or air defenses in Cuba', 'base': '%(adj)s military or intelligence base in Cuba',
        'weapons': 'confirmed %(adj)s weapons delivery to Cuba', 'move': '%(adj)s military move in Cuba', 'unlisted': '%(label)s'}
+# Standing facts and open choices, true before the event and after it. Never this week's news, never what a
+# government must do: the regional text shows these sentences too.
 RIPPLE = {
-    'strike': {'local': 'In Cuba, people are in danger and the government fights to survive.',
-               'region': 'In the region, Florida, Mexico and the Caribbean prepare for refugees.',
-               'world': 'In the world, Russia and China must decide how to answer.'},
-    'departure': {'local': 'In Cuba, people risk their lives at sea and towns lose workers.',
-                  'region': 'In the region, Florida, the Bahamas and Mexico must take people in.',
-                  'world': 'In the world, it tests whether Washington keeps its fuel blockade.'},
-    'rescue': {'local': 'In Cuba, the state can no longer care for its people alone.',
+    'strike': {'local': 'In Cuba, fuel and electricity were already short, so damage is hard to repair.',
+               'region': 'In the region, people who leave Cuba by sea usually reach Florida, Mexico or the Caribbean islands first.',
+               'world': 'In the world, Russia and China are Cuba\u2019s main partners, and each can choose between protest, aid and force.'},
+    'departure': {'local': 'In Cuba, a departure by sea costs lives, and towns lose workers.',
+                  'region': 'In the region, people who leave Cuba by sea usually reach Florida, the Bahamas or Mexico first.',
+                  'world': 'In the world, a mass departure tests the US fuel blockade on Cuba.'},
+    'rescue': {'local': 'In Cuba, the state has little fuel and money for a disaster.',
                'region': 'In the region, disease and departures can spread to Florida and the Caribbean.',
-               'world': 'In the world, aid groups and rival powers compete to help, and the US fuel blockade comes under pressure.'},
-    'unlisted': {'local': 'In Cuba, an event of this size puts public order at risk.',
+               'world': 'In the world, aid to Cuba can become a contest between the United States and its rivals.'},
+    'unlisted': {'local': 'In Cuba, an event of this size can put public order at risk.',
                  'region': 'In the region, other countries already act on it.',
-                 'world': 'In the world, Washington, Moscow and Beijing must decide how to answer. This event is not on our list, so read the reports first.'},
-    'move': {'local': 'In Cuba, the island becomes a military target.',
-             'region': 'In the region, US forces in Florida and the Caribbean go on guard.',
-             'world': 'In the world, Washington and %(name)s face each other 90 miles from Florida.'},
+                 'world': 'In the world, Washington, Moscow and Beijing each have a stake in Cuba. This event is not on our list, so read the reports first.'},
+    'move': {'local': 'In Cuba, a foreign force can make the island a military target.',
+             'region': 'In the region, the United States has forces in Florida and at Guant\u00e1namo Bay, on the island itself.',
+             'world': 'In the world, Washington and %(name)s would face each other 90 miles from Florida.'},
 }
 
 
