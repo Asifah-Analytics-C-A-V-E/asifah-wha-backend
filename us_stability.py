@@ -1884,6 +1884,15 @@ def _score_dimensions(articles, baseline_modifiers, economic, military):
     }
 
 
+def _live_iran_state():
+    """The live US-Iran state, from the US rhetoric page's last scan. No fetch from another server."""
+    page = _redis_get('rhetoric:us:latest')
+    fps = page.get('cross_theater_fps') if isinstance(page, dict) else None
+    iran = fps.get('iran') if isinstance(fps, dict) else None
+    state = iran.get('us_iran_state') if isinstance(iran, dict) else None
+    return state if isinstance(state, dict) else {}
+
+
 def split_by_place(articles):
     """Take the counted stories about events in other countries out, and read the ripples.
 
@@ -1898,7 +1907,7 @@ def split_by_place(articles):
                 gone.add(id(m['article']))
             elif where == 'unknown':
                 unknown.append(m)
-    lines = _ripples.ripples(articles)
+    lines = _ripples.ripples(articles, _live_iran_state())
     return {'counted': [a for a in articles if id(a) not in gone], 'abroad': abroad, 'unknown': unknown,
             'lines': lines, 'points': _ripples.points(lines)}
 

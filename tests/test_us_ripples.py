@@ -48,6 +48,18 @@ check('no advert, no emoji', advert['headline'] == 'Riots in Tel Aviv against th
 for bad_input in ({}, {'title': None}, {'title': '', 'link': None, 'source': None}, {'title': 5, 'source': {'name': None}}):
     check('odd input', R.place_of(bad_input) in ('us', 'abroad', 'unknown') and R.ripples([bad_input]) == [])
 
+# 2b. The headline shown tells an act, and a typed reason never disagrees with the live US-Iran state.
+talk, act = story('Trump says no more attacks on Cuba planned', 'a.com'), story('Drones hit a Cuban air base', 'b.com')
+check('act before talk', R.ripples([talk, act])[0]['headline'] == act['title'])
+when = lambda hours: (NOW - timedelta(hours=hours)).isoformat()
+war = {'state': 'strikes', 'headline': 'No US-Iran ceasefire holds, and limited attacks go on.', 'ts': when(4)}
+truce = {'state': 'ceasefire', 'headline': 'The US-Iran ceasefire holds, day 9.', 'ts': when(4)}
+iran, israel = story('Iran missiles hit tanker port', 'a.com'), story('Riots in Tel Aviv against the government', 'a.com')
+check('live state first', R.ripples([iran], war)[0]['why'].startswith(war['headline'] + ' New attacks'))
+check('old state is not used', R.ripples([iran], dict(war, ts=when(80)))[0]['why'].startswith('New attacks'))
+check('no state', R.ripples([iran], {})[0]['why'].startswith('New attacks') and R.ripples([iran], {'ts': 5})[0]['why'].startswith('New attacks'))
+check('truce: no typed war', R.ripples([israel], truce)[0]['why'].endswith('US decisions on Iran.') and R.ripples([iran], truce)[0]['why'].startswith(truce['headline']))
+
 # 3. Every reason is short, whole and plain.
 whys = {w for kinds in R.LINKS.values() for w in kinds.values()} | {R._US_TOUCHED_WHY}
 for w in whys:
@@ -61,7 +73,8 @@ heads = ['Riots in Tel Aviv against the government', 'Malawians want fuel, forex
 FEEDS['scan'] = RSS % ''.join(ITEM % (h, i, '<pubDate>%s</pubDate>' % ago(1)) for i, h in enumerate(heads)).replace('x.test', 'haaretz.com')
 FEEDS['scan2'] = RSS % (ITEM % ('Trump orders strikes on Cuba', 9, '<pubDate>%s</pubDate>' % ago(1))).replace('x.test', 'axios.com')
 U.time.sleep = lambda *_a: None
-U._redis_get = lambda key: {'us_dhs_enforcement_score': 90} if key == 'fingerprint:us:current' else None
+U._redis_get = lambda key: {'fingerprint:us:current': {'us_dhs_enforcement_score': 90},
+                            'rhetoric:us:latest': {'cross_theater_fps': {'iran': {'us_iran_state': truce}}}}.get(key)
 U._redis_set = lambda key, value, ttl_seconds=0: True
 
 
@@ -81,6 +94,7 @@ check('on: US only', unrest(on) == 1 and on['dimensions']['political_cohesion'][
 check('on: no place stays', on['dimensions']['civil_social']['category_data']['mass_casualty']['count'] == 1)
 check('on: lines', [x['place'] for x in on['ripples']['lines']] == ['Cuba', 'Israel'] and on['ripples']['points'] == 2)
 check('on: points on the total only', on['composite']['ripple_points'] == 2 and 'ripple_points' not in off['composite'])
+check('live state reaches the page', on['ripples']['lines'][1]['why'].endswith('US decisions on Iran.'))
 check('stories read stays', on['articles_scanned'] == off['articles_scanned'] == 6)
 check('both logs say the same', log_off == log_on and log_off[0].startswith('score %s ' % off['composite']['raw_score']))
 check('log: after', 'before, %s %s after' % (on['composite']['raw_score'], on['composite']['band']['label']) in log_off[0])

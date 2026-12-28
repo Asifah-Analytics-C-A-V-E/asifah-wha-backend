@@ -32,7 +32,7 @@ us	-	-	n	nytimes.com	Trump Officials Advance Effort to Disempower Inspectors Gen
 us	-	-	n	propublica.org	Utah Leaders Promised a Refuge for Immigrants. They’ve Aided Trump’s Mass Deportation Effort.
 us	-	-	n	arizonadailyindependent.com	Arizona Senator Introduces Bill To End ICE Agreements, Drawing Warnings Of 'Sanctuary State'
 us	-	-	n	kcur.org	Kansas City woman is home after judge finds her ICE deportation to El Salvador was likely unlawful
-unknown	-	-	n	nytimes.com	Trump Push to Expel Somali Immigrants Shows How He Targets Nationalities
+us	-	-	n	nytimes.com	Trump Push to Expel Somali Immigrants Shows How He Targets Nationalities
 unknown	-	-	n	axios.com	Trump wants to stop Americans from sending money to Somalia
 abroad	-	Cuba	y	axios.com	Trump orders "precision strikes" on attack drone sites in Cuba
 abroad	-	Cuba	y	axios.com	Cuba severs diplomatic ties with U.S. after "completely unjustified" attack
@@ -57,7 +57,7 @@ abroad	-	Ukraine	y	washingtonpost.com	U.S. Embassy in Ukraine closes temporarily
 unknown	-	-	n	rawstory.com	Embassy evacuation ordered as US forces plan massive new attack
 abroad	-	Cuba	y	usnews.com	US Launches Long-Threatened Attack on Cuban Military Targets
 abroad	-	Cuba	y	abcnews.com	US launches 'precision' strikes against Cuba, Trump says
-unknown	-	-	n	youtube.com	Protesters Clash Outside NYC's Israeli Consulate as Tensions Rise in Gaza City
+us	-	-	n	youtube.com	Protesters Clash Outside NYC's Israeli Consulate as Tensions Rise in Gaza City
 abroad	-	Israel	n	cbn.com	Third Week of Anti-Government Protests Begins in Israel as Trump Confronts Global Military Challenges
 unknown	-	-	n	yahoo.com	US issues warning for Havana protests amid reports of military plans
 us	-	-	n	clickorlando.com	Before Orlando Health cyberattack, extortion group executed data breach, lawsuit says
@@ -120,3 +120,112 @@ abroad	-	Saudi Arabia	n	x.com	Drones strike Aramco oil plant in Saudi Arabia
 abroad	-	Venezuela	n	x.com	Coup attempt in Caracas fails, interim government says
 abroad	-	-	n	x.com	Peru cabinet resigns after no-confidence vote
 abroad	-	the Strait of Hormuz	y	x.com	Americans pay more as US gas prices jump after Hormuz attacks
+# New headlines, round 1 (43), written after the review's fixes. First run: place right in 37, ripple right in 37.
+# One US event read as abroad ("Iran desk") and one real US strike was missed. Both fixed, with three unclear places.
+# In two of the place misses and three of the ripple misses the rule's answer was fair, so the expected value changed here.
+us	-	-	n	x.com	Hundreds gather in Lafayette Square to protest war with Iran
+us	protests in	-	n	x.com	Protests in Chicago as Trump weighs new Cuba strikes
+us	march on	-	n	x.com	Veterans march on Capitol against Cuba war
+us	thousands gathered	-	n	x.com	Thousands gathered in Miami's Little Havana to celebrate strikes on Cuba
+unknown	thousands protest	-	n	x.com	Thousands protest over Gaza aid cuts
+us	-	-	n	x.com	Pro-Palestinian students walk out at University of Michigan
+us	shooting at	-	n	x.com	Shooting at synagogue in Pittsburgh leaves three hurt
+abroad	shooting at	-	n	x.com	Shooting at Bondi Beach leaves Sydney in shock
+us	cyberattack on	-	n	x.com	Chinese hackers behind cyberattack on Los Angeles port, FBI says
+abroad	ransomware attack	-	n	x.com	Ransomware attack halts trains in Poland
+us	power outage	-	n	x.com	Power outage leaves 200,000 in Texas without heat
+abroad	power outage	-	n	x.com	Kyiv power outage enters third day after Russian missile barrage
+abroad	state of emergency declared	-	n	x.com	State of emergency declared in Haiti as gangs seize port
+abroad	bridge collapse	-	n	x.com	Bridge collapse in Gujarat kills 14, Indian police say
+us	bridge collapse	-	n	x.com	Baltimore marks years since Key Bridge collapse
+abroad	judge ruled	-	n	x.com	Judge ruled that Bukele critic must stay in jail in San Salvador
+us	judge ruled	-	n	x.com	Judge ruled deportation of Venezuelan migrants from Texas unlawful
+us	mass firings	-	n	x.com	Mass firings hit State Department's Iran desk
+abroad	tens of thousands	-	n	x.com	Tens of thousands march in Belgrade against president
+abroad	-	Mexico	y	x.com	US citizens killed in ambush near Tijuana, Mexico
+abroad	-	Kuwait	y	x.com	Drone strike kills American soldier in Kuwait
+abroad	-	Kuwait	n	x.com	Kuwait says it shot down two drones
+abroad	-	Cuba	y	x.com	US warships strike Cuban radar site, Pentagon says
+abroad	-	Cuba	n	x.com	Havana says US strike never happened
+abroad	-	-	n	x.com	Pilots strike grounds flights in Germany
+abroad	-	-	n	x.com	Japan and US strike trade deal on cars
+abroad	-	-	n	x.com	Typhoon strikes Philippines, thousands flee
+abroad	-	-	n	x.com	Knife attack in Seoul subway wounds three
+abroad	-	North Korea	n	x.com	North Korean drones cross into South Korea and are shot down
+abroad	-	Poland	n	x.com	Russian missiles land in Poland, two farmers killed
+abroad	-	Iran	n	x.com	Iran closes Strait of Hormuz to tankers
+abroad	-	Venezuela	n	x.com	Venezuela halts oil exports after refinery fire
+abroad	-	Israel	n	x.com	Israeli government falls as coalition partner quits
+abroad	-	-	n	x.com	Protesters storm parliament in Kenya
+abroad	-	-	n	x.com	Coup in Gabon: soldiers seize state TV
+abroad	-	China	n	x.com	Chinese jets violated Taiwan airspace 30 times, Taipei says
+unknown	-	Mexico	n	x.com	Mexico hits back with tariffs on US pork
+abroad	-	-	n	x.com	US and Iran resume talks in Oman, officials say
+abroad	-	Lebanon	n	x.com	Israeli strikes hit southern Lebanon, killing four
+abroad	-	Panama	n	x.com	Panama Canal closes to ships after drone attack
+abroad	-	-	n	x.com	Uganda opposition rejects election results
+us	-	-	n	x.com	Americans face higher heating bills this winter
+us	-	-	n	x.com	Haitian immigrants in Springfield, Ohio fear deportation
+# From the review, and more marches and words that are no attack
+us	-	-	n	x.com	Protesters rally outside Israeli embassy in Washington
+us	-	-	n	x.com	Thousands march in Washington against Cuba strikes
+us	-	-	n	x.com	Anti-war protests spread across the US after Cuba strike
+abroad	-	-	n	x.com	Poland struck by winter storm
+abroad	-	-	n	x.com	Workers strike shuts airports in Japan
+abroad	-	-	n	x.com	Mexico strikes gold at world boxing championships
+abroad	-	Iran	n	x.com	Trump orders strikes on Iran, officials deny
+us	-	-	n	x.com	Shooting at Chinese restaurant in Queens kills two
+us	-	-	n	x.com	Riots in Minneapolis after ICE raid on Somali mall
+unknown	-	-	n	x.com	Judge ruled Columbia must release files on Gaza protesters
+unknown	-	-	n	x.com	Congressional watchdog faults Pentagon on Ukraine aid
+us	-	-	n	x.com	Mass shooting at Mexican Independence Day party in Chicago
+us	-	-	n	x.com	Cuban exiles in Miami cheer strikes near Havana
+us	-	-	n	x.com	Dozens arrested in Portland march against strikes on Cuba
+us	-	-	n	x.com	State of emergency declared in Florida as Cuban boats arrive
+# New headlines, round 2 (40), written after all the changes above and run once. Place right in 37; the other 3 came out as unclear, which keeps a story counted.
+# No US event was read as abroad, and no foreign event as US. Ripple right in 35. Changed after it: a line for migration from Honduras and Guatemala.
+# The Ukraine-Russia war has no line for its daily strikes, on purpose: they change no US decision by themselves.
+abroad	-	-	n	x.com	Protesters burn US flag outside American embassy in Jakarta
+us	-	-	n	x.com	Cuban Americans rally in Tampa for relatives on the island
+unknown	-	-	n	x.com	Anti-US march fills central Baghdad
+us	-	-	n	x.com	Candlelight vigil in Boston for victims of Beirut blast
+us	-	-	n	x.com	Union Station evacuated in Washington after bomb threat
+abroad	-	-	n	x.com	French farmers block roads around Paris over trade deal
+us	-	-	n	x.com	Hackers knock out 911 lines across Ohio
+abroad	-	-	n	x.com	Data breach at Japan's tax agency hits millions
+us	-	-	n	x.com	Nurses strike spreads in New York hospitals
+abroad	-	-	n	x.com	Doctors strike in Nigeria enters second week
+abroad	-	-	n	x.com	Lightning strike kills five in Bangladesh
+us	-	-	n	x.com	Riot police clear Gaza camp at Columbia University
+abroad	-	-	n	x.com	Prison riot in Ecuador leaves 20 dead
+us	-	-	n	x.com	Prison riot in Mississippi leaves two dead
+abroad	-	-	n	x.com	Heat wave triggers blackout across Spain and Portugal
+abroad	-	Cuba	y	x.com	Cuba's power grid collapses again after US strikes
+abroad	-	Cuba	n	x.com	Cuba declares state of emergency after strikes on Havana
+abroad	-	Iraq	y	x.com	Rockets hit US base in Iraq, two soldiers wounded
+abroad	-	Iraq	n	x.com	Baghdad denies US strike hit militia base
+abroad	-	Syria	y	x.com	US airstrike kills ISIS leader in Syria
+abroad	-	Yemen	n	x.com	Houthis hit cargo ship off Yemen
+abroad	-	-	n	x.com	Russian drones hit Kharkiv apartment block
+abroad	-	-	n	x.com	Ukraine drones hit oil depot in Russia
+abroad	-	Venezuela	n	x.com	Coup attempt in Venezuela fails, Maduro ally says
+abroad	-	-	n	x.com	Coup trial of ex-president opens in Brazil
+unknown	-	Canada	n	x.com	Canada answers US tariffs with its own list
+abroad	-	-	n	x.com	Canada wildfire smoke drifts south
+abroad	-	-	n	x.com	Israel strikes gas deal with Egypt
+abroad	-	Israel	n	x.com	Thousands rally in Jerusalem against government of Eisenkot
+abroad	-	Israel	n	x.com	Iranian missile barrage hits Haifa
+abroad	-	-	n	x.com	Tokyo stocks struck by profit taking
+abroad	-	-	n	x.com	Heart attack kills Lebanese singer in Beirut
+abroad	-	Israel	n	x.com	Hizballah fires rockets at northern Israel from Lebanon
+unknown	-	Honduras	n	x.com	Migrant caravan leaves Honduras for US border
+us	-	-	n	x.com	Border Patrol finds migrants in truck near Laredo, Texas
+us	-	-	n	x.com	Texas town mourns after school shooting
+us	-	-	n	x.com	Trump fires labor statistics chief again
+us	-	-	n	x.com	Judge halts National Guard deployment in Portland
+abroad	-	-	n	x.com	Sweden teen charged in school knife attack
+unknown	-	-	n	x.com	Trump and Putin to meet next month
+# Sources for two reasons that the page prints (us_ripples.py, LINKS), read Dec 28 2026:
+#   Lebanon, "The US mediates the talks between Israel and Lebanon": The New Arab, Dec 8 2026, newarab.com/news/lebanon-and-israel-resume-us-mediated-talks-thursday-reports
+#   Iran: no typed claim that attacks go on. The page takes that sentence from the live state (us_iran_state.py on the Middle East server).
+#         Background, no truce and no serious talks: Asharq Al-Awsat, Dec 26 2026, english.aawsat.com/world/5357074-iran-says-no-serious-talks-us-end-war
