@@ -178,7 +178,7 @@ _COVERAGE = {}
 #
 # The rule is the one the other pages use: older than 7 days plus one day for time zones is
 # left out, a look back at the year is left out, and a story with no date stays and is counted.
-NEWS_WINDOW_LIVE = False
+NEWS_WINDOW_LIVE = True
 NEWS_WINDOW_DAYS = 7
 
 # ── US EVENTS ONLY, AND RIPPLES FROM ABROAD (Dec 28 2026, us_ripples.py) ────
