@@ -73,8 +73,8 @@ def _atext(a):
 # ============================================================
 MEANINGS = {
     'blackouts': {
-        'plain':    ('Cuba\'s grid has been covering only about a third of evening peak demand '
-                     '(UNE, Dec 14 2026: 1,075 MW available for 2,800 MW), with outages of a day '
+        'plain':    ('Cuba\'s grid has been covering less than half of the evening demand '
+                     '(UNE, December 28, 2026: 1,225 MW expected for 2,750 MW), with outages of a day '
                      'or more in many areas.'),
         'local':    ('No power means no water pumping, spoiled food, hospitals on generators and '
                      'schools closing -- the daily experience of most Cubans.'),
@@ -566,8 +566,8 @@ def build_top_indicator(result):
     elif breached:
         main = 'Red line crossed, confirmed by more than one outlet: ' + breached[0]['label'] + '. ' + breached[0].get('plain', '')
     elif civ >= 3 and us_p >= 2:
-        main = ('Cuba is under siege conditions: the US fuel blockade has left the grid covering about a '
-                'third of demand, with 20-hour outages. The question is whether hardship turns into protest, '
+        main = ('Cuba is under siege conditions: the US fuel blockade has left the grid covering less than '
+                'half of the evening demand (December 28, 2026), with 20-hour outages. The question is whether hardship turns into protest, '
                 'departures or a deal -- none is confirmed this cycle.')
     elif civ >= 2:
         main = 'Hardship is visible -- blackouts and shortages -- but no protest wave, defection or US military move is confirmed.'
@@ -818,7 +818,7 @@ VZ_PATTERN = [
     {'id': 'economic_strangulation', 'phase': 'pressure',
      'label': 'Economy strangled (oil cut off)',
      'precedent': 'US blockade and seizure of Venezuelan oil tankers (Dec 2025).',
-     'standing': 'US oil blockade since January 2026 (Executive Order 14380, tariffs on any supplier), still in force in Dec 2026; one confirmed Russian crude cargo all year; the grid covers about a third of evening demand.',
+     'standing': 'US oil blockade since January 2026 (Executive Order 14380, tariffs on any supplier), still in force in Dec 2026; one confirmed Russian crude cargo all year; the grid covers less than half of the evening demand (December 28, 2026).',
      'terms': []},
     {'id': 'threat_framing', 'phase': 'pressure',
      'label': 'Cuba framed as a security threat',
@@ -911,7 +911,7 @@ VZ_PURPOSE = [
 ]
 
 VZ_IF_IT_HAPPENS = {
-    'local':    'Fighting around Havana and the military; a grid already at a third of demand would fail further. Guantánamo becomes a base inside a war zone.',
+    'local':    'Fighting around Havana and the military; a grid that covered less than half of the evening demand on December 28, 2026, would fail further. Guantánamo becomes a base inside a war zone.',
     'regional': 'A sea departure toward Florida and onward routes through Mexico and Central America; Caribbean shipping and tourism disrupted.',
     'global':   ("Russia and China would protest, but neither defended Maduro. Little direct oil-price "
                  "effect: Cuba imports oil, it does not export it. The bigger signal is to Moscow and "
