@@ -62,9 +62,9 @@ _STRIKE = [re.compile(p) for p in (
     r"\b(?:lanza|lanzo|lanzan|inicia|inicio)(?: \w+){0,3} (?:ataques?|bombardeos?|misiles|invasion)(?: \w+){0,3} (?:contra|sobre|en|a) (?:cuba|la habana)",
     # Dec 28 2026: headlines on the US strike on Havana. A strike as a noun counts when something follows
     # it. "Attack" alone is also said of sanctions, so it needs "military", a blast or a place that was hit.
-    _USA + r" (?:military )?(?:has |have )?hits? (?:[\w'\u2019-]+ ){0,3}(?:targets?|sites?|bases?|port|facilit\w+|warehouses?|havana)\b.{0,20}" + _CUBA,
+_USA + r" (?:military )?(?:has |have )?hits? (?:(?:[\w'\u2019-]+ ){0,3}(?:targets?|sites?|bases?|port|facilit\w+|warehouses?) (?:in|at|on|near|around|outside) (?:the )?(?:port of |central |western |eastern )?|(?=havana (?:port|naval|military|shipyard|harbou?r)\b))" + _CUBA,
     r"\bcondemns? (?:the )?" + _USA + r" (?:military (?:air ?strikes?|strikes?|attack|aggression)|air ?strikes?|strikes?|bombing) (?:on|against|in|of) (?:the )?" + _CUBA,
-    _USA + r" (?:military |precision )?(?:air ?strikes?|strikes?|bombing) (?:on|in|against|of) (?:the )?" + _CUBA + r" (?:hits?|kill\w*|destroy\w*|leaves?|draws?|sparks?|damag\w*)\b",
+    _USA + r" (?:military |precision )?(?:air ?strikes?|strikes?|bombing) (?:on|in|against|of) (?:the )?" + _CUBA + r"(?:['\u2019]s)? (?:[\w'\u2019-]+ ){0,3}(?:hits?|kill\w*|destroy\w*|leaves?|draws?|sparks?|damag\w*)\b",
     r"\b(?:explosion(?:es)?|bombas?|muertos|heridos)\b.*\bataques? (?:\w+ ){0,2}(?:de|del) (?:ee\.? ?uu\.?|eeuu|estados unidos)\b.*(?:cuba|la habana)",
     r"\b(?:explosion(?:es)?|bombas?|muertos|heridos)\b.*(?:cuba|la habana).*\bataques? (?:\w+ ){0,2}(?:de|del) (?:ee\.? ?uu\.?|eeuu|estados unidos)\b",
     r"сша.{0,25}(?:нанес\w*|атаковал\w*|разбомбил\w*|бомбят).{0,30}(?:куб|гаван)",
@@ -100,6 +100,16 @@ def moves(text, hedged):
     return ''
 
 
+# Dec 28 2026: "US hits Venezuela port facility; Cuba condemns it" is a strike on another place.
+_ELSEWHERE = (r"\b(?:venezuela\w*|caracas|iran\w*|tehran|teheran|yemen\w*|houthis?|syria\w*|siria|iraq\w*|irak|nigeria\w*|somalia\w*|colombia\w*|ecuador\w*|mexic\w*|"
+              r"haiti\w*|panama\w*|nicaragua\w*|lebanon|libano|gaza|afghan\w*|caribbean|caribe|pacific|pacifico|boats?|lanchas?)\b")
+
+
+def _on_cuba(m, text):
+    """True when the match names no other place that was hit: inside it, or right after it."""
+    return bool(m) and not re.search(_ELSEWHERE, m.group(0)) and not re.match(r"\s*(?:on|in|against|near|off|en|contra|sobre) (?:the )?" + _ELSEWHERE, text[m.end():])
+
+
 def attack(text, hedged):
     """'landing', 'strike' or '' for one headline: the US struck Cuba, or landed there. The whole
     headline must be plain: no plan, threat, vote, doubt or look back."""
@@ -108,4 +118,4 @@ def attack(text, hedged):
     text = re.sub(r"[\"\u2018\u201c\u201d\u00ab\u00bb]|(?<!\w)['\u2019]|(?<=\w)['\u2019](?!\w)", '', text)     # 'precision' strike
     if any(rx.search(text) for rx in _LAND):
         return 'landing'
-    return 'strike' if any(rx.search(text) for rx in _STRIKE) else ''
+    return 'strike' if any(_on_cuba(rx.search(text), text) for rx in _STRIKE) else ''
