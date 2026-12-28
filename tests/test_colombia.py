@@ -156,6 +156,236 @@ for name, two, key in (
     r = scan(CT, rows([('Colombia market reopens', 'AP')]))
     check('back to L3 after 7 days', r['theatre_level'] == 3, r['theatre_level'])
 
+print('UP TO L5 (site owner, Dec 28 2026)')
+L5_EVENTS = '''us2|US strikes Colombia a second time without Bogotá's approval
+us2|Bogotá condemns second US strike on Colombian soil
+us2|EEUU bombardea de nuevo un campamento del ELN en Colombia sin autorización de Bogotá
+us2|Another US airstrike hits ELN camp in Colombia; Bogotá protests
+land|US troops invade Colombia
+land|US Marines land in Colombia without Bogotá's approval
+land|Colombia protests after US troops enter Colombian territory
+land|Tropas de Estados Unidos entran a Colombia sin autorización del gobierno
+hit|Venezuelan airstrikes hit Cúcuta
+hit|Venezuelan missiles strike Colombian city of Cúcuta, killing 12
+hit|Bombardeo venezolano golpea Cúcuta
+hit|Aviones venezolanos bombardean Arauca
+hit|Colombian jets bomb Maracaibo
+war|Colombian and Venezuelan troops clash at border
+war|Colombian and Venezuelan forces fight for second day near Cúcuta
+war|Combates entre tropas de Colombia y Venezuela en la frontera por segundo día
+coup|Colombian army seizes power
+coup|Military coup in Colombia: army removes president De la Espriella
+coup|Militares toman el poder en Colombia
+coup|Golpe de Estado en Colombia: militares derrocan al presidente De la Espriella
+coup|Colombia's military ousts president
+coup|President De la Espriella ousted in military coup
+coup|Fuerzas Militares de Colombia detienen al presidente De la Espriella
+cities|ELN seizes city of Cúcuta
+cities|ELN holds Arauca city for third day
+cities|ELN toma Ocaña
+cities|ELN y disidencias controlan dos ciudades en Colombia
+cities|FARC dissidents capture two cities in Colombia
+cities|ELN controla Quibdó por tercer día
+any|New US airstrike in Colombia without Bogotá's consent, government protests
+any|US forces seize Colombian port without approval
+any|Venezuelan army shells Cúcuta, killing 8
+any|Ataque aéreo de Venezuela contra Cúcuta deja 10 muertos
+any|Colombian military takes power, suspends congress
+any|Generales derrocan al presidente de Colombia
+any|FARC dissidents seize Popayán
+any|ELN and dissidents hold three cities in Colombia
+land|US troops land in Colombia without government approval
+land|US Marines enter Colombia without the approval of the Colombian government
+land|American soldiers land in Colombia without Colombian government consent
+land|US forces land in Colombia without consulting Bogotá
+land|US troops enter Colombia without official permission
+land|Tropas de Estados Unidos desembarcan en Colombia sin aprobación del Gobierno
+land|Tropas de EE.UU. entran a Colombia sin la debida autorización del Gobierno
+land|Marines estadounidenses desembarcan en Colombia sin consentimiento de Bogotá
+land|Soldados de Estados Unidos ingresan a Colombia sin informar al Gobierno
+us2|US strikes Colombia again without government approval
+us2|Estados Unidos bombardea de nuevo campamento del ELN en Colombia sin permiso del Gobierno
+cities|ELN holds Arauca for third day
+cities|ELN still holds Arauca for a third day, residents say
+cities|ELN rebels control Arauca for third straight day
+cities|ELN controla Arauca por tercer día
+cities|El ELN mantiene el control de Arauca por tercer día consecutivo
+cities|ELN ocupa Arauca desde hace tres días
+cities|Arauca sigue en manos del ELN por tercer día
+cities|Arauca under ELN control for third day
+cities|Cúcuta remains in the hands of the ELN for a fourth day
+cities|FARC dissidents hold San José del Guaviare for third day
+cities|Disidencias controlan Mitú por tercer día
+cities|ELN holds city of Arauca for three days
+cities|ELN seizes Arauca'''
+# Plans, threats, denials, one side's claims, anniversaries, a strike with approval and other subjects.
+L5_NO_EVENT = '''US strikes ELN camp in Colombia with Bogotá's approval
+US strikes Colombia without Bogotá's approval
+US strikes ELN camp in Colombia
+US and Colombia carry out second joint strike on ELN in Colombia
+Second US strike on ELN in Colombia, with government approval
+Trump threatens second strike on Colombia
+US could strike Colombia again without approval
+Trump says US will send troops to Colombia
+US plans to land troops in Colombia
+US troops arrive in Colombia for training exercise
+US troops deploy to Colombia at Bogotá's request
+US denies sending troops to Colombia
+Petro dice que tropas de EEUU invadieron Colombia
+Maduro claims US troops entered Colombia
+US hits boats off Colombia for second time
+Second US strike on Venezuela; Colombia protests
+US soldiers leave Colombia
+Venezuela threatens to bomb Cúcuta
+Venezuela accuses Colombia of bombing Maracaibo
+Drones hit ELN camp in Apure, Venezuela
+Explosion hits police station in Cúcuta
+ELN drone attack hits Cúcuta
+Venezuela strikes back at Colombia over trade in Cúcuta
+Venezuelan troops and Colombian army hold joint patrol
+Colombian and Venezuelan troops could clash at border
+Colombia niega combates con tropas de Venezuela
+Colombian army takes control of town from ELN
+Colombian army seizes two tons of cocaine
+Colombian army captures ELN commander
+Ejército de Colombia toma el control de Tibú
+Militares detienen a jefe del ELN en Colombia
+Petro denuncia golpe de Estado en Colombia
+Coup plot foiled in Colombia
+Golpe de Estado blando en Colombia, dice Petro
+President De la Espriella removes army chief
+Venezuelan military seizes power, Colombia closes border
+Military coup in Peru; Colombia condemns
+Colombia: 73 years after Rojas Pinilla's coup
+Duro golpe al ELN en Colombia: ejército captura cabecillas
+ELN threatens to take Cúcuta
+ELN could seize Arauca, army warns
+ELN blocks road to Cúcuta
+ELN attacks police station in Cúcuta
+Army retakes Tibú from ELN
+ELN claims control of Arauca
+ELN dice que controla Arauca
+ELN controls neighborhoods in Cúcuta
+ELN takes hostages in Arauca
+ELN armed strike shuts Arauca for third day
+Aniversario de la toma de Mitú por las FARC en 1998
+Fears grow that ELN could hold two cities
+Colombian army kills 12 dissidents in Cauca
+US removes Colombia from drug list again without approval of Congress
+US ambassador arrives in Colombia
+American soldiers' families visit Colombia
+US airstrikes in Venezuela spill over; Colombia protests again
+Colombian Senate approves US troops
+US troops arrive in Bogotá with government approval
+Colombia rejects presence of US troops
+Trump invade Colombia con aranceles
+Venezuelan migrants arrive in Cúcuta after strikes
+Venezuelan soldiers cross into Cúcuta by mistake
+Venezuelan gang attacks police in Bogotá
+Colombia beats Venezuela, attack strikes twice in Barranquilla
+Colombian army takes control of highway in Cauca
+Colombian president removes army generals
+Army ousts ELN from Tibú
+Ejército toma control de la vía a Cúcuta
+Colombian military detains president of coca growers' union
+Clan del Golfo controls drug trade in Medellín
+ELN holds hostages in Cúcuta
+ELN captures soldiers near Arauca city
+Bogotá taken by protesters
+Two cities in Colombia under curfew after ELN attacks
+ELN armed strike paralyses two cities
+Guerrillas took Mitú in 1998
+US troops land in Colombia with government approval
+US troops land in Colombia with the approval of the Colombian government for joint operation
+US troops arrive in Colombia without incident
+US troops arrive in Colombia without approval of Congress
+US could land troops in Colombia without government approval
+Tropas de Estados Unidos llegan a Colombia con autorización del Senado
+Trump threatens to send troops to Colombia without government approval
+Petro says US troops landed in Colombia without government approval
+US denies troops landed in Colombia without approval
+ELN controls Arauca
+ELN controls Arauca drug routes
+ELN holds Arauca mayor for third day
+ELN armed strike in Arauca enters third day
+Paro armado del ELN en Arauca completa tres días
+ELN claims it holds Arauca for third day
+ELN holds three hostages in Arauca for third day
+Floods hold Arauca for third day
+ELN denies it holds Arauca
+Army retakes Arauca from ELN after three days
+ELN controla el departamento de Arauca, según informe
+Protesters hold Arauca bridge for third day
+ELN ataca Arauca por tercer día
+Colombian army controls Arauca for third day after ELN attack
+Rebels seize Armenia
+ELN could seize Arauca within days
+Arauca under ELN threat for third day
+Arauca under ELN attack for third day'''
+for line_ in L5_EVENTS.split('\n'):
+    kind, head = line_.split('|', 1)
+    got = {x['id'] for x in H.RULES5 if x['says'](head)}
+    check('an L5 event: ' + head, bool(got) and (kind == 'any' or kind in got), got)
+for head in L5_NO_EVENT.split('\n'):
+    got = {x['id'] for x in H.RULES5 if x['says'](head)}
+    check('no L5 event: ' + head, not got, got)
+
+
+def risen(items):
+    """The same scan when talk has risen since last week, which is the second sign that L5 needs."""
+    was, level_gate._changed_vs_week = level_gate._changed_vs_week, lambda *a, **k: (True, 3)
+    try:
+        return scan(CT, items)
+    finally:
+        level_gate._changed_vs_week = was
+
+
+import level_gate
+for name, two, key in (
+        ('a second US strike without approval', [("US strikes Colombia a second time without Bogotá's approval", 'Reuters'), ('Bogotá condemns second US strike on Colombian soil', 'AP')], 'us2'),
+        ('US troops land', [("US Marines land in Colombia without Bogotá's approval", 'Reuters'), ('Colombia protests after US troops enter Colombian territory', 'AP')], 'land'),
+        ('Venezuela hits a city', [('Venezuelan airstrikes hit Cúcuta', 'Reuters'), ('Venezuelan missiles strike Colombian city of Cúcuta, killing 12', 'AP')], 'hit'),
+        ('the army takes power', [('Colombian army seizes power', 'Reuters'), ('Militares toman el poder en Colombia', 'AP')], 'coup')):
+    STORE.clear()
+    r = risen(rows(two[:1], 0.2))
+    check('one outlet is not enough: ' + name, r['theatre_level'] <= 4 and not r.get('l5_event'), r['theatre_level'])
+    STORE.clear()
+    r = risen(rows(two, 0.2))
+    check('L5 on two outlets and a second sign: ' + name, r['theatre_level'] == 5 and r['l5_event']['id'] == key and r['l5_gate']['any'], (r['theatre_level'], r.get('l5_event')))
+    check('the page says why: ' + name, H.SAYS5[key] in r['level_explainer']['sentence'] and '(Reuters)' in r['level_explainer']['sentence'], r['level_explainer']['sentence'])
+    why = B._level_reason('colombia', {'raw': r, 'levels': {'threat': 5}})
+    check('the summary names it: ' + name, H.SAYS5[key][:30] in why['text'] and why['level'] == 5, why['text'])
+    print('     ', why['text'][:260])
+for name, two, key in (
+        ('troops without government approval', [('US troops land in Colombia without government approval', 'Reuters'), ('Tropas de Estados Unidos desembarcan en Colombia sin aprobación del Gobierno', 'AP')], 'land'),
+        ('a department capital held for three days', [('ELN holds Arauca for third day', 'Reuters'), ('ELN controla Arauca por tercer día', 'AP')], 'cities')):
+    STORE.clear()
+    r = risen(rows(two, 0.2))
+    check('L5 on two outlets and a second sign: ' + name, r['theatre_level'] == 5 and r['l5_event']['id'] == key, (r['theatre_level'], r.get('l5_event')))
+    STORE.clear()
+    r = risen(rows(two[:1], 0.2))
+    check('one outlet is not enough: ' + name, r['theatre_level'] == 3 and not r.get('l5_event'), r['theatre_level'])
+STORE.clear()
+r = risen(rows([('ELN seizes Arauca', 'Reuters'), ('ELN toma Arauca', 'AP')], 0.2))
+check('Arauca taken, first day: L4', r['theatre_level'] == 4 and r['level_hold']['trigger'] == 'city', (r['theatre_level'], r['level_hold'].get('trigger')))
+STORE.clear()
+r = risen(rows([('ELN controls Arauca', 'Reuters'), ('ELN controla Arauca', 'AP')], 0.2))
+check('influence in the department of Arauca is not a city that fell', r['theatre_level'] == 3, r['theatre_level'])
+STORE.clear()
+check('the first day of a war is L4', risen(rows([('Colombian and Venezuelan troops clash at border', 'Reuters'), ('Combates entre tropas de Colombia y Venezuela en la frontera', 'AP')], 0.2))['theatre_level'] == 4)
+STORE.clear()
+check('one city is L4 on its first day', risen(rows([('ELN seizes city of Ocaña', 'Reuters'), ('ELN toma Ocaña', 'AP')], 0.2))['theatre_level'] == 4)
+for name, two in (
+        ('approved strike', [('Second US strike on ELN in Colombia, with government approval', 'Reuters'), ('US and Colombia carry out second joint strike on ELN in Colombia', 'AP')]),
+        ('plan', [('US plans to land troops in Colombia', 'Reuters'), ('Trump says US will send troops to Colombia', 'AP')]),
+        ('threat', [('Venezuela threatens to bomb Cúcuta', 'Reuters'), ('Trump threatens second strike on Colombia', 'AP')]),
+        ('denial', [('US denies sending troops to Colombia', 'Reuters'), ('Colombia niega combates con tropas de Venezuela', 'AP')]),
+        ('one side\'s claim', [('Maduro claims US troops entered Colombia', 'Reuters'), ('ELN claims control of Arauca', 'AP')]),
+        ('anniversary', [("Colombia: 73 years after Rojas Pinilla's coup", 'Reuters'), ('Aniversario de la toma de Mitú por las FARC en 1998', 'AP')])):
+    STORE.clear()
+    r = risen(rows(two, 0.2))
+    check('no L5 and no L4: ' + name, r['theatre_level'] == 3 and not r.get('l5_event'), r['theatre_level'])
+
 print('A US STRIKE WITH APPROVAL IS SUPPORT (site owner, Dec 26 2026)')
 STORE.clear()
 r = scan(CT, rows([("US airstrike kills ELN commander in Colombia with Bogota's approval", 'AP'), ('US and Colombian forces strike ELN camp in Catatumbo, Colombia, in joint raid', 'Reuters'),

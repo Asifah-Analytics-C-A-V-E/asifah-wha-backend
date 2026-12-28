@@ -1,6 +1,7 @@
 """
 colombia_hold.py -- Asifah Analytics -- WHA backend
 v1.0.0 -- 26 December 2026
+v1.1.0 -- 28 December 2026 -- the four events that take Colombia to L5
 
 COLOMBIA'S LEVEL RULES
 
@@ -22,6 +23,15 @@ COLOMBIA'S LEVEL RULES
     border   Colombian and Venezuelan forces fight each other
     us       the US strikes in Colombia without the government's approval
   L4 stays for 7 days after the newest such report.
+  UP TO L5 (the site owner's rule, Dec 28 2026), when 2 or more outlets report one of these as done:
+    us2      the US strikes a second time without the government's approval, or US troops land
+             without it
+    war      Colombian and Venezuelan forces fight for more than one day, or one side hits a city
+    coup     the army takes power, or removes the president by force
+    cities   armed groups hold two or more cities, or one department capital, for three days
+  L5 also stays for 7 days after the newest such report. The shared level rule (level_gate.py) asks
+  for one more sign, such as talk that has risen since last week or several active threads. Without
+  it, the level is L4.
   DOWN TO L2, when both of these are true:
     truce    2 or more outlets report a ceasefire or peace deal with the ELN or
              the FARC dissidents
@@ -45,10 +55,11 @@ COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 import re
 from datetime import datetime, timedelta, timezone
 
+import act_watch as W
 import armed_groups as G
 from haiti_hold import _backed, _day, _headline, _ts, fold
 
-__version__ = '1.0.0'
+__version__ = '1.1.0'
 
 KEY = 'colombia:hold_state'
 RESTING_LEVEL = 3
@@ -110,8 +121,10 @@ _GOV = r"(?:bogota|colombia(?:'s)?(?: government| president| senate| foreign min
 _YES = _c(r"\b(?:with|at|after|following|under)(?: the)?(?: full)? (?:approval|consent|permission|blessing|agreement|authori[sz]ation|request|invitation|go-ahead)(?: of| from)? ?(?:" + _GOV + r")?|\bwith (?:" + _GOV + r")(?:'s)? (?:approval|consent|permission|blessing|agreement|authori[sz]ation|go-ahead)\b"
           r"|\bat (?:" + _GOV + r")(?:'s)? (?:request|invitation)\b|\b(?:" + _GOV + r") (?:approv\w+|authori[sz]\w+|back(?:s|ed)|confirms? joint|thanks?|requested|agreed|autoriz\w+|aprob\w+|avala\w*|respald\w+|agradec\w+|solicit\w+)\b"
           r"|\bjoint(?:ly)?\b|\btogether with colombia\w*|\balongside colombia\w*|\b(?:in )?coordinat\w+ with (?:" + _GOV + r"|colombian)|\bconjunt\w+|\ben coordinacion con\b|\bcon (?:la )?(?:autorizacion|aprobacion|permiso|consentimiento|aval|el aval|visto bueno)\b|\ba (?:peticion|solicitud) de\b|\bus and colombian? (?:forces|troops)\b|\bcolombian and us\b")
-_NO = _c(r"\bwithout (?:(?:the )?(?:" + _GOV + r")(?:'s)? |any |prior |its |their )*(?:approval|consent|permission|authori[sz]ation|notice|agreement)\b|\bunilateral\w*|\bunauthori[sz]ed\b|\b(?:never|not|did not) (?:been )?(?:approv\w+|authori[sz]\w+|consulted|informed)\b"
-         r"|\bsin (?:la |el |ninguna |previa )*(?:autorizacion|aprobacion|permiso|aval|consentimiento|aviso)\b|\bno autoriz\w+|\bno (?:fue|fueron) (?:autorizad\w+|consultad\w+|informad\w+)")
+# "without government approval", "without the consent of ...". The US Congress is not the government in Bogota.
+_NO = _c(r"\bwithout (?:(?:the )?(?:" + _GOV + r")(?:'s)? |any |prior |its |their |the |a |an |local |national |official |formal |explicit |state |host |government(?:'s|al)? |colombian )*(?:approval|consent|permission|authori[sz]ation|notice|agreement|go-ahead|green light|knowledge)\b(?! (?:of|from|by) (?:the )?(?:us |american )?(?:congress|lawmakers))|"
+         r"\bwithout (?:consulting|informing|telling|notifying|asking) (?:the )?(?:" + _GOV + r")|\bsin (?:consultar|informar|avisar|notificar) (?:a |al )?(?:" + _GOV + r")|\bunilateral\w*|\bunauthori[sz]ed\b|\b(?:never|not|did not) (?:been )?(?:approv\w+|authori[sz]\w+|consulted|informed)\b"
+         r"|\bsin (?:la |el |ninguna |ningun |previa |previo |debida |debido |expresa |expreso |una |un |contar con |tener )*(?:autorizacion|aprobacion|permiso|aval|consentimiento|aviso|visto bueno|luz verde)\b(?! (?:de|del) (?:el )?(?:congreso|legislativo)(?: de (?:los |las )?(?:ee|estados)| estadounidense))|\bno autoriz\w+|\bno (?:fue|fueron) (?:autorizad\w+|consultad\w+|informad\w+)")
 _PROTEST = _c(r"\b(?:" + _GOV + r")(?:[\s,]+\w+){0,2}?[\s,]+(?:condemns?|condemned|protests?|protested|denounces?|denounced|rejects?|rejected|summons?|recalls?|condena|condeno|protesta|protesto|rechaza|rechazo|denuncia|denuncio|repudia|llama a consultas)\b")
 _CRITIC = _c(r"\bpetro\b|\bex-?president\w*|\bformer president\b|\bcepeda\b|\bopposition\b|\boposicion\b|\bpacto historico\b|\bngos?\b|\bong\b|\bactivists?\b|\bactivistas\b|\bsenator\b|\bsenador[a]?\b")
 _SOVEREIGN = _c(r"\bviolat\w* (?:of )?(?:colombian? |its |our |the )?(?:\w+ )?sovereignty\b|\bviola\w* (?:de |a |la )*(?:la |nuestra )?soberania\b")
@@ -149,7 +162,7 @@ def us_strike(title):
 
 def city(title):
     t = fold(title)
-    return bool(_HERE.search(t) or re.search(r"\beln\b|clan del golfo", t)) and not _HEDGE.search(t) and not _DENY.search(t) and not _NOT_CITY.search(t) and any(rx.search(t) for rx in _CITY_RX)
+    return bool(_HERE.search(t) or re.search(r"\beln\b|clan del golfo", t)) and not _HEDGE.search(t) and not _DENY.search(t) and not _NOT_CITY.search(t) and (any(rx.search(t) for rx in _CITY_RX) or _more_cities(title))
 
 
 def border(title):
@@ -174,6 +187,152 @@ def mass(title):
 def truce(title):
     t = fold(title)
     return bool(_DEAL.search(t) and _SIGNED.search(t) and _PARTY.search(t) and _BOTH_SIDES.search(t)) and not (_HEDGE.search(t) or _DENY.search(t) or _NOT_DEAL.search(t))
+
+
+# ── up to L5 ──
+_BAR5 = _c(r"\banniversar\w*|\baniversario\b|\brojas pinilla\b|\b1953\b|\bblando\b|\bsoft coup\b|\bself-coup\b")
+_AGAIN = _c(r"\b(?:second|another|again|new|fresh|third|more|further|segund[oa]|otr[oa]|nuev[oa]s?|de nuevo|otra vez|tercer[oa]?|mas)\b")
+_US_FORCE = (_US + r"(?:'s)? (?:(?:army|military|navy|special|ground|combat|marine|airborne) ){0,2}?(?:troops|soldiers|marines|forces|commandos|paratroopers)|(?:tropas|soldados|marines|infantes de marina|fuerzas(?: especiales)?|comandos) "
+             r"(?:de (?:los |las )?)?(?:ee\.? ?uu\.?|eeuu|estados unidos|estadounidenses|norteamerican[oa]s)")
+_LAND = r"(?:land(?:s|ed)?|invad(?:e|es|ed)|storm(?:s|ed)?|enter(?:s|ed)?|cross(?:es|ed)? into|deploy(?:s|ed)?|arriv(?:e|es|ed)|desembarcan?|desembarcaron|invaden?|invadieron|seiz(?:e|es|ed) (?:[\w'-]+ ){0,2}?(?:port|airport|base|town|city|bridge|island)|entran?|entraron|ingresan|ingresaron|llegan|llegaron)"
+_LAND_RX = [_c(r"(?:" + _US_FORCE + r")(?: (?:have|has|han))?(?: [\w'-]+){0,2}? " + _LAND + r"\b"), _c(_US + r"(?:'s)? (?:invades?|invaded|invade|invadio|lands? troops|landed troops|sends? troops|sent troops|envia tropas|envio tropas)\b"),
+            _c(r"\binvasion (?:of colombia|a colombia|de colombia)\b")]
+_INVADES = _c(r"\binvad\w+|\binvasion\b|\bseiz\w+")
+_CO_CITY = r"(?:cucuta|arauca|maicao|riohacha|puerto carreno|bogota|medellin|cali|barranquilla|valledupar|ocana|bucaramanga|colombian (?:border )?city|ciudad (?:fronteriza )?colombiana)"
+_VE_CITY = r"(?:san cristobal|maracaibo|caracas|san antonio del tachira|barinas|merida|valencia|venezuelan (?:border )?city|ciudad (?:fronteriza )?venezolana)"
+_VE_ANY = r"(?:venezuela(?:n|'s)?|venezolan[oa]s?|caracas|maduro|" + _VE_F + ")"
+_CO_ANY = r"(?:colombia(?:n|'s)?|colombian[oa]s?|bogota|" + _CO_F + ")"
+_FIRE = r"(?:air ?strikes?|strikes?|missiles?|jets?|warplanes|artillery|rockets?|drones?|shells?|shelling|bombs?|troops|forces|army|ataques? aereos?|misiles?|aviones|cazas|artilleria|cohetes|bombardeos?|tropas|ejercito|fuerzas)"
+_STRIKES = r"(?:hits?|strikes?|struck|bomb(?:s|ed)?|shell(?:s|ed)|pound(?:s|ed)?|attack(?:s|ed)?|impactan?|impactaron|golpean?|golpearon|bombardean?|bombardearon|bombardeo|atacan?|atacaron|alcanzan?)"
+_HIT_RX = [_c(p) for who, there in ((_VE_ANY, _CO_CITY), (_CO_ANY, _VE_CITY)) for p in (
+    r"\b" + who + r"(?:'s)? (?:[\w'-]+ ){0,2}?" + _FIRE + r" (?:[\w'-]+ ){0,2}?" + _STRIKES + r" (?:[\w'-]+ ){0,4}?" + there + r"\b",
+    r"\b" + _FIRE + r" (?:de |by |from )?" + who + r" (?:[\w'-]+ ){0,2}?(?:" + _STRIKES + r"|on|en|contra|sobre) (?:[\w'-]+ ){0,4}?" + there + r"\b",
+    r"\b" + who + r" (?:bombs|bombed|bombardea|bombardeo|shells|shelled) (?:[\w'-]+ ){0,2}?" + there + r"\b")]
+_NOT_HIT = _c(r"\beln\b|\bcamps?\b|\bcampamentos?\b|\bguerr?ill\w*|\bdisiden\w*|\bdissident\w*|\brebels?\b|\bus\b|\bee\.? ?uu\b|\beeuu\b|\bestados unidos\b|\bverbal\w*|\bcritic\w*|\btariff\w*|\baranceles\b|\bfutbol\b|\bfootball\b|\bgoal\b|\bprotest\w*|\bearthquake\b|\btrade\b|\bpolice\b|\bpolicia\b")
+_ARMY = r"(?:colombia(?:n|'s)? (?:army|military|armed forces|generals|troops|soldiers)|(?:the )?(?:army|military|armed forces|generals)|(?:las |los )?(?:fuerzas militares|fuerzas armadas|militares|generales|ejercito)(?: (?:de colombia|colombian[oa]s?))?)"
+_COUP_RX = [_c(_ARMY + r" (?:have |has |han |ha )?(?:seiz(?:e|es|ed)|tak(?:e|es|en)|took|assum(?:e|es|ed)|toman?|tomaron|tomado|asumen|asumieron|se toman|se tomaron) (?:over |el |full |control del? )*(?:power|poder|government|gobierno|country|pais|control of (?:the )?(?:government|country|presidential palace))\b"),
+            _c(_ARMY + r" (?:have |has |han |ha )?(?:oust(?:s|ed)?|overthrow(?:s|n)?|overthrew|topple[sd]?|depose[sd]?|remove[sd]?|arrest(?:s|ed)?|detain(?:s|ed)?|derrocan?|derrocaron|deponen|depusieron|destituyen|destituyeron|detienen|detuvieron|arrestan|arrestaron) (?:a |al |the |el |colombia's |colombian )*(?:president\w*|de la espriella|head of state|gobierno|government)\b(?! (?:of|de|del) (?!colombia|the republic|la republica|la espriella))"),
+            _c(r"(?:president\w*|de la espriella) (?:[\w'-]+ ){0,3}?(?:ousted|overthrown|toppled|deposed|removed|derrocado|depuesto) (?:in|by|after|por|en|tras) (?:an? |un |una |the |el |los |las )*(?:military |army |militar )?(?:coup|army|military|golpe de estado|golpe militar|militares|ejercito|fuerzas (?:militares|armadas))\b"),
+            _c(r"\b(?:coup|golpe de estado|golpe militar) (?:in|en) (?:colombia|bogota)\b(?=.{0,60}\b(?:oust|overthr|topple|depos|remov|seiz|take|took|derroc|depon|depues|toma|president|army|military|militares)\w*)"),
+            _c(r"\bmilitary coup (?:ousts|topples|removes|overthrows) (?:colombia's |colombian |the )?(?:president|government|de la espriella)")]
+_NOT_COUP = _c(r"\bvenez\w+|\bperu\w*|\becuador\w*|\bbolivia\w*|\bbrasil\w*|\bbrazil\w*|\bniger\b|\bmali\b|\bex-?president\w*|\bformer president\b|\bexpresident\w*|\bpetro\b|\bcontrol of (?:a |the )?(?:town|city|road|area)\b|\baccus\w*|\bacusa\w*|\bdenunci\w*|\bterritori\w*|\belectric\w*|\bcommander\b|\bcouncil\b")
+_CAPITALS = (r"bogota|medellin|cali|cucuta|popayan|pasto|quibdo|arauca|villavicencio|florencia|mocoa|valledupar|bucaramanga|riohacha|yopal|neiva|ibague|monteria|sincelejo|cartagena|barranquilla|santa marta|puerto carreno|inirida|mitu|leticia|"
+             r"san jose del guaviare|armenia|pereira|manizales|tunja")
+_NAMED = _c(r"\b(?:" + _CAPITALS + r"|ocana|tumaco|buenaventura|jamundi|ipiales|barrancabermeja|apartado|caucasia|maicao|tame|saravena|tibu)\b")
+_IS_CAPITAL = _c(r"^(?:" + _CAPITALS + r")$")
+_TWO = _c(r"\b(?:two|three|four|five|several|dos|tres|cuatro|cinco|varias) (?:colombian |\w+ )?(?:cities|ciudades)\b")
+_STILL = _c(r"\b(?:third|fourth|fifth|sixth|tercer|cuarto|quinto|sexto) (?:straight |consecutive )?(?:day|dia)\b|\bfor (?:three|four|five|six|seven|several|\d+) days\b|\b(?:hace|durante|por|lleva) (?:tres|cuatro|cinco|seis|siete|varios|\d+) dias\b|\bfor (?:a|one|two) weeks?\b|\b(?:una|dos) semanas?\b|\b(?:tres|cuatro|cinco|seis|siete) dias (?:seguidos|consecutivos)\b|\b(?:three|four|five|six|seven) (?:straight|consecutive) days\b|\b(?:day|dia) (?:three|four|five|six|tres|cuatro|cinco|seis|[3-9])\b")
+_DAY_TWO = _c(r"\b(?:second|third|fourth|fifth|segundo|tercer|cuarto|quinto) (?:straight |consecutive )?(?:day|dia)\b|\bfor (?:two|three|four|five|several|\d+) days\b|\b(?:dos|tres|cuatro|cinco|varios|\d+) dias (?:de|seguidos)\b|\bfor days\b|\b(?:one|two|a) weeks?\b")
+_HOLD = _c(_GROUP + r"(?:[\s,'-]+[\w'.-]+){0,3}?[\s,]+(?:still |now |all )?(?:hold|holds|held|control|controls|controlled|controlan?|dominan?|mantienen?|ocupan?)[\s,]+(?:el control de |control of |the |la |las |of |de |city of |ciudad de )*(?:" + _CITY + r"|(?:two|three|several|dos|tres|varias) (?:\w+ )?(?:cities|ciudades))\b|" + _GROUP + r"(?:[\s,'-]+[\w'.-]+){0,3}?[\s,]+" + _TAKE + r" (?:the |of |de )?(?:two|three|several|dos|tres|varias) (?:\w+ )?(?:cities|ciudades)\b")
+# The department capitals that the lists above leave out. Arauca is a city and a department, so the word must stand alone: "ELN holds Arauca for third day".
+_ARAUCA = r"arauca(?=\W*$|[,;:.]| (?:for|por|since|desde|durante|hace|after|tras|as|and|y|city|despite|while|mientras|amid)\b)"
+_MORE = r"(?:" + _ARAUCA + r"|puerto carreno|inirida|mitu|leticia|san jose del guaviare|pereira|manizales|tunja|armenia(?=.{0,80}\bcolombia))"
+_STAY = r"(?:remains? |still |stays? |is |are |sigue |siguen |continua |permanece |esta )*"
+_HOLD_MORE = [_c(_GROUP + r"(?:[\s,'-]+[\w'.-]+){0,3}?[\s,]+(?:still |now )?(?:hold|holds|held|occup(?:y|ies|ied)|seiz(?:e|es|ed)|captur(?:e|es|ed)|tak(?:e|es) (?:over|control of)|took (?:over|control of)|overr[ua]ns?|mantienen?|ocupan?|ocuparon|toman?|tomaron|se tom(?:an|aron|o))[\s,]+(?:el control de |control of |the |la |of |de |city of |ciudad de )*" + _MORE + r"\b"),
+              _c(r"\b(?:" + _CITY + "|arauca|" + _MORE + r")[\s,]+" + _STAY + r"under (?:the )?(?:full )?" + _GROUP + r" (?:control|rule)\b"),
+              _c(r"\b(?:" + _CITY + "|arauca|" + _MORE + r")[\s,]+" + _STAY + r"(?:under the control of |in (?:the )?(?:hands|control) of |held by |controlled by |en (?:manos|poder) del? |bajo (?:el )?control del? )(?:the |el |la |los )?" + _GROUP)]
+# "ELN controls Arauca" is how the news speaks of influence there. With a count of days it is a city that is held.
+_CONTROL_MORE = _c(_GROUP + r"(?:[\s,'-]+[\w'.-]+){0,3}?[\s,]+(?:still |now )?(?:controls?|controlled|controlan?|dominan?)[\s,]+(?:the |la |city of |ciudad de )*" + _MORE + r"\b")
+_ARMED_STRIKE = _c(r"\barmed strikes?\b|\bparo armado\b|\bhostages?\b|\brehen\w*")
+_RETAKEN = _c(r"\b(?:retak(?:e|es|en)|retook|recaptur\w*|regain(?:s|ed)?|recuper(?:a|an|o|aron)|retoma\w*)\b")
+
+
+def _plain(title):
+    """No doubt, plan, denial or look back, and no one side's claim. The words are English or Spanish."""
+    title = re.sub(r"(?i)^(\W*(?:[\w.'-]+ ){0,3}?(?:coup|golpe de estado|golpe militar|combates|guerra|war|fighting)(?: [\w.'-]+){0,4}):", r"\1,", W.flat(title))     # a topic before a colon, not a speaker
+    t = fold(title)
+    return '' if _HEDGE.search(t) or _DENY.search(t) or _BAR5.search(t) or not W.told_as_done(title, trust=None, dateline=r"colombia|bogota|urgente|ultima hora|en vivo|cucuta") or re.search(
+        r"\b(?:segun|dice|dicen|afirma\w*|asegura\w*|denuncia\w*|reclama\w*|acusa\w*|presunt\w+|supuest\w+|al parecer)\b", t) else t
+
+
+def us_second(title):
+    """A second US strike without Bogota's approval, or US troops that land without it."""
+    t = _plain(title)
+    if not t:
+        return ''
+    if us_strike(title) == 'against' and _AGAIN.search(t):
+        return 'strike'
+    if any(rx.search(t) for rx in _LAND_RX) and _HERE.search(t) and not _YES.search(t) and not _ELSEWHERE.search(re.sub(r"\bbase\b", ' ', t)) and not re.search(r"\b(?:drill|exercise|training|help|support|advis\w+|ayuda|apoyo|entrenamiento|humanitari\w*|visit\w*|leave|left|withdraw\w*)\b", t):
+        if _NO.search(t) or _INVADES.search(t) or (not _CRITIC.search(t) and _PROTEST.search(t)):
+            return 'land'
+    return ''
+
+
+def city_hit(title):
+    """A Colombian or Venezuelan city hit by the other side's forces."""
+    t = _plain(title)
+    return 'hit' if t and not _NOT_HIT.search(t) and any(rx.search(t) for rx in _HIT_RX) else ''
+
+
+def war(title):
+    """The two armies fight. Two outlets, and reports more than one day apart (act_watch.py)."""
+    t = _plain(title)
+    return 'fight' if t and (border(title) or (not _NOT_BORDER.search(t) and re.search(_BOTH + r" (?:[\w'-]+ ){0,2}?(?:fight|fought|battle|fighting|combaten|luchan|pelean)\b", t))) else ''
+
+
+def coup(title):
+    t = _plain(title)
+    return 'coup' if t and (_HERE.search(t) or 'espriella' in t) and not _NOT_COUP.search(t) and any(rx.search(t) for rx in _COUP_RX) else ''
+
+
+def _more_cities(title):
+    """An armed group took or holds one of the capitals in _MORE, told as done."""
+    t = _plain(title)
+    return bool(t) and not _NOT_CITY.search(t) and not _ARMED_STRIKE.search(t) and any(rx.search(t) for rx in _HOLD_MORE)
+
+
+def held_city(title):
+    """The name of the city that an armed group took or holds, 'two' for two or more, or ''."""
+    t = _plain(title)
+    if not t or _NOT_CITY.search(t) or _ARMED_STRIKE.search(t):
+        return ''
+    if not (city(title) or _HOLD.search(t) or _more_cities(title) or (_STILL.search(t) and _CONTROL_MORE.search(t))):
+        return ''
+    if _TWO.search(t):
+        return 'two'
+    m = _NAMED.search(t)
+    return m.group(0) if m else ''
+
+
+def _city_over(title):
+    t = fold(title)
+    m = _NAMED.search(t)
+    return m.group(0) if m and _RETAKEN.search(t) and not _HEDGE.search(t) and not _DENY.search(t) else ''
+
+
+RULES5 = [{'id': 'coup', 'says': coup}, {'id': 'land', 'says': lambda t: us_second(t) == 'land'}, {'id': 'us2', 'says': lambda t: us_second(t) == 'strike'}, {'id': 'hit', 'says': city_hit},
+          {'id': 'war', 'says': war, 'hours': 24, 'longer': lambda t: bool(_DAY_TWO.search(fold(t)))},
+          {'id': 'cities', 'says': held_city, 'hours': 72, 'longer': lambda t: bool(_STILL.search(fold(t))), 'over': _city_over}]
+SAYS5 = {
+    'coup': 'The army took power in Colombia, or removed the president by force.',
+    'land': 'US troops landed in Colombia without the approval of the government in Bogot\u00e1.',
+    'us2': 'The US struck a second time in Colombia without the approval of the government in Bogot\u00e1.',
+    'hit': 'Colombian or Venezuelan forces hit a city on the other side.',
+    'war': 'Colombian and Venezuelan forces have fought for more than one day.',
+    'cities': 'Armed groups have held two or more cities, or a department capital, for three days.'}
+WHY5 = {
+    'coup': 'The peace deal of 2016 is at risk, and Washington loses its main partner against drugs.',
+    'land': 'Colombia is attacked by its closest partner, and Latin America splits over the US.',
+    'us2': 'Colombia is attacked by its closest partner, and Latin America splits over the US.',
+    'hit': 'Millions of migrants are between the two armies, and it is a war between two states.',
+    'war': 'Millions of migrants are between the two armies, and it is a war between two states.',
+    'cities': 'The state has lost control of them, and the war can cross into Venezuela and Ecuador.'}
+RULE5 = ('L5 needs one of these, reported as done by two or more outlets: the US strikes a second time or lands troops without Bogot\u00e1\u2019s approval, Colombian and Venezuelan forces fight for more than one day or hit a city, '
+         'the army takes power, or armed groups hold two or more cities, or one department capital, for three days. It also needs a second sign, such as talk that has risen since last week.')
+
+
+def top_event(articles, redis_get, redis_set, now=None):
+    """The event that takes Colombia to L5 now, or None (act_watch.py keeps the record)."""
+    rows = W.watch('colombia', RULES5, articles, redis_get, lambda k, v, ttl: redis_set(k, v, ttl / 3600.0), now)
+    towns = [e for e in rows if e['id'] == 'cities' and e['on']]
+    for e in rows:
+        if not e['on']:
+            continue
+        if e['id'] != 'cities':
+            return e
+        if e['name'] == 'two' or _IS_CAPITAL.search(e['name']) or len({t['name'] for t in towns}) >= 2:
+            return e
+    return None
 
 
 SAYS = {
@@ -287,6 +446,16 @@ def state(articles, redis_get, redis_set, now=None):
                 record.pop(k, None)
         saved = redis_set(KEY, record, RECORD_TTL_HOURS)
 
+        # ── up to L5 ── level_gate.py decides between L4 and L5 (raw is what the event reads by itself)
+        five = top_event(articles, redis_get, redis_set, now)
+        info['l5_rule'] = RULE5
+        if five:
+            item = five['item']
+            info.update(floor=4, trigger=five['id'], since=five['since'], until=five['until'], outlets=five['outlets'], item=item, say=SAYS5[five['id']], l5_event=five)
+            info['line'] = 'This counts until 7 days pass with no new report of it. The newest report is from %s.' % W.day(five['last'])
+            out.update(floor=4, raw=5, reason=SAYS5[five['id']][0].lower() + SAYS5[five['id']][1:].rstrip('.'), event=dict(five, evidence='corroborated'),
+                       act={'at': 5, 'say': SAYS5[five['id']] + ' ' + WHY5[five['id']], 'item': item, 'by': 'act_watch'})
+            return out
         if four:
             until = four_last + timedelta(days=KEEP_L4_DAYS)
             info.update(floor=4, trigger=four, since=record.get('four_since'), until=until.isoformat(),

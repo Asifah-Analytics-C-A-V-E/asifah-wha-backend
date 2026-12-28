@@ -56,6 +56,8 @@ from datetime import datetime, timezone, timedelta
 from urllib.parse import quote_plus
 
 import requests
+
+import act_watch
 try:
     import direct_feeds                 # Dec 27 2026: outlets' own feeds, read only when Google refuses a search
 except Exception:
@@ -981,8 +983,22 @@ class CountryRhetoricTracker:
                 if held.get('floor') == 5:
                     result['l5_gate'] = {'kinetic': True, 'any': True, 'humanitarian': False, 'economic': False,
                                          'diplomatic': False, 'reason': held.get('reason', '')}
+            # Dec 28 2026: an event can read L5 by itself (Colombia). The shared rule then asks for a second sign: without it, the floor holds L4.
+            if held.get('raw') == 5:
+                result['theatre_level'], result['l5_event'] = 5, held.get('event') or {}
             result = level_gate.apply(result, self.slug, ladder={k: {'label': v} for k, v in WHA_LABEL.items()},
                                       name=self.name, **floor_kw, articles=kept)
+            if held.get('raw') == 5 and result.get('theatre_level') in (4, 5):
+                act = dict(held['act'], at=result['theatre_level'])
+                yes = result['theatre_level'] == 5
+                result['level_act'] = act
+                result['l5_gate'] = {'kinetic': yes, 'any': yes, 'humanitarian': False, 'economic': False, 'diplomatic': False,
+                                     'reason': act['say'] if yes else act['say'] + ' L5 also needs a second sign, such as talk that has risen since last week or several active threads.'}
+                result['l5_capped'] = not yes
+                label, gloss = level_gate.PLATFORM_LADDER[act['at']]
+                item = act.get('item') or {}
+                result['level_explainer'] = dict(result.get('level_explainer') or {}, headline=item.get('title', ''), outlet=item.get('outlet', ''), sentence='%s is at L%d, which means %s %s posture: %s. %s %s %s' % (
+                    self.name, act['at'], 'an' if label[0] in 'AEIOU' else 'a', label.lower(), gloss, act['say'], act_watch.source_line(item), (held.get('info') or {}).get('line', '') if yes else 'This is an event for L5. The level is L4 until there is a second sign, such as talk that has risen since last week or several active threads.'))
             # v1.5.0: the reason is the standing condition or the act that set the level, not the week's loudest headline.
             if self.c.get('hold') and held.get('say_rest') and result.get('theatre_level') == held.get('floor'):
                 rest = level_gate.explain(self.slug, held['floor'], name=self.name, floor_note=held.get('reason', ''))
