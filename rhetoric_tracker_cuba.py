@@ -201,6 +201,7 @@ import time
 import cuba_l4_acts
 import cuba_strike_meaning
 import cuba_us_acts
+import strike_signs
 import us_cuba_state
 import requests
 import xml.etree.ElementTree as ET
@@ -2284,9 +2285,39 @@ def _strike_meaning(forces, pool, events, now=None):
         return None
 
 
-def _level_act(forces, events, meaning=None):
+def _feed_bytes(url):
+    r = requests.get(url, timeout=(5, 12), headers={'User-Agent': 'Mozilla/5.0 AsifahAnalytics/1.0 (+https://asifahanalytics.com)'})
+    return r.content if r.status_code == 200 else None
+
+
+def _strike_signs(pool, forces, now=None):
+    """Reported strike planning, aircraft, ships and leaving diplomats (strike_signs.py). L3 at most.
+    After a strike that two outlets report, only later reports count."""
+    now = now or datetime.now(timezone.utc)
+    week, struck = list(_this_week(pool, now)), None
+    if forces.get('level') == 4:
+        first = {}
+        for a, o, t in week:
+            if cuba_us_acts.attack(t, is_hedged):
+                first[o] = min(first.get(o) or article_date(a), article_date(a))
+        struck = (sorted(first.values()) + [now, now])[1]
+    ships = [a for a, o, t in week if cuba_us_acts.moves(t, is_hedged) == 'ship']
+    return strike_signs.read(pool, strike_signs.CUBA, now, own={'ships': ships}, struck_at=struck, skip=_is_havana_media)
+
+
+def _apply_signs(actor_results, signs):
+    """The US military line follows reported planning and aircraft. The grade has its own name here, so
+    that the shared level rule never takes a plan as evidence for L4."""
+    for s in signs['signs'].values():
+        if s['level']:
+            actor_results = _apply_forces(actor_results, dict(s, grade='two_outlets' if s['level'] == 3 else 'single_source'), act=s['act'])
+    return actor_results
+
+
+def _level_act(forces, events, meaning=None, signs=None):
     """The act behind the level: the highest one, and a US strike first."""
-    rows = [forces] + [events[k] for k in ('disaster', 'russia', 'iran', 'unlisted', 'china') if k in (events or {})]
+    rows = [forces] + [events[k] for k in ('disaster', 'russia', 'iran', 'unlisted', 'china') if k in (events or {})] + \
+           [s for s in ((signs or {}).get('signs') or {}).values() if s['level']]
     rows = [r for r in rows if r.get('items')]
     if not rows:
         return None
@@ -2871,6 +2902,16 @@ def run_cuba_rhetoric_scan(force=False):
         for _who, _ev in _events.items():
             print("[Cuba Rhetoric] Event: %s, L%d (%s)" % (_ev['act'], _ev['level'], ', '.join(_ev['outlets'])))
 
+        # Dec 28 2026: signs that a strike is being prepared. Reports, not acts: L3 at most.
+        _signs = {'signs': {}, 'level': 0, 'banner': None}
+        try:
+            _signs = _strike_signs(articles + _scn_scored + strike_signs.feeds(strike_signs.CUBA, _feed_bytes, lambda: time.sleep(0.4)), _us_forces)
+            actor_results = _apply_signs(actor_results, _signs)
+            for _k, _s in _signs['signs'].items():
+                print("[Cuba Rhetoric] Strike sign: %s, %s, L%d (%s)" % (_k, _s['grade'], _s['level'], ', '.join(_s['outlets'])))
+        except Exception as e:
+            print(f"[Cuba Rhetoric] strike signs skipped: {type(e).__name__}: {str(e)[:100]}")
+
         # 3b. v2.1: Cross-actor signal sweep (migration, civilian pressure, oil tankers)
         global_signals = _classify_global_signals(articles)
 
@@ -3092,7 +3133,7 @@ def run_cuba_rhetoric_scan(force=False):
             # The act behind the level, when US forces near Cuba set it (level_reasons.py)
             'us_forces_near_cuba':   {k: _us_forces[k] for k in ('grade', 'level', 'outlets', 'say')},
             'l4_events':             {k: {x: v[x] for x in ('grade', 'level', 'kind', 'act', 'outlets', 'say', 'ripple')} for k, v in _events.items()},
-            'level_act':             _level_act(_us_forces, _events, _meaning),
+            'level_act':             _level_act(_us_forces, _events, _meaning, _signs),
             'strike_meaning':        _meaning,
 
             # 3 composite vectors
@@ -3226,8 +3267,9 @@ def run_cuba_rhetoric_scan(force=False):
             import level_gate
             # A US strike or landing, or another L4 event, that two outlets report is its own evidence for L4.
             _why4 = _l4_reason(_us_forces, _events)
-            result = level_gate.apply(result, 'cuba', ladder=ESCALATION_LEVELS, floor=4 if _why4 else None,
-                                      floor_reason=_why4, articles=articles)
+            _why3 = 'two or more outlets report signs that the US prepares a strike' if _signs['level'] == 3 else ''
+            result = level_gate.apply(result, 'cuba', ladder=ESCALATION_LEVELS, floor=4 if _why4 else 3 if _why3 else None,
+                                      floor_reason=_why4 or _why3, articles=articles)
             # Threats aimed at the country (SCORING_NOTES.md): a flag first, and L3 at most from a pattern.
             import threat_pairs
             result = threat_pairs.apply(result, 'cuba', articles + _scn_scored, ladder=ESCALATION_LEVELS)
@@ -3239,6 +3281,9 @@ def run_cuba_rhetoric_scan(force=False):
 
         # Dec 28 2026: after the level rule, so these headlines never move Cuba's own level.
         actor_results = _partner_lines(actor_results, articles + _scn_scored)
+
+        if _signs.get('country'):       # after the level rule, so ships and diplomats lift nothing
+            result['strike_signs'], result['strike_preparation'] = strike_signs.public(_signs), _signs['banner']
 
         result = _plain_names(result)   # Dec 27 2026: after every count, so no level can move
 
