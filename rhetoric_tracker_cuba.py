@@ -199,6 +199,7 @@ import threading
 import unicodedata
 import time
 import cuba_l4_acts
+import cuba_strike_meaning
 import cuba_us_acts
 import requests
 import xml.etree.ElementTree as ET
@@ -2221,7 +2222,22 @@ def _apply_events(actor_results, events):
     return actor_results
 
 
-def _level_act(forces, events):
+def _strike_meaning(forces, pool, events, now=None):
+    """What a confirmed US strike means, and what the answers to it mean (cuba_strike_meaning.py). None without one."""
+    if forces.get('level') != 4:
+        return None
+    try:
+        now = now or datetime.now(timezone.utc)
+        strikes = [(article_date(a), o, t) for a, o, t in _this_week(pool, now) if cuba_us_acts.attack(t, is_hedged)]
+        m = cuba_strike_meaning.build(forces, pool, events, strikes, _redis_get(cuba_strike_meaning.FIRST_KEY), now)
+        _redis_set(cuba_strike_meaning.FIRST_KEY, m['first_reported'], ttl=cuba_strike_meaning.KEEP_SECONDS)
+        return m
+    except Exception as e:
+        print('[Cuba Rhetoric] Strike meaning skipped: %s: %s' % (type(e).__name__, str(e)[:100]))
+        return None
+
+
+def _level_act(forces, events, meaning=None):
     """The act behind the level: the highest one, and a US strike first."""
     rows = [forces] + [events[k] for k in ('disaster', 'russia', 'iran', 'unlisted', 'china') if k in (events or {})]
     rows = [r for r in rows if r.get('items')]
@@ -2230,7 +2246,7 @@ def _level_act(forces, events):
     top = max(rows, key=lambda r: r['level'])
     say = top['say']
     if top is forces and forces['level'] == 4:
-        say += ' ' + cuba_l4_acts.ripple_line(cuba_l4_acts.RIPPLE['strike'])
+        say += ' ' + (meaning['ripple'] if meaning else cuba_l4_acts.ripple_line(cuba_l4_acts.RIPPLE['strike']))
     return {'at': top['level'], 'say': say, 'item': top['items'][0]}
 
 
@@ -2614,6 +2630,8 @@ def _write_cuba_spokes(actor_results, result, articles=None):
         n = int(a.get('statement_count', 0) or 0)
         no = int(a.get('outlet_count', 0) or 0)
         tws = a.get('tripwires') or []
+        answer = next((' '.join(x for x in (p['said'], p['did'], p['means']) if x) for p in (result.get('strike_meaning') or {}).get('partners') or []
+                       if p['id'] == hub and p['status'] == 'confirmed'), '')
         conf = [t for t in tws if t.get('grade') == 'corroborated']
         once = [t for t in tws if t.get('grade') == 'single_source']
         if oil_lv >= 3 and oil_ev == 'corroborated' and not conf and lvl < 4:
@@ -2630,6 +2648,8 @@ def _write_cuba_spokes(actor_results, result, articles=None):
         elif once:
             top = f"{cfg['name']}-Cuba: reported by one outlet, not yet confirmed -- {once[0]['tripwire'].replace('_', ' ')}."
             evidence = 'single_source'
+        elif answer and lvl < 3:
+            top, evidence = f"{cfg['name']}-Cuba: {answer}", 'reported'
         elif n:
             top = (f"{cfg['name']}-Cuba: {n} items from {no} outlet{'s' if no != 1 else ''} -- "
                    + ('busier than usual.' if lvl >= 2 else 'routine ties (oil, aid, visits).'))
@@ -2841,12 +2861,15 @@ def run_cuba_rhetoric_scan(force=False):
         }
         civ_press_label = civ_press_label_map.get(civ_press_lvl, 'Stable')
 
+        _meaning = _strike_meaning(_us_forces, _scn_pool, _events)      # Dec 28 2026: changes no level
+
         # 5. Red Lines + So What (via signal interpreter)
         red_lines_triggered = []
         so_what = None
         if _INTERPRETER_AVAILABLE:
             try:
-                red_lines_triggered = check_red_lines(articles, actor_results, struck=_us_forces['level'] == 4, events=_events)
+                red_lines_triggered = check_red_lines(articles, actor_results, struck=_us_forces['level'] == 4, events=_events,
+                                                      strike_outlets=_us_forces['outlets'])
             except Exception as e:
                 print(f"[Cuba Rhetoric] Red lines error: {str(e)[:120]}")
             try:
@@ -2859,6 +2882,7 @@ def run_cuba_rhetoric_scan(force=False):
                     if 'build_historical_matches' in globals() else []
                 so_what = build_so_what(scan_data_for_so_what, red_lines_triggered, historical_matches,
                                         struck=_us_forces['level'] == 4)
+                so_what = cuba_strike_meaning.into_so_what(so_what, _meaning)
             except Exception as e:
                 print(f"[Cuba Rhetoric] So What error: {str(e)[:120]}")
 
@@ -3019,7 +3043,8 @@ def run_cuba_rhetoric_scan(force=False):
             # The act behind the level, when US forces near Cuba set it (level_reasons.py)
             'us_forces_near_cuba':   {k: _us_forces[k] for k in ('grade', 'level', 'outlets', 'say')},
             'l4_events':             {k: {x: v[x] for x in ('grade', 'level', 'kind', 'act', 'outlets', 'say', 'ripple')} for k, v in _events.items()},
-            'level_act':             _level_act(_us_forces, _events),
+            'level_act':             _level_act(_us_forces, _events, _meaning),
+            'strike_meaning':        _meaning,
 
             # 3 composite vectors
             'us_pressure':           vectors.get('us_pressure', 0),

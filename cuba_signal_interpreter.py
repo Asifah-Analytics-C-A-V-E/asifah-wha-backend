@@ -229,11 +229,12 @@ def _event_for(rl_id, events):
     return next((h for h in hits if h.get('level') == 4 and h.get('kind') == kind), None)
 
 
-def check_red_lines(articles, actor_results, struck=False, events=None):
+def check_red_lines(articles, actor_results, struck=False, events=None, strike_outlets=()):
     """Evidence-graded red lines across every article. Returns BREACHED,
     APPROACHING and WATCHING entries (the page shows the status).
     struck: two outlets report a US strike or a landing (cuba_us_acts.py). Without
     it, the words 'US military action' are a threat or a plan, and no line is crossed.
+    strike_outlets: the outlets behind that report. The level and this red line count the same ones.
     events: what cuba_l4_acts.py found. The lines in _NEEDS_EVENT are crossed only by it."""
     out = []
     led = TripwireLedger()
@@ -263,6 +264,11 @@ def check_red_lines(articles, actor_results, struck=False, events=None):
             elif rl['id'] in _NEEDS_EVENT and st == 'BREACHED' and not _event_for(rl['id'], events):
                 out[-1].update(status='APPROACHING', claim_only=True,
                                evidence='Reports or claims, carried by %s. The event itself is not confirmed.' % ', '.join(r['outlets'][:4]))
+    if struck and strike_outlets:      # Dec 28 2026: the level counted eight outlets while this line said one
+        rl = next(r for r in RED_LINES if r['id'] == 'us_direct_military_action')
+        out = [r for r in out if r['id'] != rl['id']]
+        out.append({**{k: v for k, v in rl.items() if k != 'phrases'}, 'status': 'BREACHED', 'outlets': list(strike_outlets), 'rumint_outlets': [],
+                    'evidence': 'Confirmed by ' + ', '.join(list(strike_outlets)[:4]), 'source': rl['plain']})
     for rid in ('mass_migration_event', 'lourdes_reactivation'):      # the event, with no matching phrase
         ev = _event_for(rid, events)
         if ev and not any(r['id'] == rid for r in out):
