@@ -89,6 +89,7 @@ import time
 import threading
 import requests
 import urllib.parse
+import cuba_us_ties
 import us_cuba_state
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone, timedelta
@@ -3247,6 +3248,7 @@ def run_us_rhetoric_scan(force=False):
             print(f"[US Rhetoric] level gate skipped: {str(_lg_err)[:80]}")
         try:        # Dec 28 2026: a US strike on Cuba leads the page while it is news (us_cuba_state.py). Text only.
             result = us_cuba_state.lead(result, cuba_state, (cuba_now or {}).get('strike_meaning'))
+            result = cuba_us_ties.on_us_page(result, (cuba_now or {}).get('us_ties'))
         except Exception as _uc_err:
             print(f"[US Rhetoric] Cuba strike text skipped: {str(_uc_err)[:80]}")
 
