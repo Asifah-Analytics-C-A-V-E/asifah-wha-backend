@@ -92,6 +92,7 @@ import threading
 import requests
 import urllib.parse
 import xml.etree.ElementTree as ET
+from email.utils import parsedate_to_datetime
 from datetime import datetime, timezone, timedelta
 from market_day_change import previous_close as _previous_close
 
@@ -164,6 +165,54 @@ except Exception:
     _gdelt_gw = None
 # Per-scan source tally (absence-honest coverage block).
 _COVERAGE = {}
+
+# ── THE NEWS WINDOW (Dec 28 2026) ───────────────────────────────────────────
+# The page is about this week. The searches and the social posts were always held to 7 days,
+# but the news feeds never were. Their dates were not read either: an XML element with no
+# children counts as False, so the "or" lines in _fetch_rss found no date in any RSS story.
+#
+# False: the page counts as before. After each scan the same stories are counted again with
+#        the limit on, and both sets of numbers go to the log. No extra news is fetched.
+# True:  the limit works, and the page says "7 days" beside its counts (window_days).
+#
+# The rule is the one the other pages use: older than 7 days plus one day for time zones is
+# left out, a look back at the year is left out, and a story with no date stays and is counted.
+NEWS_WINDOW_LIVE = False
+NEWS_WINDOW_DAYS = 7
+
+
+def _story_date(article):
+    """The story's date, or None when it has none that we can read."""
+    from evidence_gate import parse_date
+    raw = article.get('published')
+    found = parse_date(raw)
+    if found is None and raw:
+        try:                        # 'Mon, 21 Dec 26 12:00:00 EST': two-digit years, US time zones
+            found = parsedate_to_datetime(str(raw))
+            found = found if found.tzinfo else found.replace(tzinfo=timezone.utc)
+        except Exception:
+            found = None
+    return found
+
+
+def hold_to_window(articles, now=None):
+    """(stories inside the window, stories left out, how many of each kind)."""
+    from look_back import is_look_back
+    cutoff = (now or datetime.now(timezone.utc)) - timedelta(days=NEWS_WINDOW_DAYS + 1)
+    kept, out = [], []
+    why = {'too_old': 0, 'look_back': 0, 'no_date_kept': 0}
+    for a in articles:
+        when = _story_date(a)
+        if when is not None and when < cutoff:
+            why['too_old'] += 1
+            out.append(a)
+        elif is_look_back(a):
+            why['look_back'] += 1
+            out.append(a)
+        else:
+            why['no_date_kept'] += when is None
+            kept.append(a)
+    return kept, out, why
 # Election-cycle modifier for the CURRENT scan, applied to electoral signals
 # only (set at the top of run_stability_scan).
 _CYCLE_MODIFIER = {'value': 1.0, 'phase': 'regular'}
@@ -830,9 +879,11 @@ def _fetch_rss(name, url, max_items=15):
         for item in all_items:
             title_el = (item.find('{*}title'))
             link_el = (item.find('{*}link'))
-            pub_el = (item.find('{*}pubDate') or
-                      item.find('{*}published') or
-                      item.find('{*}updated'))
+            # Dec 28 2026: "is not None", because an element with no children counts as False.
+            pub_el = next((x for x in (item.find('{*}pubDate'), item.find('{*}published'),
+                                       item.find('{*}updated')) if x is not None), None)
+            # The same slip leaves most summaries unread. That stays as it is: reading them
+            # would add matches and could raise the score, which is a decision of its own.
             desc_el = (item.find('{*}description') or
                        item.find('{*}summary'))
             if title_el is None or title_el.text is None:
@@ -1814,6 +1865,62 @@ def _apply_rhetoric_adjustments(dimensions, rhetoric_fp):
     return adjustments
 
 
+def _score_dimensions(articles, baseline_modifiers, economic, military):
+    """The six dimensions. Economic and military do not read the news stories."""
+    return {
+        'economic':                economic,
+        'political_cohesion':      score_political_cohesion(articles, baseline_modifiers),
+        'civil_social':            score_civil_social(articles, baseline_modifiers),
+        'democratic_institutions': score_democratic_institutions(articles, baseline_modifiers),
+        'military_posture':        military,
+        'cyber_infrastructure':    score_cyber_infrastructure(articles, baseline_modifiers),
+    }
+
+
+def _log_window(window, every_article, dimensions, composite, baseline_modifiers, economic,
+                military, rhetoric_fp, election_cycle):
+    """Write what the 7-day limit does to this scan. It stores nothing and never raises."""
+    try:
+        kept, out, why = window
+        say = '[US Stability] 7-day limit (%s): ' % ('on' if NEWS_WINDOW_LIVE else 'off, count only')
+        with_limit, without = dimensions, dimensions
+        other = _score_dimensions(every_article if NEWS_WINDOW_LIVE else kept, baseline_modifiers,
+                                  dict(economic), dict(military))
+        _apply_rhetoric_adjustments(other, rhetoric_fp)
+        other_total = compute_composite_score(other, election_cycle)
+        total_with, total_without = composite, other_total
+        if NEWS_WINDOW_LIVE:
+            without = other
+        else:
+            with_limit, total_with, total_without = other, other_total, composite
+        print(say + '%d stories, %d with the limit (too old %d, look back at the year %d; no date, kept %d)' % (
+            len(every_article), len(kept), why['too_old'], why['look_back'], why['no_date_kept']))
+        print(say + 'score %s %s without, %s %s with it' % (
+            total_without['raw_score'], total_without['band']['label'],
+            total_with['raw_score'], total_with['band']['label']))
+        for dim in ('political_cohesion', 'civil_social', 'democratic_institutions', 'cyber_infrastructure'):
+            a, b = without[dim], with_limit[dim]
+            print(say + '%s: %s signals, score %s, %s without; %s signals, score %s, %s with it' % (
+                dim, a['signals_detected'], a['score'], a['band']['label'],
+                b['signals_detected'], b['score'], b['band']['label']))
+            for cat, c in a['category_data'].items():
+                n = (b['category_data'].get(cat) or {}).get('count', 0)
+                if n != c['count']:
+                    print(say + '%s: %d to %d' % (cat, c['count'], n))
+        # The counted stories by name: first those that the limit leaves out, then the rest.
+        for what, stories in (('left out of', out), ('still counted in', kept)):
+            for words in (POLITICAL_COHESION_KEYWORDS, CIVIL_SOCIAL_KEYWORDS,
+                          DEMOCRATIC_INSTITUTIONS_KEYWORDS, CYBER_INFRA_KEYWORDS):
+                for m in _detect_signals(stories, words)[:15]:
+                    when = _story_date(m['article'])
+                    print(say + '%s %s: %s, %s: %s' % (
+                        what, m['category'], when.date().isoformat() if when else 'no date',
+                        m['article'].get('source'),
+                        ' '.join(str(m['article'].get('title') or '').split())[:120]))
+    except Exception as e:
+        print(f"[US Stability] 7-day limit log failed (the page is not affected): {str(e)[:120]}")
+
+
 def run_stability_scan():
     """Run a full US stability scan. Returns the complete scan_result dict."""
     print("[US Stability] === Starting full scan ===")
@@ -1999,16 +2106,22 @@ def run_stability_scan():
 
     print(f"[US Stability] Total deduplicated: {len(all_articles)} articles")
 
+    # ── Hold the stories to 7 days ──
+    window = None
+    try:
+        window = hold_to_window(all_articles)
+    except Exception as e:
+        print(f"[US Stability] 7-day limit failed, every story is counted: {str(e)[:120]}")
+    every_article = all_articles
+    window_on = NEWS_WINDOW_LIVE and window is not None
+    if window_on:
+        all_articles = window[0]
+        _COVERAGE['left_out'] = window[2]
+
     # ── Score each dimension ──
     print("[US Stability] Phase 2: scoring dimensions...")
-    dimensions = {
-        'economic':                score_economic_dimension(),
-        'political_cohesion':      score_political_cohesion(all_articles, baseline_modifiers),
-        'civil_social':            score_civil_social(all_articles, baseline_modifiers),
-        'democratic_institutions': score_democratic_institutions(all_articles, baseline_modifiers),
-        'military_posture':        score_military_posture(),
-        'cyber_infrastructure':    score_cyber_infrastructure(all_articles, baseline_modifiers),
-    }
+    economic, military = score_economic_dimension(), score_military_posture()
+    dimensions = _score_dimensions(all_articles, baseline_modifiers, economic, military)
 
     # ── Wire #5 (May 2026): Read US Rhetoric fingerprint + apply adjustments ──
     # The rhetoric tracker writes fingerprint:us:current. We read it here and
@@ -2027,6 +2140,9 @@ def run_stability_scan():
 
     # ── Composite score ──
     composite = compute_composite_score(dimensions, election_cycle)
+    if window is not None:
+        _log_window(window, every_article, dimensions, composite, baseline_modifiers, economic,
+                    military, rhetoric_fp, election_cycle)
 
     # ── Top signals across all dimensions (canonical schema for GPI) ──
     all_top_signals = []
@@ -2071,6 +2187,8 @@ def run_stability_scan():
         'government_data_freshness': govt.get('data_freshness'),
         'staleness_warning':    govt.get('staleness_warning'),
         'articles_scanned':     len(all_articles),
+        # Dec 28 2026: 7 when every count on the page covers the last 7 days, else None.
+        'window_days':          NEWS_WINDOW_DAYS if window_on else None,
         # v1.2.0: what each source actually returned this scan.
         'coverage':             {**{k: v for k, v in _COVERAGE.items()},
                                  'total_after_dedupe': len(all_articles),
