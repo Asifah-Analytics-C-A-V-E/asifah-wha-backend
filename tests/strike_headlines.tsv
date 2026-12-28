@@ -209,3 +209,56 @@ taiwan	Q	trial	USNI News	China Not Committed to 2027 Taiwan Invasion, U.S. Intel
 taiwan	Q	trial	Nacionale	Is China going to attack Taiwan? The 'inevitable' warning sent for Trump, and what US intelligence has said
 taiwan	Q	trial	TWZ	China's Confidence It Can Take Taiwan Is Growing, Top U.S. Commander In The Pacific Warns
 taiwan	Q	trial	Breaking Defense	China could 'launch something major' after Taiwan's 2028 elections, Taiwanese official warns
+# sets "after" and "after-new": what the press writes once a strike has happened. "after-new" was collected after the rule for it was written.
+cuba	Q	after	Politico	Trump says Cuba is ‘ready to talk’ following U.S. military strikes
+cuba	Q	after	cubaheadlines.com	Washington Describes Havana Strike as "Limited," No Further Bombings Planned
+cuba	Q	after	Récord	Díaz-Canel responde a ataque de Estados Unidos y advierte que Cuba está preparada para defenderse
+cuba	Q	after	AeroTime	US F-35 fighter jets strike naval shipyard in Cuba, FAA restricts flights
+cuba	A	after	20 Minutos	Así es el despliegue de EEUU en torno a Cuba: una fragata de guerra, helicópteros, cazas F-35, aviones cisterna... y un buque hospital
+cuba	Q	after	IntelliNews	US strikes Havana shipyard as Trump turns up pressure on Cuba
+cuba	Q	after	Yahoo	U.S. launches 'precision strike' in military attack on Cuba, Trump says
+cuba	Q	after	ABC News	US launches airstrikes on Cuba, a major escalation after threatening the island for months
+cuba	Q	after	NPR	Trump says U.S. launched 'precision strike' against Cuba, Cuba calls the attack 'unjustified'
+cuba	Q	after	The Times of Israel	Trump says no more attacks on Cuba planned
+cuba	Q	after	Türkiye Today	Trump says no more Cuba strikes planned, claims Havana 'wants to talk'
+cuba	Q	after	Clash Report	Trump on Cuba Strike: 32 Bombs, Talks 'Badly, Badly' and Regime Hints
+cuba	Q	after	NBC News	Live updates: U.S. launches 'precision' strike against Cuba, Trump says
+cuba	Q	after	Tal Cual	EEUU bombardea instalaciones militares en Cuba con aviones F-35
+cuba	Q	after	Local 10	Trump dice que EEUU ha atacado Cuba en una importante escalada
+cuba	Q	after	El Espectador	Cuba en vivo: Trump anuncia ataque de Estados Unidos a La Habana, ¿qué se sabe?
+cuba	Q	after	La Nacion	Qué se sabe del ataque de Estados Unidos en Cuba y a qué objetivos apuntó en la Habana
+cuba	Q	after	Fox News	Trump announces US 'precision strike' against military facility, naval shipyard in Cuba
+cuba	Q	after	TWZ	U.S. Executes Unprecedented Strikes On Cuba (Updated)
+cuba	A	after	Defence Blog	U.S. military aircraft remain active near Cuba after strike
+cuba	A	after	Army Recognition	U.S. Air Force Buildup of 22 Tankers Highlights Capacity for Sustained Air Operations Near Cuba
+cuba	Q	after	United24	US Launches F-35 Strikes on Cuba Over Alleged Drone and Missile Threat
+cuba	A	after	The Defense Watch	U.S. Air Force Moves 22 Tankers to Florida Amid Rising Tensions With Cuba
+cuba	Q	after	mynews4	'Cuba libre': Cuban Americans celebrate US strike in Miami's Little Havana
+cuba	Q	after	Dorset Echo	Cuban president condemns 'cowardly' US strike ordered by Trump
+cuba	Q	after	CiberCuba	China condena el ataque de EE.UU. contra el régimen cubano y exige el fin de las acciones militares
+cuba	Q	after	Banking News	Hanging by a thread: China and Russia warn US amid mystery over Chinese military aircraft in Cuba
+cuba	Q	after	PalabrasClaras	Cuba cierra uno de sus peores años en décadas entre apagones, escasez y la intervención de Estados Unidos
+cuba	Q	after	CBS News	Cuba warns U.S. it "will respond forcefully" to further attacks, calling strikes "unjustified and unacceptable"
+cuba	Q	after	Kyiv Independent	Trump says US has attacked Cuba, threatens further strikes
+cuba	Q	after	The Week	Trump says US not looking for more strikes on Cuba; what images shared by Hegseth show
+cuba	Q	after-new	Axios	Republicans divided over Trump's Cuba strikes and war powers
+cuba	Q	after-new	Yahoo	US launches strikes on Cuba as Trump escalates conflict: Live updates
+cuba	Q	after-new	Yahoo	World reacts to US military strikes on Cuba
+cuba	Q	after-new	PBS	Democratic senators file war powers resolution to check Trump on Cuba
+cuba	Q	after-new	El Tiempo	Detalles del ataque de Estados Unidos contra Cuba: minuto a minuto de últimas noticias, reacciones y novedades de lo que sigue en la isla
+cuba	Q	after-new	Univision	Cuba EN VIVO: ¿Cuál es la situación? Te contamos el minuto a minuto de lo que está ocurriendo en la isla
+cuba	Q	after-new	Cubadebate	Estados Unidos ataca instalaciones en el puerto de La Habana
+cuba	Q	after-new	Daily Beast	Trump Launches Unhinged 2AM Bomb Attack on Cuba
+cuba	Q	after-new	Yahoo	Trump Bombs Cuba in Wild Unprovoked 2 A.M. Attack
+cuba	Q	after-new	Defence Blog	U.S. used F-35 fighter jets in Cuba strike, Hegseth says
+cuba	Q	after-new	cubaheadlines	U.S. Launches Precision Strike on Cuba, Claims Destruction of Military Facilities in Havana
+iran	P	after	Times of Israel	US military told to prepare for potential resumption of Iran strikes — reports
+iran	P	after	WJLA	CENTCOM drafts new Iran strike options as Trump weighs post-midterm escalation
+iran	P	after	prothomalo	US military preparing for potentially weeks-long Iran operations
+iran	Q	after	Al Arabiya	US strikes on Iran strengthen Trump's options for new escalation, officials say
+venezuela	P	after-new	Washington Times	Trump says U.S. ready for second attack on Venezuela
+venezuela	Q	after-new	RNZ	Trump says he's cancelled second wave of Venezuela attacks due to country's cooperation
+venezuela	Q	after-new	Saudi Gazette	Trump says he canceled a 'second wave' of attacks as Venezuela cooperates with US
+venezuela	Q	after-new	AOL	Trump: 'Second wave of attacks' on Venezuela canceled
+venezuela	Q	after-new	AOL	Trump says he has canceled a 'second wave' of attacks on Venezuela due to country's cooperation with US
+venezuela	Q	after-new	Bloomberg Government	Trump Cancels Second Venezuela Attack; Fifth Tanker Seized (1)

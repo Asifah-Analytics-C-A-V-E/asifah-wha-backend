@@ -1,6 +1,7 @@
 """
 strike_signs.py -- Asifah Analytics -- SHARED MODULE: reported signs that one country prepares to strike another
 v1.0.0 -- 28 December 2026
+v1.0.1 -- 28 December 2026: after a strike, news of that strike is not a sign of the next one
 
 WHY IT EXISTS
   In December 2026 the press reported for ten days that Washington was planning strikes on Cuba, and
@@ -28,7 +29,8 @@ THE BANNER
   It shows when two kinds of sign are confirmed inside the same seven days. It carries the time at
   which it ends if nothing new comes, so a page can hide it on time. It changes no level. It says
   what is reported. It never says that a strike will come.
-  When a strike has happened, only signs from after that strike count.
+  When a strike has happened, only signs from after that strike count. A headline from after it that
+  looks back at it ("ready to talk following the strikes") is not a plan for another one.
 
 THE RIPPLE TEST
   A country gets a level from this file only when its profile says what the sign means in the
@@ -47,7 +49,7 @@ import re
 import unicodedata
 from datetime import datetime, timedelta, timezone
 
-__version__ = '1.0.0'
+__version__ = '1.0.1'
 
 DAYS = 7
 CONFIRM = 2
@@ -114,9 +116,9 @@ _MAYBE = re.compile(r"\b(?:possible|potential|major|large-scale|wide-scale|massi
 _SOFT_NOT = re.compile(r"\b(?:sanction\w*|sancion\w*|tariff\w*|oil|petroleo|travel|viajes|remittanc\w*|remesas|visa\w*|trade|embargo|economic|economic[oa]s?|aid|ayuda|diplomatic|talks|negotiat\w*|dialog\w*|humanitarian|legal|rescue|evacuat\w*|prison\w*|detention|deport\w*|migra\w*|refugee\w*|budget|staff|contract\w*|coast guard search)\b")
 # Called off, denied, or doubted by the one who would act.
 _OFF = re.compile(
-    r"\b(?:fades?|faded|no (?:\w+ )?plans?|without plans?|rules? out|ruled out|ruling out|den(?:y|ies|ied)|not (?:\w+ )?(?:considering|planning|weighing|preparing|imminent to)|isn't (?:considering|planning)|"
+    r"\b(?:fades?|faded|no (?:more|further|new|additional|other|second)\b[^,;:]{0,40}\b(?:planned|plans?|expected|needed)|not (?:looking for|seeking|interested in)|no (?:\w+ )?plans?|without plans?|rules? out|ruled out|ruling out|den(?:y|ies|ied)|not (?:\w+ )?(?:considering|planning|weighing|preparing|imminent to)|isn't (?:considering|planning)|"
     r"shelv\w+|cancel\w*|calls? off|called off|back(?:s|ed)? (?:away|down|off)|decid\w+ against|holds? off|postpon\w*|abandon\w*|drops? plans?|scraps?|stands? down|unlikely|"
-    r"descarta\w*|niega\w*|desmiente\w*|no (?:planea|prepara|contempla|preve|hay planes)|sin planes|cancela\w*|suspende\w*|aplaza\w*|не планиру\w*|исключ\w*|отверг\w*|опроверг\w*|否认|排除)\b")
+    r"no (?:habra|preve|planea|busca\w*) (?:mas|nuevos|otros)|descarta\w*|niega\w*|desmiente\w*|no (?:planea|prepara|contempla|preve|hay planes)|sin planes|cancela\w*|suspende\w*|aplaza\w*|не планиру\w*|исключ\w*|отверг\w*|опроверг\w*|否认|排除)\b")
 # Not news of a plan: votes, opinion, a look back, a poll, a game, another kind of story.
 _NOT_NEWS = re.compile(
     r"\b(?:opinion|editorial|op-ed|column|podcast|explainer|explained|analysis|analisis|essay|book|film|movie|documentary|history|historical|histor(?:ia|ico)|anniversar\w*|aniversario|"
@@ -151,6 +153,7 @@ _GO = (r"\b(?:arriv\w*|deploy\w*|send(?:s|ing)?|sent|head(?:s|ed|ing)?|descend\w
 _PLANE_NOT = re.compile(
     r"\b(?:struck|hit|hits|bombed|bombs|strikes (?:cuba|havana|targets)|launched (?:the )?strikes?|shot down|shoots? down|crash\w*|deport\w*|commercial|airlines?|charter|museum|air ?show|retir\w+|sale|sell\w*|buys?|purchase\w*|order(?:s|ed) \d+ (?:new )?f-?\d+|"
     r"firefight\w*|wildfires?|humanitarian|relief|aid flights?|withdr\w+|leav(?:e|es|ing)|return(?:s|ed|ing)? home|going home|retira\w*|regresan|intercept\w*|bombardeo\b|1[89]\d\d|years? ago|anniversar\w*|exercise|drills?|ejercicio\w*|"
+    r"(?:jets?|aircraft|warplanes?|bombers?|f-?\d\d\w{0,2}) (?:strike|attack|bomb|hit|pound|target)s?(?! (?:group|wing|squadron|fighters?|aircraft))|f-?\d\d\w{0,2} (?:air ?)?strikes|"
     r"bomber jacket|suicide bomber|car bomb\w*|bomber (?:suspect|kills)|bombers? kill|explain\w*|asi son|how \w+ work)\b|[?\u00bf]")
 
 # ── 3. Ships, for a tracker that has no reader of its own ───────────────────
@@ -249,12 +252,23 @@ def _there(profile):
 
 
 _OWN_PLAN = (r"(?:'s)?(?: (?:government|army|military|leaders?|president|regime|forces|gobierno|ejercito|regimen))? (?:plans to\b|(?:\w+ )?(?:prepar(?:es|ing|ed)|braces?|bracing|vows?|warns?|says?|ready|readies|weighs?|considers?|"
-             r"mobili\w+|accuses?|denounces?|strengthens?|refuerza\w*|se prepara|advierte\w*|denuncia\w*|dice|asegura|alista\w*|acusa\w*)\b)")
+             r"mobili\w+|accuses?|denounces?|strengthens?|refuerza\w*|(?:is|are|esta|estan) (?:ready|prepared|braced|preparad\w+|list[oa]s?)|se prepara|advierte\w*|denuncia\w*|dice|asegura|alista\w*|acusa\w*)\b)")
 
 
-def planning(text, profile):
+# After a strike. A look back at it, and words that then mostly speak of the strike that was, unless
+# the headline says that it is about a new one.
+_BACK = re.compile(r"\b(?:following|after|since|tras|despues de(?:l)?|luego de(?:l)?)\b(?: (?!and |but |y )[\w.'\"-]+){0,5}? (?:air ?)?(?:strikes?|attacks?|bombings?|raids?|ataques?|bombardeos?)\b"
+                   r"(?: (?:on|against|in|en|a|al|contra) (?:the |la |el )?[\w'-]+)?")
+_NEW = re.compile(r"\b(?:more|further|second|another|new|additional|next|follow-?(?:on|up)|future|again|renewed|fresh|broader|wider|expand\w*|resum\w+|ground|land|invasion|invade|"
+                  r"mas|nuev[oa]s?|otr[oa]s?|segund[oa]|adicional\w*|futur[oa]s?|terrestre)\b")
+_LOOSE = re.compile(r"\b(?:planned|prepared|weighed|considered|brief(?:s|ed|ing)?|discuss(?:es|ed|ing)?|review(?:s|ed|ing)?|evaluat\w+|assess(?:es|ing)|present(?:s|ed)?|develop(?:s|ing|ed)?|"
+                    r"look(?:s|ed|ing)? at|explor(?:es|ing)|scenarios?|drew up|laid (?:the )?groundwork|groundwork|stepped up|intensif\w+|"
+                    r"planead[oa]s?|planificad[oa]s?|preparad[oa]s?|evalua\w*|analiza\w*|estudia\w*|escenarios?)\b")
+
+
+def planning(text, profile, struck=False):
     """'report' when the headline itself reports the actor's plan against the country, 'aside' when it only
-    mentions one next to other news, '' for neither."""
+    mentions one next to other news, '' for neither. struck: the headline is from after a strike."""
     actor, there = ACTORS[profile.get('actor', 'us')], _there(profile)
     # "After Venezuela, is Cuba next?" and "Venezuela-style strikes" are not about Venezuela.
     text = re.sub(r"\b(?:after|since|like|unlike|beyond|following|tras|despues de) (?:the )?" + there + r"(?:'s)?(?=[,:;]|$)|" + there + r"(?:[- ](?:style|like)\b|(?:'s)? (?:playbook|model|scenario)\b)", ' ', text)
@@ -263,6 +277,10 @@ def planning(text, profile):
     asked = False
     if ask and len(news.split()) >= 5 and re.search(there, text):
         text, asked = news, True
+    if struck:
+        asked = asked or bool(re.search(there, text))
+        text = _BACK.sub(' ; ', text)
+        text = text if _NEW.search(text) else _LOOSE.sub(' ', text)
     parts = [p for p in _SPLIT.split(text) if p and p.strip()] or [text]
     if not (asked or re.search(there, text)) or _OFF.search(text) or _NOT_NEWS.search(text) or _ASKS.search(text) or re.search(_OTHERS, text) or _POLITICS.search(parts[0]) \
             or re.search(there + _OWN_PLAN, text):
@@ -297,6 +315,7 @@ def aircraft(text, profile):
     """'report' when aircraft move toward the country and the headline names it. 'aside' when the headline
     names only a base that the profile lists."""
     actor = ACTORS[profile.get('actor', 'us')]
+    text = re.sub(r"\b(?:restrict|ban|halt|suspend|cancel|bar|prohib|suspend)\w* (?:\w+ ){0,2}(?:flights?|vuelos)\b", ' ', text)      # airlines, not the air force
     if _PLANE_NOT.search(text):
         return ''
     named, near = re.search(_there(profile), text), re.search(profile['bases'], text) if profile.get('bases') else None
@@ -462,7 +481,7 @@ def read(items, profile, now=None, own=None, struck_at=None, skip=None, days=DAY
         if own and kind in own:
             hits = [r + ('report',) for r in rows(own[kind], days, now, skip) if not struck_at or r[3] > struck_at]
         else:
-            hits = [r + (how,) for r in week for how in [_READ[kind](r[2], profile)] if how]
+            hits = [r + (how,) for r in week for how in [planning(r[2], profile, bool(struck_at)) if kind == 'planning' else _READ[kind](r[2], profile)] if how]
         s = _sign(kind, hits, profile, now, days)
         if s:
             signs[kind] = s
