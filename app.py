@@ -2603,6 +2603,13 @@ if US_GOV_COMP_AVAILABLE:
 if US_STABILITY_AVAILABLE:
     register_us_stability_endpoints(app)
 
+# The Federal Reserve line for the US page (Dec 28 2026). Information only: no level, no score.
+try:
+    from central_bank_lines import register_central_bank_lines
+    register_central_bank_lines(app, ['united_states'])
+except Exception as e:
+    print(f'[WHA Backend] WARNING: Central bank line unavailable ({e})')
+
 # Register Mexico Financial Pulse endpoints
 # (/api/mexico/stability, /api/mexico/stability/debug)
 if MEXICO_STABILITY_AVAILABLE:
