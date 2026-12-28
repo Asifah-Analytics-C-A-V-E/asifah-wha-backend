@@ -35,6 +35,7 @@ offered only when two adversaries' weapons transfers are each confirmed.
 Author: RCGG / Asifah Analytics
 """
 
+import re
 import unicodedata
 from datetime import datetime, timezone
 
@@ -575,7 +576,9 @@ def build_top_indicator(result):
         main += (' Confirmed by 2+ outlets: an oil tanker reached Cuba despite the US blockade -- '
                  'a few days of extra power, and a test of whether Washington enforces at sea.')
     vp = result.get('venezuela_pattern') or {}
-    if vp.get('level', 0) >= 3:
+    if vp.get('level', 0) >= 4 and forces.get('level') == 4:      # the strike is already said: add only the steps
+        main += ' ' + ' '.join(x for x in re.split(r'(?<=\.) (?=[A-Z])', vp['read']) if x.startswith(('Final steps', 'Reported by', 'Rumoured')))
+    elif vp.get('level', 0) >= 3:
         main += ' ' + vp['read'].split(' Watch for')[0]
     elif vp.get('short'):
         once = len(vp.get('final_reported_once') or []) + len(vp.get('final_rumour') or [])
@@ -888,8 +891,8 @@ VZ_STATUS_TEXT = {
 VZ_PURPOSE = [
     {'label': 'Stated: foreign intelligence 90 miles from Florida',
      'text': ('US officials say China and Russia run listening posts in Cuba (Bejucal and others, '
-              'reported since 2023). The concern is SPYING -- intercepting US military and space '
-              'communications from the Florida coast to Cape Canaveral -- not attack.')},
+              'reported since 2023). That concern is about spying: listening to US military and space '
+              'communications from the Florida coast to Cape Canaveral.')},
     {'label': 'Stated: regime change',
      'text': ('The White House calls Cuba a failed state and wants its leaders gone. With Caracas '
               'now working with Washington, Havana has lost its oil lifeline and its closest ally.')},
@@ -915,6 +918,39 @@ def _vz_term_hit(text, terms):
     return any(all(t in text for t in combo) for combo in terms)
 
 
+# Dec 28 2026: "Trump says that the attack does not involve ground troops" was read as forces massing.
+_NO_FORCES = re.compile(
+    r"(?:\b(?:no|not|never|without|sin|ni|nao|sem|rules? out|ruled out|den(?:y|ies|ied)|descarta\w*|niega\w*|withdr\w+|retira\w*)\b|n['\u2019]t\b)"
+    r"(?:\W+\w+){0,6}?\W+(?:troops?|marines|soldiers|boots|ground (?:forces|invasion)|tropas|soldados|infantes|despliegue|deploy\w*|mobili[sz]\w*|movilizaci\w+)")
+
+
+def _says_no_forces(article, text, terms):
+    """True when the headline says that no forces go, or when only the text below it names forces, to deny them."""
+    title = _fold(article.get('title'))
+    return bool(_NO_FORCES.search(title)) or (not _vz_term_hit(title, terms) and bool(_NO_FORCES.search(text)))
+
+
+def _purpose(articles, struck=False):
+    """Why Washington cares, from this week's reports. Attack drones are named only while two outlets report them."""
+    drones = {outlet_of(a) for a in articles or [] if _DRONES.search(_fold(a.get('title')))
+              and str(a.get('feed_type') or '').lower() not in ('reddit', 'bluesky', 'telegram', 'social')}
+    if len(drones) < 2:
+        return VZ_PURPOSE
+    out = [{'label': 'Stated: drones in Cuba',
+            'text': ('Two or more outlets report US statements about military drones in Cuba. ' + ('Washington gives them as a reason for the strike. ' if struck else '')
+                     + 'This is a US claim. This scan does not show public proof of it.')}]
+    for x in VZ_PURPOSE:
+        out.append(dict(x, label='Not confirmed: Russian or Iranian weapons in Cuba',
+                        text=('The US claim is about drones. This checklist does not confirm that Russia or Iran delivered weapons to Cuba. '
+                              'The red lines on this page watch for that, and they need two outlets.')) if x['label'].startswith('What it is NOT') else x)
+    return out
+
+
+_DRONES = re.compile(r"(?=.*\b(?:cuba\w*|havana|habana)\b)(?=.*\b(?:drones?|uavs?)\b)(?=.*\b(?:u\.s\.|us|united states|american|pentagon|trump|washington|rubio|hegseth|"
+                     r"ee\.? ?uu\.?|eeuu|estados unidos|estadounidens\w+)(?!\w))"
+                     r"(?!.*\b(?:den(?:y|ies|ied)|niega\w*|surveillance|reconnaissance|vigilancia|mq-9|reaper)\b)")
+
+
 def _names(steps):
     """The steps as a list inside a sentence. 'US strikes' keeps its capitals."""
     return ', '.join(x['label'] if x['label'][1:2].isupper() else x['label'][:1].lower() + x['label'][1:] for x in steps)
@@ -932,6 +968,8 @@ def build_venezuela_pattern(articles, struck=False):
         text = _atext(a)
         for step in VZ_PATTERN:
             if step['terms'] and _vz_term_hit(text, step['terms']):
+                if step['id'] in ('force_massing', 'deployment_orders') and _says_no_forces(a, text, step['terms']):
+                    continue
                 led.add(step['id'], a, text)
     steps = []
     for step in VZ_PATTERN:
@@ -1001,7 +1039,7 @@ def build_venezuela_pattern(articles, struck=False):
         'final_rumour': [s['id'] for s in f_rum],
         'read': read, 'short': short,
         'steps': steps,
-        'purpose': VZ_PURPOSE,
+        'purpose': _purpose(articles, struck),
         'if_it_happens': VZ_IF_IT_HAPPENS,
         'not_implied': ('A checklist against one precedent, not a forecast. Cuba is 90 miles from '
                         'Florida, so an operation might need less visible build-up than Venezuela did; '

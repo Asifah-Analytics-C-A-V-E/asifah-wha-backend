@@ -352,14 +352,15 @@ except ImportError as e:
 # Imports the Brave fetcher from app.py (the WHA backend's main module).
 # Fires when GDELT+NewsAPI underperform. Critical for Spanish-language coverage
 # of Cuban dissident media outlets that don't surface in English search.
-try:
-    from app import fetch_brave_news as _fetch_brave
-    _BRAVE_AVAILABLE = True
-    print("[Cuba Rhetoric] ✅ Brave Search module loaded (multi-language fallback)")
-except ImportError as e:
-    print(f"[Cuba Rhetoric] WARNING: Brave fetch not available from app ({e})")
-    _fetch_brave = None
-    _BRAVE_AVAILABLE = False
+# Dec 28 2026: app.py loads this file while it is still loading itself, so an import at the top
+# failed at every start. The search is now fetched from app.py when a scan first needs it.
+def _fetch_brave(query, **kw):
+    from app import fetch_brave_news
+    return fetch_brave_news(query, **kw)
+
+
+_BRAVE_AVAILABLE = bool(os.environ.get('BRAVE_API_KEY'))
+print("[Cuba Rhetoric] Brave Search backup: %s" % ('on' if _BRAVE_AVAILABLE else 'off, no key'))
 
 # ────────────────────────────────────────────────────────────
 # BUTTERFLY READER (Phase 6 cross-theater consumer — May 16, 2026)
@@ -1758,7 +1759,7 @@ def _fetch_all_articles():
     # are CRITICAL for Cuba — most ground-truth dissident reporting is in Spanish
     # (CubaNet, 14ymedio, Diario de Cuba) and English-only search misses it.
     brave_count = 0
-    if _BRAVE_AVAILABLE and _fetch_brave and (gdelt_count + newsapi_count) < 15:
+    if _BRAVE_AVAILABLE and (gdelt_count + newsapi_count) < 15:
         print(f"[Cuba Brave] GDELT+NewsAPI returned {gdelt_count + newsapi_count} -- triggering Brave multi-lang fallback")
         # English queries — broad regime/sanctions coverage
         brave_queries_en = [
@@ -2051,13 +2052,18 @@ _SOCIAL_OUTLETS = ('facebook', 'x', 'twitter', 'x.com', 'instagram', 'youtube', 
 _GRADE = {2: 'corroborated', 1: 'single_source', 0: 'none'}
 
 
+_is_havana_media = cuba_strike_meaning.watch.is_havana_media       # Prensa Latina, Granma, Cubadebate...
+
+
 def _this_week(pool, now):
-    """(item, outlet, folded headline) for each dated news item of the last 8 days. No social posts."""
+    """(item, outlet, folded headline) for each dated news item of the last 8 days. No social posts, no Cuban state media."""
     for a in pool or []:
         when = article_date(a)
         if when is None or not (now - timedelta(days=8) <= when <= now + timedelta(hours=6)):
             continue
         o = outlet_of(a)
+        if _is_havana_media(a, o):
+            continue
         if o in _SOCIAL_OUTLETS or str(a.get('feed_type') or '').lower() in ('reddit', 'bluesky', 'telegram', 'social'):
             continue
         yield a, o, _fold(_headline_only(a, o))
@@ -2073,6 +2079,10 @@ _PARTNER_WORD = {
     'china_cuba_axis': re.compile(r"\bchin(?:a|ese|os?|as?)\b|\bbeijing\b|\bpekin\b|\bxi jinping\b|\bwang yi\b|\u043a\u0438\u0442\u0430|\u4e2d\u56fd|\u4e2d\u65b9|\u5916\u4ea4\u90e8"),
     'iran_cuba_axis': re.compile(r"\biran(?:ians?|i|ies)?\b|\btehran\b|\bteheran\b|\baraghchi\b|\baraqchi\b|\baragchi\b|\bbaghaei\b|\bpezeshkian\b|\u0438\u0440\u0430\u043d|\u0442\u0435\u0433\u0435\u0440\u0430\u043d|\u4f0a\u6717"),
 }
+
+
+def _names_cuba(a):
+    return bool(_CUBA_WORD.search(_fold('%s %s' % (a.get('title') or '', a.get('description') or a.get('content') or ''))))
 
 
 def _partner_lines(actor_results, pool, now=None):
@@ -2788,7 +2798,9 @@ def run_cuba_rhetoric_scan(force=False):
             except Exception as e:
                 print(f"[Cuba Rhetoric] scenario feeds error: {str(e)[:120]}")
 
-        articles, _voice_items = split_voice(articles)      # v1.6.0
+        # Dec 28 2026: the list of foreign state voices keeps only the items that name Cuba.
+        _, _voice_items = split_voice([a for a in articles if _names_cuba(a)])
+        articles, _ = split_voice(articles)      # v1.6.0
         if stale_dropped:
             print(f"[Cuba Rhetoric] Dropped {stale_dropped} items older than {MAX_ARTICLE_AGE_DAYS} days")
 
@@ -2905,7 +2917,7 @@ def run_cuba_rhetoric_scan(force=False):
         so_what = None
         if _INTERPRETER_AVAILABLE:
             try:
-                red_lines_triggered = check_red_lines(articles, actor_results, struck=_us_forces['level'] == 4, events=_events,
+                red_lines_triggered = check_red_lines([a for a in articles if not _is_havana_media(a)], actor_results, struck=_us_forces['level'] == 4, events=_events,
                                                       strike_outlets=_us_forces['outlets'])
             except Exception as e:
                 print(f"[Cuba Rhetoric] Red lines error: {str(e)[:120]}")
@@ -3159,7 +3171,7 @@ def run_cuba_rhetoric_scan(force=False):
         if _INTERPRETER_AVAILABLE and build_venezuela_pattern:
             try:
                 result['venezuela_pattern'] = build_venezuela_pattern(
-                    articles + _scn_scored, struck=_us_forces['level'] == 4)
+                    [a for a in articles + _scn_scored if not _is_havana_media(a)], struck=_us_forces['level'] == 4)
             except Exception as e:
                 print(f"[Cuba Rhetoric] Venezuela pattern error: {str(e)[:120]}")
 
