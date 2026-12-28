@@ -272,6 +272,19 @@ check('US: the break leads the points, and the level stays', got['theatre_level'
 check('US: an old answer from Cuba adds nothing', T.on_us_page(dict(page), s, NOW + timedelta(days=4)) == page)
 check('US: no break adds nothing', T.on_us_page(dict(page), None, NOW) == page and T.on_us_page(dict(page), {}, NOW) == page)
 check('every sentence of judgment is marked', all('we judge' in x.lower() for x in (w['cuba'], w['flights'], w['world'])))
+print('The reports go along with the lines')
+found = T.effect_reports(s, w)
+check('two outlets or more behind each line, with title, link and date', set(found) == set(w['effects']) and len(w['effects']) == 2 and
+      all(len({r['outlet'] for r in rows}) >= 2 and all(r['title'] and r['url'] and r['when'] for r in rows) for rows in found.values()), found)
+later = scan(now=NOW + timedelta(days=3))
+check('they stay when the headlines leave the window', T.effect_reports(later, T.words(later, NOW + timedelta(days=3))) == found)
+check('an older saved state has none, and nothing fails', T.effect_reports({k: v for k, v in s.items() if not k.endswith('reports')}, w) == {} and T.effect_reports(None, None) == {})
+import wha_regional_bluf as B
+act = {'at': 4, 'say': 'The US struck Havana.', 'item': {'title': 'US strikes Havana', 'outlet': 'Reuters', 'url': 'https://example.com/1'}, 'effects': ['No deaths are confirmed.'] + w['effects'], 'effect_reports': found}
+why = B._level_reason('cuba', {'levels': {'threat': 4}, 'raw': {'level_act': act}})
+check('the regional page passes them on', why['effects'][1:] == w['effects'] and why['effect_reports'] == found, why)
+act.pop('effect_reports')
+check('and does without them', B._level_reason('cuba', {'levels': {'threat': 4}, 'raw': {'level_act': act}}).get('effect_reports') == {})
 started = []
 threading.Thread.start = lambda self: started.append(self.name)
 with contextlib.redirect_stdout(io.StringIO()):

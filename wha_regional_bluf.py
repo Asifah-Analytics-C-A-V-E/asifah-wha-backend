@@ -867,6 +867,8 @@ def _level_reason(theatre, data):
         act = _safe_dict(raw.get('level_act'))
         if why and act.get('at') == lvl and act.get('effects') and why['reason'].startswith(str(act.get('say'))):
             why['effects'] = [str(x) for x in act['effects']][:4]        # what followed the event (voice_levels.py on the ME server)
+            found = _safe_dict(act.get('effect_reports'))                # {line: its reports: title, outlet, link, date}
+            why['effect_reports'] = {x: _safe_list(found[x])[:3] for x in why['effects'] if found.get(x)}
         held = _held_line(raw, lvl)
         if why and held:
             why['reason'] = (why['reason'] + ' ' + held if raw.get('level_act') else held + ' ' + why['reason']).strip()
