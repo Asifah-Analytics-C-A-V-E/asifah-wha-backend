@@ -200,6 +200,7 @@ import unicodedata
 import time
 import cuba_l4_acts
 import cuba_strike_meaning
+import cuba_us_ties
 import cuba_us_acts
 import strike_signs
 import us_cuba_state
@@ -2185,8 +2186,9 @@ def _us_cuba_state(pool, saved, now=None):
     return us_cuba_state.read([r for r in rows if r['kind']], saved, now)
 
 
-def _tell_us_page(before, after):
-    """The US scan runs every 12 hours. When the state changes, run it once now, so the US page does not wait."""
+def _tell_us_page(before, after, news=False):
+    """The US scan runs every 12 hours. When the state changes, run it once now, so the US page does not wait.
+    news: the diplomatic ties changed (cuba_us_ties.py)."""
     def go():
         try:
             import rhetoric_tracker_us as us
@@ -2197,9 +2199,9 @@ def _tell_us_page(before, after):
             us.run_us_rhetoric_scan()
         except Exception as e:
             print(f"[Cuba Rhetoric] US rescan skipped: {str(e)[:80]}")
-    if ((before or {}).get('state') or 'none') == after.get('state'):
+    if ((before or {}).get('state') or 'none') == after.get('state') and not news:
         return False
-    print('[Cuba Rhetoric] US and Cuba: %s, was %s. The US page scans again.' % (after.get('state'), (before or {}).get('state') or 'none'))
+    print('[Cuba Rhetoric] US and Cuba: %s, was %s%s. The US page scans again.' % (after.get('state'), (before or {}).get('state') or 'none', '. The diplomatic ties changed' if news else ''))
     threading.Thread(target=go, daemon=True, name='us_after_cuba').start()
     return True
 
@@ -2282,6 +2284,22 @@ def _strike_meaning(forces, pool, events, now=None):
         return m
     except Exception as e:
         print('[Cuba Rhetoric] Strike meaning skipped: %s: %s' % (type(e).__name__, str(e)[:100]))
+        return None
+
+
+def _us_ties(pool, now=None):
+    """Did Cuba or the US break off diplomatic ties? One live state (cuba_us_ties.py). It moves no level."""
+    try:
+        now = now or datetime.now(timezone.utc)
+        rows = [{'when': article_date(a), 'outlet': o, 'text': t, 'full': t + ' . ' + _fold(str(a.get('description') or a.get('snippet') or '')),
+                 'title': _headline_only(a, o), 'url': a.get('url') or a.get('link') or '', 'name': _outlet_name(a, o)} for a, o, t in _this_week(pool, now)]
+        saved = _redis_get(cuba_us_ties.KEY)
+        state = cuba_us_ties.read(rows, saved, now)
+        if state or saved:
+            _redis_set(cuba_us_ties.KEY, state or {}, ttl=cuba_us_ties.KEEP_SECONDS)
+        return state
+    except Exception as e:
+        print('[Cuba Rhetoric] Diplomatic ties skipped: %s: %s' % (type(e).__name__, str(e)[:100]))
         return None
 
 
@@ -2955,6 +2973,10 @@ def run_cuba_rhetoric_scan(force=False):
         civ_press_label = civ_press_label_map.get(civ_press_lvl, 'Stable')
 
         _meaning = _strike_meaning(_us_forces, _scn_pool, _events)      # Dec 28 2026: changes no level
+        _ties = _us_ties(_scn_pool)
+        _ties_words = cuba_us_ties.words(_ties)
+        if _meaning:
+            _meaning['effects'] = cuba_us_ties.into_effects(_meaning['effects'], _ties_words)
 
         # 5. Red Lines + So What (via signal interpreter)
         red_lines_triggered = []
@@ -2975,7 +2997,7 @@ def run_cuba_rhetoric_scan(force=False):
                     if 'build_historical_matches' in globals() else []
                 so_what = build_so_what(scan_data_for_so_what, red_lines_triggered, historical_matches,
                                         struck=_us_forces['level'] == 4)
-                so_what = cuba_strike_meaning.into_so_what(so_what, _meaning)
+                so_what = cuba_us_ties.into_so_what(cuba_strike_meaning.into_so_what(so_what, _meaning), _ties_words)
             except Exception as e:
                 print(f"[Cuba Rhetoric] So What error: {str(e)[:120]}")
 
@@ -3138,6 +3160,7 @@ def run_cuba_rhetoric_scan(force=False):
             'l4_events':             {k: {x: v[x] for x in ('grade', 'level', 'kind', 'act', 'outlets', 'say', 'ripple')} for k, v in _events.items()},
             'level_act':             _level_act(_us_forces, _events, _meaning, _signs),
             'strike_meaning':        _meaning,
+            'us_ties':               _ties,          # Dec 28 2026: the US page reads it too
 
             # 3 composite vectors
             'us_pressure':           vectors.get('us_pressure', 0),
@@ -3292,14 +3315,15 @@ def run_cuba_rhetoric_scan(force=False):
 
         # Write cache + history + fingerprint
         try:
-            _was = (_redis_get(RHETORIC_CACHE_KEY) or {}).get('us_cuba_state')
+            _last = _redis_get(RHETORIC_CACHE_KEY) or {}
+            _was, _ties_new = _last.get('us_cuba_state'), cuba_us_ties.parts(_last.get('us_ties')) != cuba_us_ties.parts(result.get('us_ties'))
             result['us_cuba_state'] = _plain_names(_us_cuba_state(articles + _scn_scored, _was))
         except Exception as e:
-            _was = None
+            _was, _ties_new = None, False
             print(f"[Cuba Rhetoric] US strike state skipped: {type(e).__name__}: {str(e)[:100]}")
         _redis_set(RHETORIC_CACHE_KEY, result)
         if result.get('us_cuba_state'):
-            _tell_us_page(_was, result['us_cuba_state'])
+            _tell_us_page(_was, result['us_cuba_state'], _ties_new)
         _write_canonical_spoke_fingerprint(result)   # Rim Emission Pass
         try:
             result['spokes_written'] = _write_cuba_spokes(actor_results, result, articles)
