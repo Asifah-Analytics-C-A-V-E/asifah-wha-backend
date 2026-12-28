@@ -65,12 +65,80 @@ check('a confirmed move changes the title, the world line and the judgment',
       who(m, 'russia')['acted'] and 'military move' in m['title'] and 'an act, not words' in m['world'] and 'grown past' in m['judgment'], m)
 m = read(*RU, item('Russian troops land in Cuba', 'AP'))
 check('one outlet on a move is not a move', not who(m, 'russia')['acted'] and 'One outlet reports' in who(m, 'russia')['did'], who(m, 'russia'))
-m = read(item('US strike on Cuba kills 12', 'AP'), item('Doce muertos en La Habana por el ataque de Estados Unidos', 'El Pais'))
-check('deaths on two outlets', 'report deaths' in m['local'], m['local'])
-m = read(item('US strikes Cuba, no deaths reported', 'AP'), item('US strikes Cuba; unclear if anyone killed', 'CNN'))
-check('"no deaths" is not deaths', 'No deaths are confirmed' in m['local'], m['local'])
+print('Deaths and injuries')
+NONE = 'This scan found no report of deaths on two outlets.'
+check('nothing found: the scan says so, and never that nobody died', read()['local'].startswith(NONE), read()['local'])
+F = lambda t: C._fold(t)
+DEAD = """US strikes Havana port, killing two
+Death toll rises to 6 after US strike on Havana
+Six dead in Havana after US attack, Cuba says
+Cuba eleva a seis los muertos por el ataque de EEUU
+Cuba denuncia cuatro muertos por bombardeo de EEUU contra La Habana
+US strike on Cuba kills 12
+At least three port workers killed in US attack on Havana
+Airstrikes on Havana leave five dead
+Iran says US strike on Cuba killed six civilians
+Doce muertos en La Habana por el ataque de Estados Unidos
+Al menos dos fallecidos tras el bombardeo estadounidense en Cuba
+Ataque dos EUA a Cuba deixa quatro mortos
+При ударе США по Кубе погибли шесть человек
+美国空袭古巴造成6人死亡"""
+NOT_DEAD = """US strikes Cuba, no deaths reported
+US strikes Cuba; unclear if anyone killed
+No one killed in US strike on Havana, Cuba says
+Cuba denies deaths in US strike
+Ataque de EEUU a La Habana: sin muertos ni heridos
+EEUU ataca Cuba: no hay víctimas mortales, dice La Habana
+美国空袭古巴 无人死亡
+32 Cubans killed in US strike on Venezuela
+32 Cuban officers killed in January raid; US now strikes Havana
+Families of Cubans killed in Caracas watch US strike on Havana
+US strike in Iran kills 5, Cuba condemns
+US strike on boat off Cuba kills three
+US strike on Cuba could kill thousands, UN warns
+Fears of deaths after US strike on Havana
+US strikes Havana in the dead of night
+US strike on Cuba kills hopes of talks
+"Patria o muerte": Cuba responde al ataque de EEUU
+US attack on Cuba in 1961 killed hundreds
+Two dead in Havana building collapse"""
+for t in DEAD.split('\n'):
+    check('deaths: ' + t, M.harm([('a', F(t))])['dead'] == {'a'}, M.harm([('a', F(t))]))
+for t in NOT_DEAD.split('\n'):
+    check('no deaths: ' + t, not M.harm([('a', F(t))])['dead'], M.harm([('a', F(t))]))
+HURT = """One injured in US strike on Havana, Cuba says
+Cuba reporta un herido por el ataque de EEUU
+US strikes Havana: no deaths, one wounded
+Several hurt in US attack on Havana port"""
+NOT_HURT = """No injuries reported after US strike on Cuba
+Ataque de EEUU a Cuba, sin heridos
+US strike on Cuba may hurt US-Russia ties
+US strike on Cuba: what we know about casualties
+US strikes Cuba"""
+for t in HURT.split('\n'):
+    check('injured: ' + t, M.harm([('a', F(t))])['hurt'] == {'a'}, M.harm([('a', F(t))]))
+for t in NOT_HURT.split('\n'):
+    check('not injured: ' + t, not M.harm([('a', F(t))])['hurt'], M.harm([('a', F(t))]))
+m = read(item('Six dead in Havana after US attack, Cuba says', 'AP'), item('Cuba eleva a seis los muertos por el ataque de EEUU', 'El Pais'))
+check('two outlets on deaths, in words that are not a strike headline', m['local'].startswith('Two or more outlets report deaths.'), m['local'])
+m = read(item('Six dead in Havana after US attack, Cuba says', 'AP'))
+check('one outlet is named as one outlet', m['local'].startswith('One outlet reports deaths. No second'), m['local'])
+m = read(item('Six dead in Havana after US attack', 'AP'), item('Seis muertos en La Habana por el ataque de EEUU', 'Prensa Latina'))
+check("Cuba's state media is not the second outlet", m['local'].startswith('One outlet reports deaths'), m['local'])
+m = read(item('Six dead in Havana after US attack', 'AP'), item('Six dead in Havana after US attack', 'ClashReport', feed_type='telegram'))
+check('a social post is not the second outlet', m['local'].startswith('One outlet reports deaths'), m['local'])
+m = read(item('Death toll rises to 6 after US strike on Havana', 'AP', 60), item('Cuba eleva a seis los muertos por el ataque de EEUU', 'El Pais', 60))
+check('from before the strike: not this strike', m['local'].startswith(NONE), m['local'])
+m = read(item('One injured in US strike on Havana, Cuba says', 'AP'), item('Cuba reporta un herido por el ataque de EEUU', 'El Pais'))
+check('injuries are said, and deaths are not', m['local'].startswith(NONE + ' Two or more outlets report injured people.'), m['local'])
+m = read(item('US strike on Cuba kills 12', 'AP'), item('Death toll rises to 12 after US strike on Havana', 'CNN'),
+         item('No deaths in US strike on Havana', 'ABC'), item('US strikes Cuba, no deaths reported', 'NBC'))
+check('reports that differ are both shown', 'report deaths. Others report none.' in m['local'], m['local'])
+check('no level moves with it', C._us_forces_near_cuba(strike())['level'] == 4)
 
 print('It fades')
+m = read(item('US strikes Cuba', 'Odd Paper', 120))
+check('one misread headline from days before does not set the date', m['age_days'] == 0 and m['phase'] == 'lead', m['first_reported'])
 m = read(*RU)
 first = m['first_reported']
 check('new: it leads', m['phase'] == 'lead')

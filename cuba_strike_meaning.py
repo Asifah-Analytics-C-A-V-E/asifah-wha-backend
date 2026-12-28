@@ -15,6 +15,9 @@ THE RULE
     "unread, not calm".
   * Facts come first. A judgment starts with "We judge", so a reader can tell them apart.
   * The text follows the reporting. It has no date and no quote typed in.
+  * Deaths and injuries are read from every news headline since the strike that names a US strike
+    and Cuba. Two outlets are needed. Cuba's own state media are not counted. When nothing is
+    found, the text says that the scan found no report, not that nobody died.
   * It fades. After three days the strike is no longer the opening story. After a week it is one
     sentence. When two outlets no longer report the strike, it is gone.
 
@@ -35,9 +38,74 @@ LEAD_DAYS, FULL_DAYS = 3, 7
 
 _AGAIN = re.compile(r"\b(?:second|third|fourth|another|fresh|renewed|again|new (?:air ?|missile |drone )?(?:strikes?|attacks?|wave)|more (?:air ?)?strikes|"
                     r"segundo|tercer|otro ataque|nuevos? (?:ataques?|bombardeos?)|de nuevo|otra vez|vuelve a (?:atacar|bombardear))\b")
-_DEATHS = re.compile(r"\b(?:kills?|killed|dead|deaths?|die[sd]?|fatalit\w+|muertos?|muertes|fallecid\w+|matan?|mato|mortos?)\b|погиб|убит|死亡")
-_NO_DEATHS = re.compile(r"\b(?:no|not|zero|without|sin|ningun\w*|unclear|unknown)\b.{0,30}\b(?:kill\w*|dead|deaths?|casualt\w+|fatalit\w+|muert\w+|victimas|fallecid\w+)\b|"
-                        r"\b(?:could|would|may|might|podria\w*|drug boats?|narco\w*|venezuela\w*|caracas|years? ago)\b")
+# People killed or hurt. A headline counts when it names a US strike or attack and Cuba, in any
+# wording: the reports of a death toll seldom repeat "the US strikes Cuba".
+_US = (r"(?:\bu\. ?s\.(?!\w)|\bus\b|\busa\b|\bamerican\b|\bunited states\b|\bpentagon\b|\bwashington\b|\btrump\b|\bee\.? ?uu\b|\beeuu\b|\beua\b|"
+       r"\bestados unidos\b|\bestadounidens\w+|\bnorteamerican\w+|сша|америк|美国|美军|美國|美軍)")
+_CUBA = r"(?:\bcub(?:a|an|ans|ano|anos|ana|anas)\b|\bhavana\b|\bhabana\b|куб|гаван|古巴|哈瓦那)"
+_HIT = (r"(?:\bstrikes?\b|\bstruck\b|\bair ?strikes?\b|\battack(?:s|ed)?\b|\bbomb(?:s|ed|ing|ings|ardment)?\b|\braids?\b|\bassault\b|\bmissiles?\b|"
+        r"\bataques?\b|\bataca\w*\b|\bbombarde\w+\b|\bagresion\b|\bofensiva\b|\bmisiles\b|\bagressao\b|\bbombardei\w+\b|удар|атак|袭击|空袭|打击|轰炸)")
+_AIR = r"(?:\bair ?strikes?\b|\bmissiles?\b|\bbomb(?:s|ing|ings|ardment)\b|\bbombardeos?\b|\bmisiles\b|\bdrone sites?\b|空袭|轰炸)"
+_OTHER_EVENT = re.compile(
+    r"\b(?:venezuela\w*|venezolan\w*|caracas|maduro|january|enero|janeiro|boats?|lanchas?|vessels?|hurricane|huracan|earthquake|terremoto|bay of pigs|playa giron|missile crisis|"
+    r"crisis de los misiles|anniversar\w*|aniversario|years? ago|hace \w+ anos|19\d\d|20[01]\d|202[0-5])\b|"
+    r"\b(?:in|on|against|en|contra|sobre|a) (?:the )?(?:iran|yemen|syria|siria|iraq|irak|nigeria|somalia|colombia|ecuador|mexico|haiti|lebanon|libano|gaza|caribbean|caribe|pacific|pacifico)\b|"
+    r"\b32 (?:cuban\w*|officers|oficiales|muertos|militares|soldiers|dead|killed|combatientes)\b|委内瑞拉|венесуэл")
+_DEATHS = re.compile(
+    r"\b(?:kills?|killed|killing|dead|deadly|deaths?|dies?|died|fatalit(?:y|ies)|fatal|bodies|lives lost|loss of life|"
+    r"muert[oa]s?|muertes|muere\w*|murio|murieron|mueren|matan?|mato|mataron|matando|fallecid[oa]s?|fallece\w*|fallecieron|victimas mortales|mortos?|mortes|morre\w*)\b|"
+    r"погиб|убит|死亡|遇难|丧生")
+_INJURED = re.compile(
+    r"\b(?:injur(?:y|ies|ed|es|ing)|wound(?:s|ed|ing)?|casualt(?:y|ies)|(?:people|workers?|civilians?|one|two|three|several|\d+) hurt|herid[oa]s?|lesionad[oa]s?|bajas|victimas|feridos?|vitimas)\b|"
+    r"ранен|пострадав|жертв|受伤|伤亡")
+_FEW = r"(?:\s+[\w'\u2019-]+){0,3}\s+"
+_DEAD = r"(?:kill\w*|dead|deaths?|died|dies|fatalit\w+|loss of life|muert\w+|murio|murieron|fallecid\w+|fallecieron|victimas|mortos|mortes|casualt\w+)"
+_HURT = r"(?:injur\w+|wounded|hurt|casualt\w+|herid\w+|lesionad\w+|victimas|bajas|feridos|vitimas)"
+_NO = r"\b(?:no|not|nobody|none|zero|without|sin|ni|ningun\w*|nadie|unclear|unknown|unconfirmed|sem|nenhum\w*|den(?:y|ies|ied)|niega\w*|descarta\w*)\b"
+_NO_DEATHS = re.compile(_NO + r"(?:" + _FEW + r"|\s+)" + _DEAD + r"\b|нет погибших|без жертв|无人死亡|无伤亡|未造成(?:人员)?(?:死亡|伤亡)")
+_NO_INJURED = re.compile(_NO + r"(?:" + _FEW + r"|\s+)" + _HURT + r"\b|без жертв|без пострадавших|无人受伤|无伤亡|未造成人员伤亡")
+# Not a report of harm: a fear, a plan, or a figure of speech.
+_NOT_HARM = re.compile(
+    r"\b(?:could|would|may|might|will|can|if|fears?|feared|risks?|podria\w*|puede\w*|teme\w*|si|what we know|how many|cuantos|lo que se sabe|warns?|advierte\w*|threat\w*|amenaz\w*)\b|"
+    r"\bdead (?:of|end|wrong|in the water|on arrival)\b|"
+    r"\bkill\w* (?:off )?(?:the |any |all )?(?:talks|hopes?|deals?|chances?|peace|momentum|dialogue|diplomacy|plans?|drones?|programme|program)\b|"
+    r"\b(?:mata|mato) (?:el |la |las |los )?(?:dialogo|esperanza\w*|negociacion\w*|paz)\b|\bdeadly (?:drones?|weapons?|serious)\b")
+SOCIAL = ('facebook', 'x', 'twitter', 'instagram', 'youtube', 'tiktok', 'reddit', 'telegram', 'bluesky')
+HAVANA_MEDIA = re.compile(r"prensa.?latina|granma|cubadebate|radio (?:rebelde|habana|reloj)|juventud ?rebelde|trabajadores\.cu|\bacn\b|agencia cubana|\.cu\b", re.I)
+
+
+def harm(items):
+    """Who reports people killed or hurt by the strike. items: [(outlet, folded headline)], from after the strike.
+    {'dead': outlets, 'hurt': outlets, 'none': outlets that say nobody died}."""
+    out = {'dead': set(), 'hurt': set(), 'none': set()}
+    for o, t in items:
+        if not re.search(_CUBA, t) or not re.search(_HIT, t) or not (re.search(_US, t) or re.search(_AIR, t)) or _OTHER_EVENT.search(t):
+            continue
+        if _NO_DEATHS.search(t):
+            out['none'].add(o)
+        elif _DEATHS.search(t) and not _NOT_HARM.search(t):
+            out['dead'].add(o)
+        if _INJURED.search(t) and not _NO_INJURED.search(t) and not _NOT_HARM.search(t):
+            out['hurt'].add(o)
+    return out
+
+
+def harm_words(h):
+    """What to say. A scan that finds nothing says so, and never says that nobody died."""
+    if _two(h['dead']):
+        say = 'Two or more outlets report deaths.'
+        if _two(h['none']):
+            say += ' Others report none.'
+    elif h['dead']:
+        say = 'One outlet reports deaths. No second outlet confirms it in this scan.'
+    else:
+        say = 'This scan found no report of deaths on two outlets.'
+    if _two(h['hurt']):
+        say += ' Two or more outlets report injured people.'
+    elif h['hurt']:
+        say += ' One outlet reports injured people.'
+    return say
+
 
 # What each answer means, by how far it goes. 1 to 3: words and diplomacy. 4: aid. 5: a warning of a military answer.
 JUDGE = {
@@ -68,8 +136,9 @@ def _two(outlets):
 def strike_date(strikes, stored, now):
     """The day this strike was first reported. strikes: [(date, outlet, folded headline)].
     A later strike starts the clock again when two outlets of the last two days report a new one."""
-    dates = sorted(d for d, _, _ in strikes)
-    first = dates[0] if dates else now
+    rows = sorted((d, o) for d, o, _ in strikes)
+    # The first report that a second outlet joins within a day. One early misread headline sets no date.
+    first = next((d for d, o in rows if any(o2 != o and timedelta(0) <= d2 - d <= timedelta(days=1) for d2, o2 in rows)), rows[0][0] if rows else now)
     try:
         saved = datetime.fromisoformat(str(stored)) if stored else None
     except ValueError:
@@ -99,9 +168,10 @@ def partner_line(pid, name, read, event):
             'line': ' '.join(x for x in ('%s: %s' % (name, said), did, means) if x)}
 
 
-def build(forces, pool, events, strikes, stored=None, now=None):
+def build(forces, pool, events, strikes, stored=None, now=None, headline=None):
     """The meaning of a confirmed US strike or landing, or None. pool: the scan's items, state media
-    included. strikes: this week's strike headlines, as (date, outlet, folded headline)."""
+    included. strikes: this week's strike headlines, as (date, outlet, folded headline).
+    headline: gives the folded headline of an item, without the outlet's name."""
     if (forces or {}).get('level') != 4:
         return None
     now = now or datetime.now(timezone.utc)
@@ -121,8 +191,10 @@ def build(forces, pool, events, strikes, stored=None, now=None):
     warned = [p for p in spoke if p['level'] >= 5]
 
     # In Cuba
-    dead = _two(o for _, o, t in strikes if _DEATHS.search(t) and not _NO_DEATHS.search(t))
-    local = 'Two or more outlets report deaths.' if dead else 'No deaths are confirmed in this scan.'
+    news = [(watch.outlet_of(a), (headline or (lambda x: watch._fold(x.get('title'))))(a)) for a in after
+            if not watch._is_voice(a) and str(a.get('feed_type') or '').lower() not in watch.SOCIAL_FEED_TYPES]
+    hurt = harm([(o, t) for o, t in news if o not in SOCIAL and not HAVANA_MEDIA.search(o)])
+    local = harm_words(hurt)
     if alert.get('war_footing') == 'confirmed':
         local += ' Havana speaks of a state of war.'
     elif alert.get('mobilisation') == 'confirmed':
@@ -166,7 +238,7 @@ def build(forces, pool, events, strikes, stored=None, now=None):
         'version': __version__, 'first_reported': first.isoformat(), 'age_days': age,
         'phase': 'lead' if age < LEAD_DAYS else 'week' if age <= FULL_DAYS else 'past',
         'title': title, 'local': local, 'region': region, 'world': world, 'judgment': judge,
-        'partners': partners,
+        'partners': partners, 'harm': {k: sorted(v)[:8] for k, v in hurt.items()},
         'ripple': 'In Cuba: %s In the region: %s In the world: %s' % (local, region, world),
         'short': 'The %s was first reported on %s.' % (what, day),
         'watch': ['A second US strike, or US troops on land', 'Russian or Iranian ships, troops or weapons on the way to Cuba',

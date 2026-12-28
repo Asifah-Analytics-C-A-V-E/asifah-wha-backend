@@ -2229,7 +2229,8 @@ def _strike_meaning(forces, pool, events, now=None):
     try:
         now = now or datetime.now(timezone.utc)
         strikes = [(article_date(a), o, t) for a, o, t in _this_week(pool, now) if cuba_us_acts.attack(t, is_hedged)]
-        m = cuba_strike_meaning.build(forces, pool, events, strikes, _redis_get(cuba_strike_meaning.FIRST_KEY), now)
+        m = cuba_strike_meaning.build(forces, pool, events, strikes, _redis_get(cuba_strike_meaning.FIRST_KEY), now,
+                                      headline=lambda a: _fold(_headline_only(a, outlet_of(a))))
         _redis_set(cuba_strike_meaning.FIRST_KEY, m['first_reported'], ttl=cuba_strike_meaning.KEEP_SECONDS)
         return m
     except Exception as e:
