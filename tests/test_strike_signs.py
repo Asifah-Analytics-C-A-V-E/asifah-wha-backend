@@ -58,7 +58,7 @@ for country, want, group, _, title in lines('strike_headlines.tsv'):
         false.append(title)
     if not ok and title not in KNOWN:
         check(title, False, got or 'nothing')
-check('%d of %d read right; the six others are known' % (hits, total), total - hits == len(KNOWN) == 6 and total == 260, (hits, total))
+check('%d of %d read right; the six others are known' % (hits, total), total - hits == len(KNOWN) == 6 and total == 274, (hits, total))
 check('one false hit, on Iran, and none on Cuba', false == ['NYT: Expanded Iran war plans complicated U.S. preparations'], false)
 
 print('2. Cuba by day, from the reports that were out')
@@ -137,6 +137,13 @@ for t in ('Trump orders US military strike against Cuba after months of pressure
           'Trump denies he ordered new strikes on Cuba', 'Judge orders new hearing on Cuba strike', 'Trump orders new sanctions after Cuba strike',
           "Cuban president condemns 'cowardly' US strike ordered by Trump", 'Trump orders new strikes on Iran, Cuba says it is next'):
     check('no order for another strike on Cuba: ' + t, not after((t, 'Reuters'))['signs'], after((t, 'Reuters'))['signs'])
+OUT = (('Cuba orders U.S. diplomats to leave as it severs remaining ties', 'NBC 6 South Florida'), ('Cuba rompe relaciones con Estados Unidos y ordena la salida de sus diplom\u00e1ticos', 'CiberCuba'))
+check('Cuba sends the US diplomats home: no sign of a strike', not after(*OUT)['signs'], after(*OUT)['signs'])
+check('the US takes its own staff out: a sign', 'diplomats' in after(('US orders embassy staff to leave Cuba', 'Reuters'), ('US evacuates embassy in Havana', 'CNN'))['signs'])
+import cuba_scenario_watch as W
+talks = [W._grade_signals([item(t, o, '2026-12-28T12:00:00+00:00')], [W.US_OFFRAMP])[0]['items'] for t, o in (
+    ('Cuba announces it is severing diplomatic relations and orders US diplomatic personnel to leave, ending dialogue', 'Reuters'), ('Trump says Cuba wants talks after US strikes', 'CNN'))]
+check('the end of ties is not talks, and an offer of talks is', [bool(x) for x in talks] == [False, True], talks)
 AGAIN = (('Pentagon prepares further strikes on Cuba, officials say', 'Reuters'), ('Trump weighs second strike on Cuba after Havana attack', 'CNN'))
 check('a plan for another strike still counts: L3', after(*AGAIN)['level'] == 3, after(*AGAIN)['signs'])
 b = after(DEPLOYED, ('US tankers fly to Florida near Cuba after the strike', 'EFE'), *AGAIN)['banner']

@@ -1,7 +1,7 @@
 """
 strike_signs.py -- Asifah Analytics -- SHARED MODULE: reported signs that one country prepares to strike another
 v1.0.0 -- 28 December 2026
-v1.0.2 -- 28 December 2026: an order for another strike is a plan
+v1.0.2 -- 28 December 2026: an order for another strike is a plan. The country's own expulsion of diplomats is no sign
 v1.0.1 -- 28 December 2026: after a strike, news of that strike is not a sign of the next one
 
 WHY IT EXISTS
@@ -168,6 +168,10 @@ _OUT = (r"\b(?:withdr\w+|pull(?:s|ed|ing)?(?: out)?|evacuat\w*|leav(?:e|es|ing)|
 _OUT_NOT = re.compile(
     r"\b(?:expel\w*|expuls\w*|persona non grata|kicks? out|orders? (?:\d+ |\w+ )?(?:cuban|russian|iranian|venezuelan|chinese|israeli|its|all) diplomats|visas?|reopen\w*|resum\w+|reabre\w*|reanuda\w*|returns?|attack on (?:the )?embassy|sonic|havana syndrome|"
     r"myster\w+ (?:illness\w*|ailments?)|recruit\w*|budget|worldwide|1[89]\d\d|20[01]\d|years? ago|anniversar\w*|quito|ecuador|denies|niega|not (?:closing|leaving|evacuating)|no plans?|remains? open|sigue abierta|(?:hurricane|huracan|earthquake))\b|[?\u00bf]")
+
+_THROWS_OUT = (r"\b(?:expel\w*|expuls\w*|(?:sever\w*|cut(?:s|ting)?|break(?:s|ing)?|broke|end(?:s|ed|ing)?)(?: \w+){0,3} (?:ties|relations)|"
+               r"(?:romp\w+|corta\w*|ruptura)(?: \w+){0,3} (?:relaciones|lazos|vinculos))\b|разрыва\w* (?:дип\w* )?отношен\w*|разорва\w* (?:дип\w* )?отношен\w*|высыла\w*|断交|驱逐")
+_HOST_ACTS = r"(?:'s)?(?: (?:government|regime|foreign ministry|gobierno|regimen))? (?:to )?(?:orders?|ordered|tells?|told|gives?|gave|demands?|asks?|closes?|closed|shuts?|kicks?|ordena\w*|ordeno|exige\w*|pide\w*|cierra\w*|da)\b"
 
 
 # ── Small helpers ────────────────────────────────────────────────────────
@@ -360,6 +364,9 @@ def diplomats(text, profile):
     # The country's own diplomats abroad are another story.
     if re.search(r"\b(?:%s) (?:embass\w+|diplomats?|ambassador|consulate)\b" % profile.get('people', 'xxx'), text) or \
             re.search(r"\b(?:embajada|diplomatic\w+|embajador) (?:cuban[oa]s?|de %s en)\b" % profile.get('id', 'xxx'), text):
+        return ''
+    # The country throws them out, or breaks ties: its own act, not a sign that the other side prepares a strike.
+    if re.search(_THROWS_OUT, text) or re.search(_there(profile) + _HOST_ACTS, text):
         return ''
     return 'report' if re.search(_POST, text) and re.search(_OUT, text) else ''
 

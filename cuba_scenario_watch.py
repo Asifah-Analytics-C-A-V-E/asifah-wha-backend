@@ -205,6 +205,11 @@ _TALKS = _terms(['talks', 'dialogue', 'negotiat', 'mediat', 'back channel', 'dia
                  'conversaciones', 'mediacion', 'conversas', 'negociacao', 'переговор', 'диалог',
                  'посредн', '谈判', '对话', '斡旋'])
 
+# Ties cut, diplomats thrown out: the end of a channel, not talks.
+_BREAK = _terms(['severing diplomatic', 'severs diplomatic', 'severs ties', 'severs remaining ties', 'severed ties', 'severance of diplomatic', 'cuts diplomatic', 'breaks diplomatic',
+                 'cuts ties', 'breaks ties', 'breaks off relations', 'diplomats to leave', 'diplomatic personnel to leave', 'diplomats out', 'expels', 'rompe relaciones', 'rompe las relaciones',
+                 'ruptura de relaciones', 'expulsa', 'expulsion de', 'разрыв дип', 'разрывает дип', 'разорвал', '断交'])
+
 US_SIGNALS = [
     {'id': 'gitmo_buildup', 'label': 'US troop build-up at Guantanamo',
      'combos': [(_GTMO, _TROOPS, _BUILD)]},
@@ -222,7 +227,7 @@ US_SIGNALS = [
      'combos': [(_SHIPS, CUBA, US)]},
 ]
 US_OFFRAMP = {'id': 'talks', 'label': 'Talks, mediation or an off-ramp',
-              'combos': [(_TALKS, CUBA, US)]}
+              'combos': [(_TALKS, CUBA, US)], 'not': _BREAK}
 
 
 # ─────────────────────────────────────────────────────────────────────────
@@ -600,7 +605,7 @@ def _grade_signals(articles, signals):
     for a in articles:
         t = _text(a)
         for s in signals:
-            if not _combo_hit(t, s['combos']):
+            if not _combo_hit(t, s['combos']) or _any(t, s.get('not') or ()):
                 continue
             if s.get('statement'):
                 rec = said.setdefault(s['id'], {'o': set(), 'soc': set(), 'items': []})
