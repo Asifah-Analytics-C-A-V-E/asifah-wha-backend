@@ -58,7 +58,7 @@ for country, want, group, _, title in lines('strike_headlines.tsv'):
         false.append(title)
     if not ok and title not in KNOWN:
         check(title, False, got or 'nothing')
-check('%d of %d read right; the six others are known' % (hits, total), total - hits == len(KNOWN) == 6 and total == 260, (hits, total))
+check('%d of %d read right; the six others are known' % (hits, total), total - hits == len(KNOWN) == 6 and total == 274, (hits, total))
 check('one false hit, on Iran, and none on Cuba', false == ['NYT: Expanded Iran war plans complicated U.S. preparations'], false)
 
 print('2. Cuba by day, from the reports that were out')
@@ -129,6 +129,75 @@ r = after(DEPLOYED, *LOOKS_BACK)
 check('the first scan after the strike: one report on aircraft, L2, no banner', list(r['signs']) == ['aircraft'] and r['level'] == 2 and r['banner'] is None, (r['signs'].keys(), r['level']))
 r = after(('Pentagon briefs Congress on Cuba strike', 'Reuters'), ('White House reviews planned Cuba strike, officials say', 'CNN'))
 check('a briefing on the strike that was: nothing', not r['signs'], r['signs'])
+ORDER = (('Trump orders new strikes on Cuba drone sites', 'Reuters'), ('Trump ordena nuevos ataques contra Cuba', 'EFE'))
+r = after(*ORDER)
+check('an order for a new strike is planning, L3 at most', r['level'] == 3 and list(r['signs']) == ['planning'], r['signs'])
+check('one report of it: L2', after(*ORDER[:1])['level'] == 2)
+for t in ('Trump orders US military strike against Cuba after months of pressure', 'Trump orders no more strikes on Cuba', 'Trump cancels order for new strikes on Cuba',
+          'Trump denies he ordered new strikes on Cuba', 'Judge orders new hearing on Cuba strike', 'Trump orders new sanctions after Cuba strike',
+          "Cuban president condemns 'cowardly' US strike ordered by Trump", 'Trump orders new strikes on Iran, Cuba says it is next'):
+    check('no order for another strike on Cuba: ' + t, not after((t, 'Reuters'))['signs'], after((t, 'Reuters'))['signs'])
+OUT = (('Cuba orders U.S. diplomats to leave as it severs remaining ties', 'NBC 6 South Florida'), ('Cuba rompe relaciones con Estados Unidos y ordena la salida de sus diplom\u00e1ticos', 'CiberCuba'))
+check('Cuba sends the US diplomats home: no sign of a strike', not after(*OUT)['signs'], after(*OUT)['signs'])
+check('the US takes its own staff out: a sign', 'diplomats' in after(('US orders embassy staff to leave Cuba', 'Reuters'), ('US evacuates embassy in Havana', 'CNN'))['signs'])
+import cuba_scenario_watch as W
+
+
+def talks(t):
+    return bool(W._grade_signals([item(t, 'Reuters', '2026-12-28T12:00:00+00:00')], [W.US_OFFRAMP])[0]['items'])
+
+
+# Written for this test.
+for want, group in ((True, (
+    'US ready for talks with Cuba despite severed ties',
+    'Mexico offers to mediate between US and Cuba after Havana breaks ties',
+    'Trump says he is open to talks with Cuba after Havana severs diplomatic relations',
+    'Pope calls for dialogue between US and Cuba after break in ties, as Cuba cuts diplomatic ties',
+    'México ofrece mediación entre Cuba y Estados Unidos tras la ruptura de relaciones',
+    'Brasil pide diálogo a EEUU y Cuba tras ruptura de relaciones',
+    'US-Cuba talks to resume in Mexico after Havana expels diplomats',
+    'Cuba rompe relaciones con EEUU pero dice estar dispuesta al diálogo',
+    'Trump says Cuba wants talks after US strikes',
+)), (False, (
+    'Cuba severs ties, ends dialogue with US',
+    'Cuba severs ties with US, rejects talks',
+    'Cuba severs ties with US and refuses to hold talks',
+    'Cuba expels US diplomats, not ready for talks',
+    'Cuba rompe relaciones con EEUU y rechaza el diálogo',
+    'Cuba orders U.S. diplomats to leave as it severs remaining ties, talks collapse',
+    'Cuba announces it is severing diplomatic relations and orders US diplomatic personnel to leave, ending dialogue',
+    'Cuba severs ties with US, says no to talks',
+    'Cuba severs ties with US after talks fail',
+))):
+    for t in group:
+        check('%s: %s' % ('talks' if want else 'not talks', t), talks(t) == want)
+for want, group in ((True, (
+    'US orders embassy staff to leave Cuba',
+    'State Department orders evacuation of US embassy in Havana',
+    'Estados Unidos evacua su embajada en La Habana',
+    'US embassy in Cuba orders staff to leave',
+    'US diplomats ordered to leave Cuba by State Department',
+    'Spain to evacuate embassy staff from Cuba after US strike',
+    'Trinidad and Tobago withdraws diplomats from Cuba',
+    'Canada tells embassy staff to leave Cuba',
+    'US diplomats leave Cuba as State Department shuts embassy',
+)), (False, (
+    'US diplomats told to leave Cuba by Havana',
+    'US embassy staff given 48 hours to leave Cuba',
+    'US diplomats ordered to leave Cuba by Havana',
+    'American diplomats must leave Cuba, Havana says',
+    'US diplomats have 72 hours to leave Havana',
+    'Diplomáticos de EEUU tienen 72 horas para salir de Cuba',
+    'US embassy staff ordered out of Havana by the Cuban government to leave within days',
+    'US diplomats asked to leave Cuba by the Cuban government',
+    'Havana gives US embassy staff 48 hours to leave',
+    'Cuba closes US embassy in Havana',
+    'US diplomats leave Cuba after Havana severs ties',
+    'US diplomats given a week to leave Cuba',
+    'Personal de la embajada de EEUU debe abandonar Cuba en 72 horas, dice La Habana',
+))):
+    for t in group:
+        check('%s: %s' % ('a sign' if want else 'no sign', t), bool(S.diplomats(S.fold(t), S.CUBA)) == want)
 AGAIN = (('Pentagon prepares further strikes on Cuba, officials say', 'Reuters'), ('Trump weighs second strike on Cuba after Havana attack', 'CNN'))
 check('a plan for another strike still counts: L3', after(*AGAIN)['level'] == 3, after(*AGAIN)['signs'])
 b = after(DEPLOYED, ('US tankers fly to Florida near Cuba after the strike', 'EFE'), *AGAIN)['banner']

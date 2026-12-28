@@ -205,6 +205,19 @@ _TALKS = _terms(['talks', 'dialogue', 'negotiat', 'mediat', 'back channel', 'dia
                  'conversaciones', 'mediacion', 'conversas', 'negociacao', 'переговор', 'диалог',
                  'посредн', '谈判', '对话', '斡旋'])
 
+# Ties cut, diplomats thrown out: the end of a channel, not talks.
+_BREAK = _terms(['severing diplomatic', 'severs diplomatic', 'severs ties', 'severs remaining ties', 'severed ties', 'severance of diplomatic', 'cuts diplomatic', 'breaks diplomatic',
+                 'cuts ties', 'breaks ties', 'breaks off relations', 'diplomats to leave', 'diplomatic personnel to leave', 'diplomats out', 'expels', 'rompe relaciones', 'rompe las relaciones',
+                 'ruptura de relaciones', 'expulsa', 'expulsion de', 'разрыв дип', 'разрывает дип', 'разорвал', '断交'])
+
+# An offer, a start or a call for talks: it counts also in a story that mentions the break.
+_TALK = r'(?:talks|dialogue|negotiat\w*|mediat\w*|dialogo|negociac\w*|negociar|conversaciones|mediacion|mediar|dialogar|переговор\w*|диалог\w*)'
+_REFUSED = re.compile(r'\b(?:no|not|never|refus\w*|reject\w*|rul\w+ out|end(?:s|ed|ing)?|halt\w*|suspend\w*|cancel\w*|rechaza\w*|descarta\w*|suspende\w*|sin|отказ\w*)(?: \w+){0,4} ' + _TALK + r'\b')
+_OFFER = re.compile(
+    r'\b(?:ready|open|willing|offer\w*|propos\w*|calls?|called|calling|urg\w+|appeal\w*|wants?|seeks?|push\w*|agree\w*|start\w*|begin\w*|began|resum\w*|hold\w*|host\w*|invit\w*|try|tries|return'
+    r'|ofrece\w*|propone\w*|pide\w*|llama\w*|insta\w*|dispuest\w*|abiert\w*|busca\w*|quiere\w*|inicia\w*|reanuda\w*|acuerda\w*|готов\w*|предлага\w*|призва\w*|начал\w*)'
+    r'(?: \w+){0,5} ' + _TALK + r'\b|\b' + _TALK + r' (?:to )?(?:begin|start|resume|continue|go on|are on|under way|underway|possible|comienzan|continuan|siguen|empiezan)\b')
+
 US_SIGNALS = [
     {'id': 'gitmo_buildup', 'label': 'US troop build-up at Guantanamo',
      'combos': [(_GTMO, _TROOPS, _BUILD)]},
@@ -222,7 +235,7 @@ US_SIGNALS = [
      'combos': [(_SHIPS, CUBA, US)]},
 ]
 US_OFFRAMP = {'id': 'talks', 'label': 'Talks, mediation or an off-ramp',
-              'combos': [(_TALKS, CUBA, US)]}
+              'combos': [(_TALKS, CUBA, US)], 'not': _BREAK}
 
 
 # ─────────────────────────────────────────────────────────────────────────
@@ -600,7 +613,7 @@ def _grade_signals(articles, signals):
     for a in articles:
         t = _text(a)
         for s in signals:
-            if not _combo_hit(t, s['combos']):
+            if not _combo_hit(t, s['combos']) or (_any(t, s.get('not') or ()) and not _OFFER.search(_REFUSED.sub(' ', t))):
                 continue
             if s.get('statement'):
                 rec = said.setdefault(s['id'], {'o': set(), 'soc': set(), 'items': []})

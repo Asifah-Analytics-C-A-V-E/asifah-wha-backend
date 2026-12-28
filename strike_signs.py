@@ -1,6 +1,7 @@
 """
 strike_signs.py -- Asifah Analytics -- SHARED MODULE: reported signs that one country prepares to strike another
 v1.0.0 -- 28 December 2026
+v1.0.2 -- 28 December 2026: an order for another strike is a plan. The country's own expulsion of diplomats is no sign
 v1.0.1 -- 28 December 2026: after a strike, news of that strike is not a sign of the next one
 
 WHY IT EXISTS
@@ -49,7 +50,7 @@ import re
 import unicodedata
 from datetime import datetime, timedelta, timezone
 
-__version__ = '1.0.1'
+__version__ = '1.0.2'
 
 DAYS = 7
 CONFIRM = 2
@@ -168,6 +169,15 @@ _OUT_NOT = re.compile(
     r"\b(?:expel\w*|expuls\w*|persona non grata|kicks? out|orders? (?:\d+ |\w+ )?(?:cuban|russian|iranian|venezuelan|chinese|israeli|its|all) diplomats|visas?|reopen\w*|resum\w+|reabre\w*|reanuda\w*|returns?|attack on (?:the )?embassy|sonic|havana syndrome|"
     r"myster\w+ (?:illness\w*|ailments?)|recruit\w*|budget|worldwide|1[89]\d\d|20[01]\d|years? ago|anniversar\w*|quito|ecuador|denies|niega|not (?:closing|leaving|evacuating)|no plans?|remains? open|sigue abierta|(?:hurricane|huracan|earthquake))\b|[?\u00bf]")
 
+_THROWS_OUT = (r"\b(?:expel\w*|expuls\w*|(?:sever\w*|cut(?:s|ting)?|break(?:s|ing)?|broke|end(?:s|ed|ing)?)(?: \w+){0,3} (?:ties|relations)|"
+               r"(?:romp\w+|corta\w*|ruptura)(?: \w+){0,3} (?:relaciones|lazos|vinculos))\b|разрыва\w* (?:дип\w* )?отношен\w*|разорва\w* (?:дип\w* )?отношен\w*|высыла\w*|断交|驱逐")
+_HOST_ACTS = r"(?:'s)?(?: (?:government|regime|foreign ministry|gobierno|regimen))? (?:to )?(?:orders?|ordered|tells?|told|gives?|gave|demands?|asks?|closes?|closed|shuts?|kicks?|ordena\w*|ordeno|exige\w*|pide\w*|cierra\w*|da)\b"
+# "told to leave Cuba by Havana", "given 48 hours to leave". "Ordered to leave Cuba" alone can be Washington's order to its own staff.
+_LEAVE = r"(?:leave|depart|go|get out|out of|salir|irse|abandonar|marcharse)\b"
+_HOURS = r"\b(?:(?:\d+|[a-z-]+) (?:hours?|days?)(?: [\w'-]+){0,2} (?:to )?|(?:\d+|[a-z-]+) (?:horas|dias)(?: [\w'-]+){0,2} para )" + _LEAVE + \
+         r"|\bgiven (?:a|one|two|until)\b(?: [\w'-]+){1,4} to " + _LEAVE + r"|\b(?:leave|salir de|abandonar) [\w ]{3,20} (?:within|in|en) (?:\d+|[a-z-]+) (?:hours|days|horas|dias)\b"
+_TOLD = r"\b(?:told|ordered|asked|instructed|forced|must|have to|given|deben|debe|obligad\w+|tendran que)\b(?: [\w'-]+){0,6}? " + _LEAVE
+
 
 # ── Small helpers ────────────────────────────────────────────────────────
 _SPLIT = re.compile(r"\b(?:as|amid|while|after|despite|before|in case|if|mientras|tras|ante|en medio de|cuando|en plena|al tiempo que|alors que)\b|[;|]|: | - | \u2013 | \u2014 |, (?=(?:including|as|while|report|segun)\b)")
@@ -265,6 +275,14 @@ _LOOSE = re.compile(r"\b(?:planned|prepared|weighed|considered|brief(?:s|ed|ing)
                     r"look(?:s|ed|ing)? at|explor(?:es|ing)|scenarios?|drew up|laid (?:the )?groundwork|groundwork|stepped up|intensif\w+|"
                     r"planead[oa]s?|planificad[oa]s?|preparad[oa]s?|evalua\w*|analiza\w*|estudia\w*|escenarios?)\b")
 
+# An order for another strike is the strongest plan there is. It must be for a new strike: "Trump orders strike on
+# Cuba" on the day of a strike speaks of the one that was.
+_ORDER = re.compile(r"\b(?:orders?|ordered|ordering|authoriz\w+|authoris\w+|approv(?:es|ed|ing)|green-?lights?|green-?lit|gives? (?:the )?(?:green light|go-ahead|order)|signs? off on|"
+                    r"ordena\w*|ordeno|autoriza\w*|autorizo|aprueba\w*|aprobo|da (?:luz verde|la orden))\b(?! by\b)(?: (?!no\b|not\b)[\w.'-]+){0,4}? "
+                    r"(?:more|further|second|another|new|additional|fresh|renewed|wider|broader|mas|nuev[oa]s?|otr[oa]s?|segund[oa]|adicional\w*)(?: [\w.'-]+){0,2}? "
+                    r"(?:air ?strikes?|strikes?|attacks?|bombings?|raids?|ataques?|bombardeos?)\b"
+                    r"|\b(?:ordena\w*|ordeno|autoriza\w*|autorizo|aprueba\w*|aprobo)(?: [\w.'-]+){0,3}? (?:ataques?|bombardeos?) (?:adicionales?|nuevos)\b")
+
 
 def planning(text, profile, struck=False):
     """'report' when the headline itself reports the actor's plan against the country, 'aside' when it only
@@ -285,6 +303,12 @@ def planning(text, profile, struck=False):
     if not (asked or re.search(there, text)) or _OFF.search(text) or _NOT_NEWS.search(text) or _ASKS.search(text) or re.search(_OTHERS, text) or _POLITICS.search(parts[0]) \
             or re.search(there + _OWN_PLAN, text):
         return ''
+    order = _ORDER.search(text) if struck and re.search(actor['rx'] + '|' + actor['official'], text) else None
+    if order:
+        # "orders new strikes on Iran, Cuba reacts" is an order against Iran.
+        at = re.match(r" (?:on|against|in|at|contra|en|a|sobre)((?: (?!as\b|while\b|after\b|amid\b|mientras\b|tras\b)[\w.'-]+){1,5})", text[order.end():])
+        if not at or re.search(there, at.group(1)):
+            return 'report'
     who, hard, plan = re.compile(actor['rx'] + '|' + actor['official']), re.compile(_FORCE), re.compile(_PLAN)
     armed = _ARMED.search(text)
 
@@ -345,6 +369,11 @@ def diplomats(text, profile):
     # The country's own diplomats abroad are another story.
     if re.search(r"\b(?:%s) (?:embass\w+|diplomats?|ambassador|consulate)\b" % profile.get('people', 'xxx'), text) or \
             re.search(r"\b(?:embajada|diplomatic\w+|embajador) (?:cuban[oa]s?|de %s en)\b" % profile.get('id', 'xxx'), text):
+        return ''
+    # The country throws them out, or breaks ties: its own act, not a sign that the other side prepares a strike.
+    there = _there(profile)
+    if re.search(_THROWS_OUT, text) or re.search(r"(?<!\bin )(?<!\ben )(?<!\bfrom )" + there + _HOST_ACTS, text) or re.search(_HOURS, text) or \
+            re.search(_TOLD, text) and re.search(r"\b(?:by|por) (?:the )?" + there + r"|" + there + r"(?:'s \w+(?: \w+)?)? (?:says?|said|announces?|dice|anuncia)\b", text):
         return ''
     return 'report' if re.search(_POST, text) and re.search(_OUT, text) else ''
 
