@@ -2,6 +2,7 @@
 colombia_hold.py -- Asifah Analytics -- WHA backend
 v1.0.0 -- 26 December 2026
 v1.1.0 -- 28 December 2026 -- the four events that take Colombia to L5
+v1.2.0 -- 28 December 2026 -- a follow-up or a retelling of an attack on a leader is not a new attack
 
 COLOMBIA'S LEVEL RULES
 
@@ -59,7 +60,7 @@ import act_watch as W
 import armed_groups as G
 from haiti_hold import _backed, _day, _headline, _ts, fold
 
-__version__ = '1.1.0'
+__version__ = '1.2.0'   # Dec 28 2026: a follow-up or a retelling of an attack on a leader is not a new attack
 
 KEY = 'colombia:hold_state'
 RESTING_LEVEL = 3
@@ -142,6 +143,50 @@ _LEADER_RX = [_c(r"\b(?:attack|attempt|assassination attempt|drone attack|bomb|a
               _c(_LEADER + r"\b(?:'s (?:helicopter|convoy|motorcade|plane))?[^?]{0,30}?\b(?:survives?|survived|escapes?|escaped|targeted|attacked|shot|wounded|killed|sobrevive|sale ileso|salio ileso|ileso|herido|asesinado|victima de (?:un )?atentado)\b")]
 _NOT_LEADER = _c(r"\bverbal\w*|\bcritic\w*|\bopposition attacks\b|\bvows?\b|\bpromet\w*|\bcondemn\w*|\bcondena\w*|\border(?:s|ed)?\b|\bordena\w*|\binvestiga\w*|\bcaptur\w*|\barrest\w*|\bcarcel\b|\bjail\w*|\bprison\b|\bextradi\w*|\bcharged\b|\bimputa\w*|\bsays?\b|\bdice\b|\bfiscal\w*")
 
+# Dec 28 2026: a follow-up is not a new attack. On Dec 27 and 28 the leader line lit again from
+# "Colombia Deploys Troops After Drone Attack Targeting President" and from a spokesman who blamed
+# FARC dissidents for the Pasto attack. Both tell of the attack of Dec 9.
+#   * The leader is the one hurt, killed or who escaped: that is the attack itself, whatever
+#     follows "after" ("Colombian president killed after bomb attack in Cali").
+#   * Otherwise a headline that tells what came after an attack ("after", "tras"), who did it
+#     ("blames", "atribuye", "culprits") or what was offered for them ("reward") is a follow-up,
+#     unless "second", "new" or "another" stands beside the attack word.
+#   * An attack already known (KNOWN_LEADER_ATTACKS, and each attack that two outlets confirmed,
+#     saved by state()) is old news once 7 days have passed: a headline that names its place is a
+#     retelling, unless it says that the attack is a new one. After 60 days the place is forgotten.
+# "Assassination attempt" is an event, not a hedge.
+_ATTEMPT = _c(r"\bassassination attempts?\b|\battempts? on (?:the )?(?:[\w'-]+ )?(?:life|president\w*)\b|\bintentos? de (?:asesinato|magnicidio)\b")
+_VICTIM = _c(_LEADER + r"\b(?:'s (?:helicopter|convoy|motorcade|plane|car))?[^?]{0,20}?\b(?:survives?|survived|escapes?|escaped|wounded|injured|hurt|killed|dies|died|dead|"
+             r"shot|unhurt|unharmed|sobrevive|sobrevivio|sale ileso|salio ileso|ilesos?|ilesa|herid[oa]s?|muere|murio|asesinad[oa])\b")
+_FOLLOW_UP = _c(r"\b(?:after|following|in the wake of|tras|despues de(?:l)?|luego de(?:l)?)\b(?: (?:the|a|an|el|la|un|una|los|las))?(?: [\w'-]+){0,2}? "
+                r"(?:attacks?|attempts?|assassination attempts?|bombings?|atentados?|ataques?)\b"
+                r"|\battribut\w*|\batribu\w*|\bblam\w*|\bculpa\w*|\bculprits?\b|\bperpetrators?\b|\bresponsabiliza\w*|\bresponsible for\b|\bresponsables?\b"
+                r"|\bautores?\b|\bmanhunt\b|\bhunt\w*|\brewards?\b|\brecompensa\w*|\bdetails?\b|\bdetalles?\b")
+_NEW_ATTACK = _c(r"\b(?:second|third|another|new|fresh|otro|otra|nuevo|nueva|segundo|segunda|tercer\w*)\s+(?:(?:drone|bomb|car[- ]bomb|explosive|armed|gun)\s+)?"
+                 r"(?:attacks?|assassination attempts?|bombings?|atentados?|ataques?)\b|\b(?:atentados?|ataques?)\s+(?:con dron(?:es)?\s+)?(?:nuevos?|de nuevo)\b|\bagain\b|\bde nuevo\b")
+# The attacks on a leader that the page already knows: (day, places named in its reports).
+KNOWN_LEADER_ATTACKS = (('2026-12-09', ('pasto',)),)          # the drone attack on the president's helicopter
+OLD_AFTER_DAYS = 7
+FORGET_AFTER_DAYS = 60
+_saved_attacks = []                                            # filled by state() from Redis
+
+
+def _places(t):
+    return sorted({m.group(0) for m in _HERE.finditer(t) if not m.group(0).startswith('colombia')})
+
+
+def _retelling(t, now):
+    """True when the headline names the place of a leader attack that is 7 to 60 days old."""
+    for day, places in tuple(KNOWN_LEADER_ATTACKS) + tuple(_saved_attacks):
+        try:
+            d = datetime.fromisoformat(str(day)[:10]).replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+        age = now - d
+        if timedelta(days=OLD_AFTER_DAYS) < age <= timedelta(days=FORGET_AFTER_DAYS) and any(
+                re.search(r"\b%s\b" % re.escape(p), t) for p in places):
+            return True
+    return False
 
 def us_strike(title):
     """'approved', 'against', 'unclear' or None: does this headline report a US strike
@@ -175,9 +220,17 @@ def border(title):
                 or re.search(r"\b" + _FIGHT + r"\b[^?]{0,25}(?:between|entre)[^?]{0,15}(?:" + _CO_F + r"[^?]{0,15}" + _VE_F + '|' + _VE_F + r"[^?]{0,15}" + _CO_F + ')', t))
 
 
-def leader(title):
-    t = fold(title)
-    return bool(_HERE.search(t) or 'espriella' in t) and not _HEDGE.search(t) and not _DENY.search(t) and not G._OLD.search(t) and not _NOT_LEADER.search(t) and any(rx.search(t) for rx in _LEADER_RX)
+def leader(title, now=None):
+    t = _ATTEMPT.sub('atentado', fold(title))
+    if not (_HERE.search(t) or 'espriella' in t) or _HEDGE.search(t) or _DENY.search(t) or G._OLD.search(t) or _NOT_LEADER.search(t):
+        return False
+    victim = bool(_VICTIM.search(t))
+    new = bool(_NEW_ATTACK.search(t))
+    if not victim and not new and _FOLLOW_UP.search(t):
+        return False                                  # what came after an attack, or who did it
+    if not (victim or any(rx.search(t) for rx in _LEADER_RX)):
+        return False
+    return new or not _retelling(t, now or datetime.now(timezone.utc))
 
 
 def mass(title):
@@ -366,7 +419,7 @@ def read(articles, now=None):
         k = us_strike(t)
         if k:
             out[{'against': 'us', 'approved': 'us_ok', 'unclear': 'us_unclear'}[k]].append(a)
-        for name, fn in (('city', city), ('border', border), ('mass', mass), ('leader', leader), ('truce', truce)):
+        for name, fn in (('city', city), ('border', border), ('mass', mass), ('leader', lambda x: leader(x, now)), ('truce', truce)):
             if fn(t):
                 out[name].append(a)
     out['days'], out['day_outlets'] = G.attack_days([(a, t) for a, t in pairs if _HERE.search(fold(t)) or re.search(_GROUP, fold(t))], now, banner_gate._item_time)
@@ -395,6 +448,7 @@ def state(articles, redis_get, redis_set, now=None):
     try:
         record = redis_get(KEY)
         record = dict(record) if isinstance(record, dict) else {}
+        _saved_attacks[:] = [(str(x.get('day')), tuple(x.get('places') or ())) for x in record.get('leader_attacks') or [] if isinstance(x, dict)]
         r = read(articles, now)
         info['us_strike'] = us_view(articles, now)
         info['attack_days'] = len(r['days'])
@@ -422,6 +476,11 @@ def state(articles, redis_get, redis_set, now=None):
         loud = _backed(r['mass'], now) if r['mass'] else None
         for k in ('mass', 'leader'):
             hit = (loud if k == 'mass' else _backed(r[k], now)) if r[k] else None
+            if hit and k == 'leader':                    # remember where it happened, so a retelling is not new
+                day, places = hit[0].date().isoformat(), _places(fold(_headline(hit[1])))
+                saved_list = [x for x in record.get('leader_attacks') or [] if isinstance(x, dict) and x.get('day') != day]
+                if places:
+                    record['leader_attacks'] = (saved_list + [{'day': day, 'places': places}])[-10:]
             if hit:
                 info['l3_events'].append({'id': k, 'says': L3_SAYS[k], 'title': str(hit[1].get('title') or '')[:200],
                                           'source': str(hit[1].get('source') or ''), 'url': str(hit[1].get('url') or ''), 'published': hit[0].isoformat()})
