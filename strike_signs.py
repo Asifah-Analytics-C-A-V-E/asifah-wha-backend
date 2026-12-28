@@ -1,6 +1,7 @@
 """
 strike_signs.py -- Asifah Analytics -- SHARED MODULE: reported signs that one country prepares to strike another
 v1.0.0 -- 28 December 2026
+v1.0.2 -- 28 December 2026: an order for another strike is a plan
 v1.0.1 -- 28 December 2026: after a strike, news of that strike is not a sign of the next one
 
 WHY IT EXISTS
@@ -49,7 +50,7 @@ import re
 import unicodedata
 from datetime import datetime, timedelta, timezone
 
-__version__ = '1.0.1'
+__version__ = '1.0.2'
 
 DAYS = 7
 CONFIRM = 2
@@ -265,6 +266,14 @@ _LOOSE = re.compile(r"\b(?:planned|prepared|weighed|considered|brief(?:s|ed|ing)
                     r"look(?:s|ed|ing)? at|explor(?:es|ing)|scenarios?|drew up|laid (?:the )?groundwork|groundwork|stepped up|intensif\w+|"
                     r"planead[oa]s?|planificad[oa]s?|preparad[oa]s?|evalua\w*|analiza\w*|estudia\w*|escenarios?)\b")
 
+# An order for another strike is the strongest plan there is. It must be for a new strike: "Trump orders strike on
+# Cuba" on the day of a strike speaks of the one that was.
+_ORDER = re.compile(r"\b(?:orders?|ordered|ordering|authoriz\w+|authoris\w+|approv(?:es|ed|ing)|green-?lights?|green-?lit|gives? (?:the )?(?:green light|go-ahead|order)|signs? off on|"
+                    r"ordena\w*|ordeno|autoriza\w*|autorizo|aprueba\w*|aprobo|da (?:luz verde|la orden))\b(?! by\b)(?: (?!no\b|not\b)[\w.'-]+){0,4}? "
+                    r"(?:more|further|second|another|new|additional|fresh|renewed|wider|broader|mas|nuev[oa]s?|otr[oa]s?|segund[oa]|adicional\w*)(?: [\w.'-]+){0,2}? "
+                    r"(?:air ?strikes?|strikes?|attacks?|bombings?|raids?|ataques?|bombardeos?)\b"
+                    r"|\b(?:ordena\w*|ordeno|autoriza\w*|autorizo|aprueba\w*|aprobo)(?: [\w.'-]+){0,3}? (?:ataques?|bombardeos?) (?:adicionales?|nuevos)\b")
+
 
 def planning(text, profile, struck=False):
     """'report' when the headline itself reports the actor's plan against the country, 'aside' when it only
@@ -285,6 +294,12 @@ def planning(text, profile, struck=False):
     if not (asked or re.search(there, text)) or _OFF.search(text) or _NOT_NEWS.search(text) or _ASKS.search(text) or re.search(_OTHERS, text) or _POLITICS.search(parts[0]) \
             or re.search(there + _OWN_PLAN, text):
         return ''
+    order = _ORDER.search(text) if struck and re.search(actor['rx'] + '|' + actor['official'], text) else None
+    if order:
+        # "orders new strikes on Iran, Cuba reacts" is an order against Iran.
+        at = re.match(r" (?:on|against|in|at|contra|en|a|sobre)((?: (?!as\b|while\b|after\b|amid\b|mientras\b|tras\b)[\w.'-]+){1,5})", text[order.end():])
+        if not at or re.search(there, at.group(1)):
+            return 'report'
     who, hard, plan = re.compile(actor['rx'] + '|' + actor['official']), re.compile(_FORCE), re.compile(_PLAN)
     armed = _ARMED.search(text)
 

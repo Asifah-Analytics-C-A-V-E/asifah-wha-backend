@@ -129,6 +129,14 @@ r = after(DEPLOYED, *LOOKS_BACK)
 check('the first scan after the strike: one report on aircraft, L2, no banner', list(r['signs']) == ['aircraft'] and r['level'] == 2 and r['banner'] is None, (r['signs'].keys(), r['level']))
 r = after(('Pentagon briefs Congress on Cuba strike', 'Reuters'), ('White House reviews planned Cuba strike, officials say', 'CNN'))
 check('a briefing on the strike that was: nothing', not r['signs'], r['signs'])
+ORDER = (('Trump orders new strikes on Cuba drone sites', 'Reuters'), ('Trump ordena nuevos ataques contra Cuba', 'EFE'))
+r = after(*ORDER)
+check('an order for a new strike is planning, L3 at most', r['level'] == 3 and list(r['signs']) == ['planning'], r['signs'])
+check('one report of it: L2', after(*ORDER[:1])['level'] == 2)
+for t in ('Trump orders US military strike against Cuba after months of pressure', 'Trump orders no more strikes on Cuba', 'Trump cancels order for new strikes on Cuba',
+          'Trump denies he ordered new strikes on Cuba', 'Judge orders new hearing on Cuba strike', 'Trump orders new sanctions after Cuba strike',
+          "Cuban president condemns 'cowardly' US strike ordered by Trump", 'Trump orders new strikes on Iran, Cuba says it is next'):
+    check('no order for another strike on Cuba: ' + t, not after((t, 'Reuters'))['signs'], after((t, 'Reuters'))['signs'])
 AGAIN = (('Pentagon prepares further strikes on Cuba, officials say', 'Reuters'), ('Trump weighs second strike on Cuba after Havana attack', 'CNN'))
 check('a plan for another strike still counts: L3', after(*AGAIN)['level'] == 3, after(*AGAIN)['signs'])
 b = after(DEPLOYED, ('US tankers fly to Florida near Cuba after the strike', 'EFE'), *AGAIN)['banner']
