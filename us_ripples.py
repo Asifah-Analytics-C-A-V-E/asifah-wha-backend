@@ -112,7 +112,7 @@ _WORLD = {
     'Ukraine': 'Ukrainian|Ukrainians|Kyiv|Kiev|Kharkiv|Odesa|Donetsk|Zelensky|Zelenskyy|Crimea',
     'the United Arab Emirates': 'UAE|Emirati|Dubai|Abu Dhabi|Fujairah', 'Uruguay': 'Uruguayan|Montevideo', 'Uzbekistan': 'Uzbek|Tashkent',
     'Venezuela': 'Venezuelan|Venezuelans|Caracas|Maduro', 'Vietnam': 'Vietnamese|Hanoi',
-    'Yemen': 'Yemeni|Yemenis|Sanaa|Sana\u2019a|Sana\'a|Houthi|Houthis|Taiz|Hodeidah|Aden',
+    'Yemen': 'Yemeni|Yemenis|Sanaa|Sana\u2019a|Sana\'a|Houthi|Houthis|Taiz|Hodeidah|Aden|Marib|Mocha|(?:al-|Al-)?Makha',
     'Zambia': 'Zambian|Lusaka', 'Zimbabwe': 'Zimbabwean|Harare',
     'the Strait of Hormuz': 'Hormuz', 'the Red Sea': 'Bab al-Mandab|Bab el-Mandeb', 'the South China Sea': 'Scarborough Shoal',
 }
@@ -125,7 +125,7 @@ for _name, _more in _WORLD.items():
     _PLACE_RX[_name] = re.compile(r'\b(?:%s)\b' % '|'.join(_own + [_more]) if not _more.endswith('.') else _more)
 # "New Mexico", "Mexico, Missouri" and "Lebanon, Tennessee" are in the US.
 _US_NAMESAKE = re.compile(r"\bNew Mexico\b|\b[A-Z][a-z]+(?: [A-Z][a-z]+)?, (?:%s|D\.C\.)\b|\b(?:Little|Fort|Mount) [A-Z][a-z]+\b" % _STATES)
-_AT = re.compile(r"(?:^\W*\w+\s+on|\b(?:strikes?|attacks?|raids?|assaults?|bombings?|shelling|blockade|embargo|fire|barrage)\s+on|\b(?:in|at|near|outside|across|off|inside|hits?|rocks?|strikes?|grips?))\s+(?:the |a |an |its |central |northern |southern |eastern |western |downtown |occupied )*$", re.I)
+_AT = re.compile(r"(?:^\W*\w+\s+on|\b(?:(?:air ?)?strikes?|attacks?|raids?|assaults?|bombings?|shelling|blockade|embargo|fire|barrage)\s+on|\b(?:missiles?|drones?|jets|warplanes?|rockets?)\s+over|\b(?:in|at|near|outside|across|off|inside|hits?|rocks?|strikes?|grips?))\s+(?:the |a |an |its |central |northern |southern |eastern |western |south |north |east |west |downtown |occupied )*$", re.I)
 
 
 def text_of(article):
@@ -282,7 +282,7 @@ _KINDS = {
                              r"\b(?:government|president|prime minister|Netanyahu)\b.{0,80}\b(?:riots?|rioters|protest(?:s|ers)?|clashes)\b|"
                              r"\bpro-Netanyahu\b.{0,80}\b(?:riots?|rally|protest)", re.I),
     'war': re.compile(r"\b(?:air ?)?strikes?\b|\bstruck\b|\battack(?:s|ed)?\b|\binva(?:des?|ded|sion)\b|\bbombard|"
-                      r"\b(?:missiles?|drones?|rockets?|jets|warplanes)\b.{0,50}\b(?:hits?|struck|fired?|fires|launch(?:es|ed)?|kill(?:s|ed)?|down(?:s|ed)|shot down|barrage|targets?|intercept\w*|injur\w+|wound\w*|crash\w*|explod\w+|violat\w+)\b|"
+                      r"\b(?:missiles?|drones?|rockets?|jets|warplanes)\b.{0,50}\b(?:hits?|struck|fired?|fires|launch(?:es|ed)?|kill(?:s|ed)?|down(?:s|ed)|shot down|barrage|targets?|intercept\w*|injur\w+|wound\w*|crash\w*|explod\w+|violat\w+|bomb(?:s|ed)?|land(?:s|ed)?)\b|"
                       r"\b(?:fires?|fired|launch(?:es|ed)?|downs?|downed|shoots? down|shot down|intercepts?|intercepted|barrage of)\b.{0,40}\b(?:missiles?|drones?|rockets?)\b|\bceasefire (?:ends|collapses?|breaks)|"
                       r"\bat war\b|\bblockade\b", re.I),
     'nuclear': re.compile(r"\bnuclear (?:test|weapon|warhead|strike)|\bICBM\b|\bballistic missile", re.I),
@@ -295,6 +295,14 @@ _KINDS = {
 # An ally's line needs an attack by another state, or heavy weapons. A crime there is not a ripple.
 _ALLIES = {'South Korea', 'Japan', 'Philippines', 'Poland', 'Lithuania', 'Latvia', 'Estonia', 'Romania'}
 _HEAVY = re.compile(r"\b(?:missiles?|drones?|rockets?|air ?strikes?|warplanes?|warships?|invasion|invades?|blockade|troops)\b", re.I)
+# "Israeli airstrikes on Beirut", "a Saudi airstrike in Yemen": this country attacks. Its reason speaks of an attack on it.
+_HOSTS = _ALLIES | {'Israel', 'Saudi Arabia', 'Kuwait', 'Bahrain', 'Qatar', 'the United Arab Emirates', 'Jordan', 'Iraq'}
+_ATTACKS = re.compile(r"(?:'s|\u2019s)?\s+(?:[\w-]+\s+)?(?:(?:air ?)?strikes?|airstrikes?|air ?force|shelling|bombardment|bombing|raids?|warplanes?|jets|drones?|missiles?|fire|army|forces|military|troops|navy)\b", re.I)
+_BLOW = re.compile(r"(?:'s|\u2019s)?\s+(?:[\w-]+\s+)?(?:(?:air ?)?strikes?|shelling|bombardment|bombing|raids?|missiles?|drones?|rockets?)\b", re.I)
+# "Saudi forces shoot down drones", "Japanese troops hurt": this country is the one under attack.
+_DEFENDS = re.compile(r"\b(?:shoots? down|shot down|downs|downed|intercept\w*|repels?|defends?|under attack|(?:troops|forces|soldiers|army) (?:hurt|killed|wounded|hit|injured|attacked))\b", re.I)
+# Old attacks told as background are no event: "drones that were used to attack US forces".
+_BACKGROUND = re.compile(r"\bused to (?:attack|strike|hit|target|kill)\b", re.I)
 REASONS_AS_OF = '2026-12-28'        # the page prints it; read the reasons again when a war or a government changes
 # Which events in which country could change a US decision, and why. Plain words: a page prints them.
 _WAR_ALLY = '%s is a US ally. An attack on it could bring in US forces.'
@@ -356,7 +364,7 @@ _EFFECT = re.compile('|'.join([
     r"\b%s\s+(?:warships?|warplanes?|jets|bombers?|drones?|missiles?|forces|troops|marines?)\s+(?:strikes?|struck|hits?|bomb(?:s|ed)?|attack(?:s|ed)?|raid(?:s|ed)?|sink|sank|seized?|kill(?:s|ed)?)\b" % _USA,
     r"\b%s\s.{0,60}\bmilitary strikes on\b" % _USA,
     r"\b(?:hit|hits|struck|strikes?|attack(?:s|ed)?|kill(?:s|ed)?|wound(?:s|ed)?)\b.{0,40}\b%s\s+(?:[\w-]+\s+){0,2}?%s" % (_USA, _OURS),
-    r"\b%s\s+(?:[\w-]+\s+){0,2}?%s.{0,50}\b(?:attacked|hit|killed|wounded|injured|shelter|evacuat\w+|closes|closed)\b" % (_USA, _OURS),
+    r"\b%s\s+(?:[\w-]+\s+){0,2}?%s.{0,50}\b(?:attacked|hit|hurt|killed|wounded|injured|shelter|evacuat\w+|closes|closed)\b" % (_USA, _OURS),
     r"\bAmericans?\b.{0,40}\b(?:killed|wounded|kidnapped|detained|evacuated?|shelter)\b",
     r"\b(?:severs?|severed|cuts?|breaks?|broke|ends?)\b.{0,30}\b(?:ties|relations)\b.{0,30}\b%s" % _US,
     r"\b(?:expels?|expelled|orders?)\b.{0,20}\b%s\s+diplomats\b" % _USA,
@@ -364,7 +372,7 @@ _EFFECT = re.compile('|'.join([
 ]), re.I)
 # Talk about what may come is not an effect.
 _NOT_YET = re.compile(r"\b(?:may|might|could|would|if|unless|threatens?|(?<!long-)threatened|threats?|warns? (?:of|against|that)|warned (?:of|against)|against (?:military|a |any |more )|"
-                      r"plans? to|planned|planning|considers?|weighs|ready to|prepares?|urges?|calls? for|no more|rules? out|vows?|den(?:y|ies|ied|ial)|refutes?|disputes?|dismiss(?:es|ed)?|false(?:ly)?|unconfirmed|unproven|rumou?rs?|alleged|calls? off|called off|cancel\w*|averted|anniversary|years? ago|review|report says|exercise|drill)\b", re.I)
+                      r"plans? to|planned|planning|considers?|weighs|ready to|prepares?|urges?|calls? for|no more|rules? out|vows?|den(?:y|ies|ied|ial)|refutes?|disputes?|dismiss(?:es|ed)?|false(?:ly)?|unconfirmed|unproven|rumou?rs?|alleged|calls? off|called off|cancel\w*|averted|(?:Americans?|citizens?|detainees?|hostages?|prisoners?)\b.{0,60}\b(?:released|freed)|(?:releases?|released|frees|freed)\b.{0,40}\b(?:Americans?|detainees?|hostages?|prisoners?)|anniversary|years? ago|review|report says|exercise|drill)\b", re.I)
 
 _SOCIAL = re.compile(r'^(?:telegram|bluesky|reddit|social)\b', re.I)
 
@@ -425,9 +433,17 @@ def _event(article):
     touched = bool(_TOUCHES_US.search(head) or re.search(r'\bAmericans?\b', head))
     effect = bool(_EFFECT.search(head)) and not _NOT_YET.search(head)
     # Where it happened, then the country that is named first. Not every country in the text.
-    order = [s[2] for s in _placed(spots, head)] + [spots[0][2]]
+    if _BACKGROUND.search(head):
+        return None
+    placed = [s[2] for s in _placed(spots, head) if not _BLOW.match(head[s[1]:])]    # not "in a Saudi airstrike"
+    attacks = set() if _DEFENDS.search(head) else {s[2] for s in spots if _ATTACKS.match(head[s[1]:])} - set(placed)
+    order = placed + [spots[0][2]]
+    if spots[0][2] in attacks:                  # "Israeli jets bomb Tyre, Lebanon"
+        order += [s[2] for s in spots]
     for name in dict.fromkeys(order):
         for kind, why in LINKS.get(name, {}).items():
+            if kind != 'government' and name in _HOSTS and name in attacks and len({s[2] for s in spots}) > 1:
+                continue
             if _KINDS[kind].search(head) and (kind != 'war' or not _CRIME.search(head)) and (
                     kind != 'war' or name not in _ALLIES or _HEAVY.search(head) or len({s[2] for s in spots}) > 1):
                 return name, kind, why, touched, effect

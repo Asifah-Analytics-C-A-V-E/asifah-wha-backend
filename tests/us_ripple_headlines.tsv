@@ -225,6 +225,39 @@ us	-	-	n	x.com	Trump fires labor statistics chief again
 us	-	-	n	x.com	Judge halts National Guard deployment in Portland
 abroad	-	-	n	x.com	Sweden teen charged in school knife attack
 unknown	-	-	n	x.com	Trump and Putin to meet next month
+# The ripple headlines of the first live scan, Dec 28 2026, 1:47 PM ET. The line belongs to the country under attack, not to the one that attacks.
+abroad	-	Lebanon	n	Telegram	Israeli airstrikes on Beirut's southern suburbs
+abroad	-	Lebanon	n	Telegram	— The Israeli Air Force (IAF) carried out three airstrikes targeting a residential building in Beirut’s southern suburbs
+abroad	-	-	n	Telegram	At least 3 Yemeni civilians killed, 11 injured in Saudi airstrike targeting workers in al-Makha city, Taiz
+abroad	-	-	n	Bluesky	Nvidia chips were found this year in Iranian drones that were used to attack U.S. forces in the Middle East, as concerns
+abroad	-	Cuba	y	nytimes.com	As Trump Defends U.S. Strikes on Cuba, He Offers Scant Evidence
+# Written with that fix, and 18 new ones after it (12 right on the first run; four were then fixed, and two expected values were wrong)
+abroad	-	-	n	x.com	Two Americans detained in Venezuela released
+abroad	-	Venezuela	y	x.com	Two Americans detained in Venezuela
+abroad	-	Cuba	y	x.com	Pentagon releases video of US strikes on Cuba
+abroad	-	Israel	n	x.com	Missile hits Israeli army base near Haifa
+abroad	-	Lebanon	n	x.com	Israeli drones struck a car in south Lebanon
+abroad	-	Saudi Arabia	n	x.com	Saudi forces shoot down Houthi drones over Jeddah
+abroad	-	Iran	y	x.com	US troops hurt in Iranian missile attack on Jordan base
+abroad	-	-	n	x.com	Israeli strikes in Gaza kill nine
+abroad	-	Lebanon	n	x.com	Israeli warplanes bomb Tyre, Lebanon, for second night
+abroad	-	Israel	n	x.com	Hizballah rocket kills two in northern Israel
+abroad	-	-	n	x.com	Turkish airstrikes hit Kurdish villages in Syria
+abroad	-	Israel	n	x.com	Protesters demand Eisenkot government resign in Tel Aviv
+abroad	-	-	n	x.com	Israeli raid in West Bank town kills three Palestinians
+abroad	-	Iran	n	x.com	Israeli jets bomb Iranian nuclear site at Natanz
+abroad	-	Iraq	n	x.com	Iranian missiles hit Erbil in Iraq
+abroad	-	Kuwait	n	x.com	Kuwaiti forces intercept Iranian drones
+abroad	-	Saudi Arabia	n	x.com	Drones strike Aramco site in Jeddah
+abroad	-	-	n	x.com	Saudi-led raids kill nine near Sanaa
+abroad	-	Cuba	y	x.com	US missiles strike Cuban naval base
+abroad	-	-	n	x.com	Six Americans freed after kidnapping in Mexico
+unknown	-	-	n	x.com	Iran frees two American prisoners
+abroad	-	Iran	y	x.com	US forces attacked by Iranian drones in Gulf
+abroad	-	Israel	n	x.com	Yemen's Houthis fire missile at Israel
+abroad	-	Qatar	n	x.com	Iranian missile lands near base in Qatar
+abroad	-	-	n	x.com	Chips used to strike targets came from China, study says
+abroad	-	Taiwan	n	x.com	Chinese warships fire missiles over Taiwan
 # Sources for two reasons that the page prints (us_ripples.py, LINKS), read Dec 28 2026:
 #   Lebanon, "The US mediates the talks between Israel and Lebanon": The New Arab, Dec 8 2026, newarab.com/news/lebanon-and-israel-resume-us-mediated-talks-thursday-reports
 #   Iran: no typed claim that attacks go on. The page takes that sentence from the live state (us_iran_state.py on the Middle East server).
