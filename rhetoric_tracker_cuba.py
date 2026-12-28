@@ -201,6 +201,7 @@ import time
 import cuba_l4_acts
 import cuba_strike_meaning
 import cuba_us_acts
+import us_cuba_state
 import requests
 import xml.etree.ElementTree as ET
 import urllib.parse
@@ -2157,6 +2158,41 @@ def _us_forces_near_cuba(pool, now=None):
     return out
 
 
+def _outlet_name(a, outlet):
+    """The outlet's own spelling ('Reuters', 'El Pa\u00eds'), when the item has it. outlet_of() gives lower case."""
+    src, tail = a.get('source'), str(a.get('title') or '').rpartition(' - ')
+    names = [tail[2] if tail[0] and len(tail[2]) <= 45 else '', src.get('name') if isinstance(src, dict) else src]
+    names = [n.strip() for n in names if isinstance(n, str) and n.strip()]
+    return next((n for n in names if n.lower() == str(outlet).lower()), names[0] if names and tail[0] else outlet)
+
+
+def _us_cuba_state(pool, saved, now=None):
+    """The US strike as one live state, which the US page reads too (us_cuba_state.py). It moves no level here."""
+    now = now or datetime.now(timezone.utc)
+    rows = [{'kind': cuba_us_acts.attack(t, is_hedged), 'when': article_date(a), 'outlet': o, 'text': t,
+             'title': _headline_only(a, o), 'url': a.get('url') or a.get('link') or '', 'name': _outlet_name(a, o)} for a, o, t in _this_week(pool, now)]
+    return us_cuba_state.read([r for r in rows if r['kind']], saved, now)
+
+
+def _tell_us_page(before, after):
+    """The US scan runs every 12 hours. When the state changes, run it once now, so the US page does not wait."""
+    def go():
+        try:
+            import rhetoric_tracker_us as us
+            for _ in range(20):                     # a US scan that runs now has read the old state
+                if not us._scan_running:
+                    break
+                time.sleep(60)
+            us.run_us_rhetoric_scan()
+        except Exception as e:
+            print(f"[Cuba Rhetoric] US rescan skipped: {str(e)[:80]}")
+    if ((before or {}).get('state') or 'none') == after.get('state'):
+        return False
+    print('[Cuba Rhetoric] US and Cuba: %s, was %s. The US page scans again.' % (after.get('state'), (before or {}).get('state') or 'none'))
+    threading.Thread(target=go, daemon=True, name='us_after_cuba').start()
+    return True
+
+
 def _headline_only(a, outlet):
     """The headline without the outlet's name at its end ('US News', 'Cuba Headlines')."""
     t = str(a.get('title') or '')
@@ -3195,7 +3231,15 @@ def run_cuba_rhetoric_scan(force=False):
         result = _plain_names(result)   # Dec 27 2026: after every count, so no level can move
 
         # Write cache + history + fingerprint
+        try:
+            _was = (_redis_get(RHETORIC_CACHE_KEY) or {}).get('us_cuba_state')
+            result['us_cuba_state'] = _plain_names(_us_cuba_state(articles + _scn_scored, _was))
+        except Exception as e:
+            _was = None
+            print(f"[Cuba Rhetoric] US strike state skipped: {type(e).__name__}: {str(e)[:100]}")
         _redis_set(RHETORIC_CACHE_KEY, result)
+        if result.get('us_cuba_state'):
+            _tell_us_page(_was, result['us_cuba_state'])
         _write_canonical_spoke_fingerprint(result)   # Rim Emission Pass
         try:
             result['spokes_written'] = _write_cuba_spokes(actor_results, result, articles)
