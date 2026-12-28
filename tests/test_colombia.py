@@ -125,7 +125,7 @@ r = scan(CT, WEEK)
 check('with a resting level of 2, the December week still reads L3', r['theatre_level'] == 3, (r['theatre_level'], r['level_gate']['basis']))
 for name, two in (
         ('mass casualty', [('Six soldiers killed in drone attack in Colombia', 'AP'), ('Ataque del ELN con drones deja seis militares muertos en Colombia', 'La Nacion')]),
-        ('national leader', [("Drone attack targets Colombian president's helicopter in Pasto, two dead", 'AP'), ('Atentado con dron contra el presidente De la Espriella en Pasto', 'Infobae')])):
+        ('national leader', [("Drone attack targets Colombian president's helicopter in Cali, two dead", 'AP'), ('Atentado con dron contra el presidente De la Espriella en Cali', 'Infobae')])):
     STORE.clear()
     check('one outlet does not make L3: ' + name, scan(CT, rows(two[:1]))['theatre_level'] == 2)
     STORE.clear()
@@ -434,18 +434,41 @@ CASES = [('us','approved',["US airstrike kills ELN commander in Colombia with Bo
 ('border',True,["Colombian and Venezuelan troops clash at border in Arauca","Venezuelan soldiers open fire on Colombian army patrol near Arauca","Enfrentamiento entre militares de Colombia y Venezuela deja tres muertos"]),
 ('border',False,["Venezuelan and Colombian forces strike ELN together","Venezuela deploys troops to Colombian border","Colombian and Venezuelan troops could clash, analysts say","ELN kills Colombian soldiers near Venezuelan border","Colombian army kills three Venezuelan ELN fighters"]),
 ('leader',True,["Drone attack targets Colombian president's helicopter in Pasto, two dead","Atentado con dron contra el presidente De la Espriella en Pasto deja dos muertos","De la Espriella survives drone attack in Colombia","Colombia's defence minister escapes bomb attack"]),
-('leader',True,["Second drone attack on Colombia's president, a day after the first","Nuevo atentado contra el presidente De la Espriella en Pasto, tras el ataque del martes"]),
+('leader',True,["Second drone attack on Colombia's president, a day after the first","Nuevo atentado contra el presidente De la Espriella en Pasto, tras el ataque del martes",
+"Colombia's president wounded after attack on convoy","Colombian president killed after bomb attack in Cali","Colombia president escapes unhurt after drone attack on helicopter",
+"Presidente de Colombia sale ileso tras atentado en Cali","De la Espriella herido tras ataque con dron","Colombian president survives assassination attempt in Bogota"]),
 ('leader',False,["Colombia Deploys Troops After Drone Attack Targeting President","Vocero de la Presidencia atribuye a disidencias de las Farc el atentado contra Abelardo de la Espriella en Pasto y responde sobre Pegasus",
-"Colombia blames FARC dissidents for drone attack on president in Pasto","Following drone attack on president, Colombia sends 2,000 troops to Pasto"]),
+"Colombia blames FARC dissidents for drone attack on president in Pasto","Following drone attack on president, Colombia sends 2,000 troops to Pasto",
+"US to help hunt culprits behind attack on Colombian president","New details emerge after attack on Colombian president","Colombia offers new reward after drone attack on president"]),
 ('leader',False,["Fiscalía investiga atentado contra el presidente De la Espriella","De la Espriella condemns attack on soldiers","Four jailed over drone attack on Colombian president","President orders offensive after attack in Colombia","Colombia: presidente visita tropas tras ataque con drones"]),
 ('truce',True,["Colombian government and ELN sign ceasefire","Gobierno y ELN firman cese al fuego bilateral"]),
 ('truce',False,["ELN proposes Christmas truce","Government rejects ELN ceasefire","ELN announces unilateral truce to Bogota","Gobierno y ELN podrían acordar tregua","Más de 850 organizaciones piden tregua al Gobierno y al ELN"]),
 ('mass',True,["Six soldiers killed in drone attack in Colombia","Masacre en Cauca: asesinan a 13 personas en una vivienda","Colombia: un ataque con explosivos en fiesta popular dejó al menos 52 heridos"]),
 ('mass',False,["Two police officers killed in Cauca attack","Bombardeo en Antioquia deja 20 muertos","20 presuntos guerrilleros mueren en bombardeo en Colombia","Colombia: 20 killed in bus accident"])]
+DEC10 = datetime(2026, 12, 10, 12, tzinfo=timezone.utc)     # the day after the Pasto attack: none of these is a retelling yet
 for fn, want, titles in CASES:
-    f = H.us_strike if fn == 'us' else getattr(H, fn)
+    f = H.us_strike if fn == 'us' else (lambda t: H.leader(t, DEC10)) if fn == 'leader' else getattr(H, fn)
     wrong = [(t, f(t)) for t in titles if f(t) != want]
     check('%s = %s on %d headlines' % (fn, want, len(titles)), not wrong, wrong)
+print('AN OLD LEADER ATTACK TOLD AGAIN')
+PASTO = ["De la Espriella survives drone attack on helicopter in Pasto", "Drone attack targets Colombian president's helicopter in Pasto, two dead"]
+DEC28 = datetime(2026, 12, 28, 12, tzinfo=timezone.utc)
+check('the day after Dec 9, the Pasto attack lights the line', all(H.leader(t, DEC10) for t in PASTO))
+check('on Dec 28, the same words about Pasto are a retelling', not any(H.leader(t, DEC28) for t in PASTO))
+check('on Dec 28, a new attack in Pasto still lights it', H.leader('New drone attack on Colombian president in Pasto', DEC28))
+check('on Dec 28, an attack in Cali lights it', H.leader('Colombian president survives drone attack in Cali', DEC28))
+check('after 60 days the place is forgotten', H.leader(PASTO[0], DEC10 + timedelta(days=60)))
+saved = {}
+g2, p2 = (lambda k: saved.get(k)), (lambda k, v, t=0: saved.__setitem__(k, v) or True)
+T0 = datetime(2027, 3, 1, 12, tzinfo=timezone.utc)
+CALI = [('Colombian president survives drone attack in Cali', 'AP'), ('Presidente De la Espriella sale ileso de atentado con dron en Cali', 'EFE')]
+H.state(rows(CALI, 0.1, T0), g2, p2, T0)
+check('a confirmed attack is saved with its place', (saved.get(H.KEY) or {}).get('leader_attacks') == [{'day': '2027-03-01', 'places': ['cali']}], saved.get(H.KEY))
+T1 = T0 + timedelta(days=10)
+H.state(rows([('Colombia: coffee harvest starts', 'AP')], 0.2, T1), g2, p2, T1)
+check('ten days later, the same words about Cali are a retelling', not H.leader(CALI[0][0], T1))
+check('ten days later, a new attack in Cali lights it', H.leader('Another drone attack on Colombian president in Cali', T1))
+H._saved_attacks[:] = []
 check('counts', [G.people(t) for t in ('Six soldiers killed in Colombia', 'asesinan a 13 personas', 'kill 6 soldiers and wound 9 others', 'Van 64 uniformados asesinados')] == [6, 13, 6, 64])
 print('FOUND IN THE FIRST LIVE SCAN')
 for want, titles in ((False, ["Colombia's 10 deadliest attacks of 2026: 15 killed in Cali", "Los 10 ataques más mortales de 2026 en Colombia: 15 muertos en Cali",
