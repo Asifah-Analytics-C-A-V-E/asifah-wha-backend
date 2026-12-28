@@ -3240,7 +3240,7 @@ def run_cuba_rhetoric_scan(force=False):
         if _INTERPRETER_AVAILABLE and build_venezuela_pattern:
             try:
                 result['venezuela_pattern'] = build_venezuela_pattern(
-                    [a for a in articles + _scn_scored if not _is_havana_media(a)], struck=_us_forces['level'] == 4)
+                    [a for a in articles + _scn_scored if not _is_havana_media(a)], struck=_us_forces['level'] == 4, ties=_ties)
             except Exception as e:
                 print(f"[Cuba Rhetoric] Venezuela pattern error: {str(e)[:120]}")
 

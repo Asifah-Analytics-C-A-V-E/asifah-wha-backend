@@ -150,6 +150,31 @@ def headline(t):
     return out
 
 
+_WASHINGTON = r"(?:" + _US + r"|\bstate department\b|\bpentagon\b|\brubio\b|\bwhite house\b|\bdepartamento de estado\b|\bcasa blanca\b)"
+_SHUT = re.compile(r"\b(?:orders?|ordered|closes?|closed|shuts?|ordena\w*|ordeno|cierra\w*|cerro|clausur\w+)\b(?: [\w.'\u2019-]+){0,5}? (?:" + _US + r"(?: [\w'\u2019-]+)? embassy\b(?!\W+(?:staff|personnel|to (?:stay|remain|open)))"
+                   r"|embassy of the (?:us|united states)\b|embajada (?:\w+ ){0,3}?" + _US + r")")
+
+
+def cuba_order(t):
+    """What Havana itself orders in one folded headline: 'out' (US diplomats must leave), 'shut' (the US embassy must close) or ''.
+    An order from Washington, a threat, a question and another country's embassy give ''."""
+    if not re.search(_CUBA, t) or not re.search(_US, t) or _OLD.search(t):
+        return ''
+    said = headline(t)
+    if 'out' in said and 'cut:cuba' in said:
+        return 'out'
+    for part in _parts(t):
+        for kind, rx in (('out', _OUT), ('shut', _SHUT)):
+            m = rx.search(part)
+            if not m or '?' in part or (kind == 'out' and 'out' not in said):
+                continue
+            before = re.sub(_US + r"(?:'s|\u2019s)?(?: \w+)? (?:strikes?|attacks?|air ?strikes?|bombings?|raids?)\b", ' ', part[:m.start()])
+            named = sorted([(x.start(), who) for who, rx2 in (('cuba', _CUBA), ('us', _WASHINGTON), ('other', _OTHERS.replace('|eu|', '|'))) for x in re.finditer(rx2, before)])
+            if named and named[-1][1] == 'cuba' and not _NOT_YET.search(_clause(before)):
+                return kind
+    return ''
+
+
 def flights(text):
     """'stop', 'back' or '' for the flights that return Cuban migrants from the US. text: folded headline and summary."""
     for s in re.split(r"[.;|](?=\s|$)|\s-\s", text):
