@@ -2,6 +2,7 @@
 colombia_hold.py -- Asifah Analytics -- WHA backend
 v1.0.0 -- 26 December 2026
 v1.1.0 -- 28 December 2026 -- the four events that take Colombia to L5
+v1.2.0 -- 28 December 2026 -- a follow-up to an attack on a leader is not a new attack
 
 COLOMBIA'S LEVEL RULES
 
@@ -59,7 +60,7 @@ import act_watch as W
 import armed_groups as G
 from haiti_hold import _backed, _day, _headline, _ts, fold
 
-__version__ = '1.1.0'
+__version__ = '1.2.0'   # Dec 28 2026: a follow-up to an attack on a leader does not count as a new one
 
 KEY = 'colombia:hold_state'
 RESTING_LEVEL = 3
@@ -142,6 +143,16 @@ _LEADER_RX = [_c(r"\b(?:attack|attempt|assassination attempt|drone attack|bomb|a
               _c(_LEADER + r"\b(?:'s (?:helicopter|convoy|motorcade|plane))?[^?]{0,30}?\b(?:survives?|survived|escapes?|escaped|targeted|attacked|shot|wounded|killed|sobrevive|sale ileso|salio ileso|ileso|herido|asesinado|victima de (?:un )?atentado)\b")]
 _NOT_LEADER = _c(r"\bverbal\w*|\bcritic\w*|\bopposition attacks\b|\bvows?\b|\bpromet\w*|\bcondemn\w*|\bcondena\w*|\border(?:s|ed)?\b|\bordena\w*|\binvestiga\w*|\bcaptur\w*|\barrest\w*|\bcarcel\b|\bjail\w*|\bprison\b|\bextradi\w*|\bcharged\b|\bimputa\w*|\bsays?\b|\bdice\b|\bfiscal\w*")
 
+# Dec 28 2026: a follow-up is not a new attack. On Dec 27 and 28 the leader line lit again from
+# "Colombia Deploys Troops After Drone Attack Targeting President" and from a spokesman who blamed
+# FARC dissidents for the Pasto attack. Both tell of the attack of Dec 9. A headline that tells
+# what came after an attack, or who did it, does not count, unless it says that the attack is a
+# new one ("Second drone attack on the president, a day after the first").
+_FOLLOW_UP = _c(r"\b(?:after|following|in the wake of|tras|despues de(?:l)?|luego de(?:l)?)\b(?: (?:the|a|an|el|la|un|una|los|las))?(?: [\w'-]+){0,2}? "
+                r"(?:attacks?|attempts?|assassination attempt|bombings?|atentados?|ataques?)\b"
+                r"|\battribut\w*|\batribu\w*|\bblam\w*|\bculpa\w*|\bresponsabiliza\w*|\bresponsible for\b|\bresponsables? (?:del|de los|de la)\b")
+_NEW_ONE = _c(r"\b(?:second|third|another|new|fresh|again|otro|otra|nuevo|nueva|segundo|segunda|tercer\w*|de nuevo)\b")
+
 
 def us_strike(title):
     """'approved', 'against', 'unclear' or None: does this headline report a US strike
@@ -177,7 +188,7 @@ def border(title):
 
 def leader(title):
     t = fold(title)
-    return bool(_HERE.search(t) or 'espriella' in t) and not _HEDGE.search(t) and not _DENY.search(t) and not G._OLD.search(t) and not _NOT_LEADER.search(t) and any(rx.search(t) for rx in _LEADER_RX)
+    return bool(_HERE.search(t) or 'espriella' in t) and not _HEDGE.search(t) and not _DENY.search(t) and not G._OLD.search(t) and not _NOT_LEADER.search(t) and not (_FOLLOW_UP.search(t) and not _NEW_ONE.search(t)) and any(rx.search(t) for rx in _LEADER_RX)
 
 
 def mass(title):
