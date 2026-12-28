@@ -258,6 +258,40 @@ abroad	-	Israel	n	x.com	Yemen's Houthis fire missile at Israel
 abroad	-	Qatar	n	x.com	Iranian missile lands near base in Qatar
 abroad	-	-	n	x.com	Chips used to strike targets came from China, study says
 abroad	-	Taiwan	n	x.com	Chinese warships fire missiles over Taiwan
+# The first live scan with the switch on, 2:14 PM ET: a round-up, an envoy's claim, and a missile that is not nuclear. One event is read at a time.
+abroad	-	-	n	wzid.com	Protests in Beirut intensify and Israeli strikes kill 3 in Gaza, and other Mideast news
+abroad	-	Cuba	y	t.me	Cuban Ambassador in Tehran: Failure in Iran was one of the factors behind the US attack on Cuba
+abroad	-	-	n	bsky.app	This is most likely the first successful use of Ukrainian ballistic missiles against Russia's military-industrial comple
+abroad	-	-	n	x.com	Iraqi army strikes ISIS near Mosul
+abroad	-	-	n	x.com	Israeli settlers attack village in West Bank
+abroad	-	Russia	n	x.com	Russia tests nuclear weapon in Arctic
+abroad	-	Lebanon	n	x.com	Israeli strikes hit Beirut, and Hizballah fires rockets at Haifa
+abroad	-	North Korea	n	x.com	North Korea fires ballistic missile toward Japan
+abroad	-	Kuwait	y	x.com	As Iran war widens, drones hit US base in Kuwait
+abroad	-	Lebanon	n	x.com	Israel strikes Beirut as US talks stall
+abroad	-	Iran	n	x.com	War on Iran: explosions in Tehran after airstrikes
+abroad	-	Kuwait	n	x.com	Kuwait and Bahrain close airspace as Iranian missiles hit base
+# 20 more, written after that fix: 19 right on the first run, the rally in Baghdad was then fixed.
+abroad	-	Lebanon	n	x.com	Hizballah and Israel trade fire as airstrikes hit Tyre in Lebanon
+abroad	-	-	n	x.com	Rallies in Baghdad as Israeli strikes kill nine in Syria
+abroad	-	Iran	n	x.com	Netanyahu: Strikes on Iran will go on
+abroad	-	Iran	y	x.com	Trump says US attack on Iran destroyed missile sites
+abroad	-	Israel	n	x.com	Tel Aviv protesters clash with police over Eisenkot government
+abroad	-	-	n	x.com	Lebanon mourns singer, Egypt marks holiday and other Mideast news
+abroad	-	Cuba	y	x.com	Russia condemns US strikes on Cuba
+abroad	-	Cuba	y	x.com	Mexico and Brazil condemn US attack on Cuba
+abroad	-	Mexico	n	x.com	Mexico closes border crossing after gang attack
+abroad	-	Canada	n	x.com	Canada and China sign deal as tariffs bite
+abroad	-	Taiwan	n	x.com	China fires missiles near Taiwan and warns Japan
+abroad	-	Kuwait	n	x.com	Drone attack on Kuwait airport halts flights, Iraq militia blamed
+abroad	-	Iraq	y	x.com	Rocket attack on US embassy in Baghdad
+abroad	-	Israel	n	x.com	Houthis claim missile attack on Israel
+abroad	-	Venezuela	n	x.com	Protests against Venezuela's government grow in Caracas
+abroad	-	-	n	x.com	Iranian foreign minister visits Moscow
+abroad	-	the Strait of Hormuz	n	x.com	Tanker seized in Strait of Hormuz
+abroad	-	Iran	n	x.com	Israeli strikes on Iran kill general
+abroad	-	Haiti	n	x.com	Haiti president resigns as anti-government protests spread
+abroad	-	-	n	x.com	Ukraine hits Russian refinery with ballistic missile
 # Sources for two reasons that the page prints (us_ripples.py, LINKS), read Dec 28 2026:
 #   Lebanon, "The US mediates the talks between Israel and Lebanon": The New Arab, Dec 8 2026, newarab.com/news/lebanon-and-israel-resume-us-mediated-talks-thursday-reports
 #   Iran: no typed claim that attacks go on. The page takes that sentence from the live state (us_iran_state.py on the Middle East server).
