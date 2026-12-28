@@ -864,6 +864,9 @@ def _level_reason(theatre, data):
         why = level_reasons.build(theatre, raw, lvl, level_reasons.plain_name(theatre))
         # A standing condition holds this level (Haiti: haiti_hold.py). Say that first,
         # then this week's news.
+        act = _safe_dict(raw.get('level_act'))
+        if why and act.get('at') == lvl and act.get('effects') and why['reason'].startswith(str(act.get('say'))):
+            why['effects'] = [str(x) for x in act['effects']][:4]        # what followed the event (voice_levels.py on the ME server)
         held = _held_line(raw, lvl)
         if why and held:
             why['reason'] = (why['reason'] + ' ' + held if raw.get('level_act') else held + ' ' + why['reason']).strip()

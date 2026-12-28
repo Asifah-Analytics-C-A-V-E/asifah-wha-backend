@@ -44,12 +44,12 @@ def who(m, pid):
 RU = [item('Russia condemns US strike on Cuba', 'AP'), item('Kremlin condemns US attack on Cuba as aggression', 'CNN')]
 print('Words')
 m = read()
-check('no answer reads unread, not calm', 'unread, not calm' in who(m, 'russia')['line'] and not who(m, 'russia')['means'], who(m, 'russia'))
+check('no reaction found: the line says so, and does not call Moscow calm', 'found no Russian reaction to the US strike so far. That does not show that Moscow is calm' in who(m, 'russia')['line'] and not who(m, 'russia')['means'], who(m, 'russia'))
 check('and it is too early to judge', 'too early' in m['judgment'])
 m = read(*RU)
-check('two outlets on Moscow: words, and a judgment that says so', who(m, 'russia')['means'].startswith('We judge') and 'No military move is confirmed' in who(m, 'russia')['did'], who(m, 'russia'))
+check('two outlets on Moscow: words, and a judgment that says so', who(m, 'russia')['means'].startswith('We judge') and 'No Russian military move in Cuba is confirmed.' == who(m, 'russia')['did'], who(m, 'russia'))
 check('the title says words, not forces', 'words, not forces' in m['title'], m['title'])
-check('China stays unread', 'unread' in who(m, 'china')['said'])
+check('China: nothing found yet', 'found no Chinese reaction' in who(m, 'china')['said'])
 m = read(RU[0])
 check('one outlet is named as one outlet, with no judgment', 'on one outlet only' in who(m, 'russia')['said'] and not who(m, 'russia')['means'], who(m, 'russia'))
 m = read(item('Russia condemns US threats against Cuba', 'AP', 60), item('Kremlin condemns US plans to attack Cuba', 'CNN', 60))
@@ -66,7 +66,7 @@ check('a confirmed move changes the title, the world line and the judgment',
 m = read(*RU, item('Russian troops land in Cuba', 'AP'))
 check('one outlet on a move is not a move', not who(m, 'russia')['acted'] and 'One outlet reports' in who(m, 'russia')['did'], who(m, 'russia'))
 print('Deaths and injuries')
-NONE = 'This scan found no report of deaths on two outlets.'
+NONE = 'In Cuba, no two outlets have reported deaths from the US strike so far.'
 check('nothing found: the scan says so, and never that nobody died', read()['local'].startswith(NONE), read()['local'])
 F = lambda t: C._fold(t)
 DEAD = """US strikes Havana port, killing two
@@ -142,21 +142,58 @@ for t, dead, hurt in (("Six dead in US strike on Cuba; Trump says it killed no o
 check('two denials never read as deaths', 'report deaths' not in M.harm_words(M.harm([('a', F('Trump says strike on Cuba killed no one')), ('b', F('US strike on Havana killed nobody, Pentagon says'))])))
 check('an unclear toll is not a report of none', not M.harm([('a', F('Unclear how many killed in US strike on Cuba'))])['none'])
 m = read(item('Six dead in Havana after US attack, Cuba says', 'AP'), item('Cuba eleva a seis los muertos por el ataque de EEUU', 'El Pais'))
-check('two outlets on deaths, in words that are not a strike headline', m['local'].startswith('Two or more outlets report deaths.'), m['local'])
+check('two outlets on deaths, in words that are not a strike headline', m['local'].startswith('In Cuba, two or more outlets report deaths from the US strike.'), m['local'])
 m = read(item('Six dead in Havana after US attack, Cuba says', 'AP'))
-check('one outlet is named as one outlet', m['local'].startswith('One outlet reports deaths. No second'), m['local'])
+check('one outlet is named as one outlet', m['local'].startswith('In Cuba, one outlet reports deaths from the US strike, and no second outlet confirms them yet.'), m['local'])
 m = read(item('Six dead in Havana after US attack', 'AP'), item('Seis muertos en La Habana por el ataque de EEUU', 'Prensa Latina'))
-check("Cuba's state media is not the second outlet", m['local'].startswith('One outlet reports deaths'), m['local'])
+check("Cuba's state media is not the second outlet", m['local'].startswith('In Cuba, one outlet reports deaths'), m['local'])
 m = read(item('Six dead in Havana after US attack', 'AP'), item('Six dead in Havana after US attack', 'ClashReport', feed_type='telegram'))
-check('a social post is not the second outlet', m['local'].startswith('One outlet reports deaths'), m['local'])
+check('a social post is not the second outlet', m['local'].startswith('In Cuba, one outlet reports deaths'), m['local'])
 m = read(item('Death toll rises to 6 after US strike on Havana', 'AP', 60), item('Cuba eleva a seis los muertos por el ataque de EEUU', 'El Pais', 60))
 check('from before the strike: not this strike', m['local'].startswith(NONE), m['local'])
 m = read(item('One injured in US strike on Havana, Cuba says', 'AP'), item('Cuba reporta un herido por el ataque de EEUU', 'El Pais'))
-check('injuries are said, and deaths are not', m['local'].startswith(NONE + ' Two or more outlets report injured people.'), m['local'])
+check('injuries are said, and deaths are not', m['local'].startswith(NONE[:-1] + ', but two or more report injured people.'), m['local'])
 m = read(item('US strike on Cuba kills 12', 'AP'), item('Death toll rises to 12 after US strike on Havana', 'CNN'),
          item('No deaths in US strike on Havana', 'ABC'), item('US strikes Cuba, no deaths reported', 'NBC'))
-check('reports that differ are both shown', 'report deaths. Others report none.' in m['local'], m['local'])
+check('reports that differ are both shown', 'report deaths from the US strike. Other outlets say that the strike killed nobody.' in m['local'], m['local'])
 check('no level moves with it', C._us_forces_near_cuba(strike())['level'] == 4)
+
+print('Every sentence stands alone')
+import re
+# The text of Dec 28, 9:08 AM. A reader could not tell what the deaths came from, or what "answered" meant.
+BAD = ('In Cuba: This scan found no report of deaths on two outlets. In the region: Mexico and Brazil oppose the strike. '
+       'In the world: Russia, China and Iran answered.')
+OWN = re.compile(r"\bscan\b|\bunread\b|\bcycle\b|\banswered\b|(?:^|[.] )In [^,.:]+: ")
+check('the rule catches the bad example', len(OWN.findall(BAD)) >= 4, OWN.findall(BAD))
+CN = [item('China condemns US strike on Cuba', 'AP'), item('China strongly condemns US attack on Cuba', 'CNN')]
+IR = [item('Iran warns of military response after US strike on Cuba', 'AP'), item('Tehran warns US of military response over Cuba strike', 'CNN')]
+MX = [item('Mexican government rejects US strike on Cuba', 'AP'), item('Sheinbaum opposes US attack on Cuba', 'CNN')]
+BR = [item('Brazilian government condemns US strike on Cuba', 'AP'), item('Lula condemns US attack on Cuba', 'CNN')]
+BACK = [item('Russia voices solidarity with Cuba after US strike', 'AP'), item('Kremlin expresses solidarity with Cuba after US attack', 'CNN')]
+for name, extra in (('none', []), ('all', RU + CN + IR + MX + BR), ('one', [RU[0]]), ('move', RU + [item('Russian troops land in Cuba', 'AP'), item('Tropas rusas llegan a La Habana', 'El Pais')])):
+    m = read(*extra)
+    text = ' '.join([m['title'], m['ripple'], m['judgment']] + [p['line'] for p in m['partners']] + m['effects'])
+    check('no words about our own work: ' + name, not OWN.search(text), OWN.findall(text))
+    check('each part that a page can show alone names the US strike or Cuba: ' + name, all('US strike' in x or 'Cuba' in x for x in (m['local'], m['region'], m['world'])), m)
+    check('the full name of the event stands once in the paragraph: ' + name, (C._level_act(C._us_forces_near_cuba(strike()), {}, m)['say']).count('US strike on Cuba') == 1 and m['ripple'].count('US strike') == 1, m['ripple'])
+ALL = RU + CN + IR + MX + BR
+IR2 = [item('Iran condemns US strike on Cuba', 'AP'), item('Tehran condemns US attack on Cuba', 'CNN')]
+HURT2 = [item('One injured in US strike on Havana, Cuba says', 'AP'), item('Cuba reporta un herido por el ataque de EEUU', 'El Pais')]
+check('the news after the strike, as on December 28: two plain sentences', read(*(RU + CN + IR2 + MX + BR + HURT2))['effects'] == [
+      'No two outlets have reported deaths from the US strike so far, but two or more report injured people.',
+      'Brazil, Russia, China and Iran condemn the strike, and Mexico opposes it.'], read(*(RU + CN + IR2 + MX + BR + HURT2))['effects'])
+check('a warning of a military answer comes first', read(*ALL)['effects'][1] ==
+      'Iran warns of a military answer to the strike, and Brazil, Russia and China condemn it. Mexico opposes the strike.', read(*ALL)['effects'])
+check('nobody spoke: the text says so', read()['effects'][1:] == ['No reaction from Russia, China or Iran is confirmed yet.'], read()['effects'])
+m = read(*ALL)
+check('on the Cuba page, the world', m['world'].startswith('In the world, Iran warns of a military answer to the US strike, and Russia and China condemn it. These are words'), m['world'])
+check('two neighbors, two kinds of reaction', m['region'].startswith('In the region, Mexico opposes the US strike, and Brazil condemns it. No mass departure'), m['region'])
+check('support is not called a condemnation', 'Russia backs Cuba after the US strike' in read(*BACK)['world'], read(*BACK)['world'])
+m = read(item('Brazilian government stops short: does not condemn US strike on Cuba', 'AP'), item('Lula does not condemn US attack on Cuba', 'CNN'))
+check('"does not condemn" is not a condemnation', 'Brazil speaks against' in m['region'] or 'Brazil' not in m['region'], m['region'])
+check('and never reads as one', 'Brazil condemns' not in m['region'], m['region'])
+act = C._level_act(C._us_forces_near_cuba(strike()), {}, read(*RU))
+check('the regional text gets the news after the strike on its own', act['effects'] == read(*RU)['effects'] and act['say'].startswith('Two or more outlets report a US strike on Cuba. In Cuba, no two outlets'), act)
 
 print('It fades')
 m = read(item('US strikes Cuba', 'Odd Paper', 120))

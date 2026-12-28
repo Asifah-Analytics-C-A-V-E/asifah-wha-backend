@@ -2325,7 +2325,10 @@ def _level_act(forces, events, meaning=None, signs=None):
     say = top['say']
     if top is forces and forces['level'] == 4:
         say += ' ' + (meaning['ripple'] if meaning else cuba_l4_acts.ripple_line(cuba_l4_acts.RIPPLE['strike']))
-    return {'at': top['level'], 'say': say, 'item': top['items'][0]}
+    out = {'at': top['level'], 'say': say, 'item': top['items'][0]}
+    if meaning and top is forces and forces['level'] == 4:
+        out['effects'] = meaning['effects']       # what followed the strike: news of this week, for the regional text
+    return out
 
 
 def _l4_reason(forces, events):
