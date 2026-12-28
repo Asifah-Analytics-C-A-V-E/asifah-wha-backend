@@ -121,8 +121,10 @@ _GOV = r"(?:bogota|colombia(?:'s)?(?: government| president| senate| foreign min
 _YES = _c(r"\b(?:with|at|after|following|under)(?: the)?(?: full)? (?:approval|consent|permission|blessing|agreement|authori[sz]ation|request|invitation|go-ahead)(?: of| from)? ?(?:" + _GOV + r")?|\bwith (?:" + _GOV + r")(?:'s)? (?:approval|consent|permission|blessing|agreement|authori[sz]ation|go-ahead)\b"
           r"|\bat (?:" + _GOV + r")(?:'s)? (?:request|invitation)\b|\b(?:" + _GOV + r") (?:approv\w+|authori[sz]\w+|back(?:s|ed)|confirms? joint|thanks?|requested|agreed|autoriz\w+|aprob\w+|avala\w*|respald\w+|agradec\w+|solicit\w+)\b"
           r"|\bjoint(?:ly)?\b|\btogether with colombia\w*|\balongside colombia\w*|\b(?:in )?coordinat\w+ with (?:" + _GOV + r"|colombian)|\bconjunt\w+|\ben coordinacion con\b|\bcon (?:la )?(?:autorizacion|aprobacion|permiso|consentimiento|aval|el aval|visto bueno)\b|\ba (?:peticion|solicitud) de\b|\bus and colombian? (?:forces|troops)\b|\bcolombian and us\b")
-_NO = _c(r"\bwithout (?:(?:the )?(?:" + _GOV + r")(?:'s)? |any |prior |its |their )*(?:approval|consent|permission|authori[sz]ation|notice|agreement)\b|\bunilateral\w*|\bunauthori[sz]ed\b|\b(?:never|not|did not) (?:been )?(?:approv\w+|authori[sz]\w+|consulted|informed)\b"
-         r"|\bsin (?:la |el |ninguna |previa )*(?:autorizacion|aprobacion|permiso|aval|consentimiento|aviso)\b|\bno autoriz\w+|\bno (?:fue|fueron) (?:autorizad\w+|consultad\w+|informad\w+)")
+# "without government approval", "without the consent of ...". The US Congress is not the government in Bogota.
+_NO = _c(r"\bwithout (?:(?:the )?(?:" + _GOV + r")(?:'s)? |any |prior |its |their |the |a |an |local |national |official |formal |explicit |state |host |government(?:'s|al)? |colombian )*(?:approval|consent|permission|authori[sz]ation|notice|agreement|go-ahead|green light|knowledge)\b(?! (?:of|from|by) (?:the )?(?:us |american )?(?:congress|lawmakers))|"
+         r"\bwithout (?:consulting|informing|telling|notifying|asking) (?:the )?(?:" + _GOV + r")|\bsin (?:consultar|informar|avisar|notificar) (?:a |al )?(?:" + _GOV + r")|\bunilateral\w*|\bunauthori[sz]ed\b|\b(?:never|not|did not) (?:been )?(?:approv\w+|authori[sz]\w+|consulted|informed)\b"
+         r"|\bsin (?:la |el |ninguna |ningun |previa |previo |debida |debido |expresa |expreso |una |un |contar con |tener )*(?:autorizacion|aprobacion|permiso|aval|consentimiento|aviso|visto bueno|luz verde)\b(?! (?:de|del) (?:el )?(?:congreso|legislativo)(?: de (?:los |las )?(?:ee|estados)| estadounidense))|\bno autoriz\w+|\bno (?:fue|fueron) (?:autorizad\w+|consultad\w+|informad\w+)")
 _PROTEST = _c(r"\b(?:" + _GOV + r")(?:[\s,]+\w+){0,2}?[\s,]+(?:condemns?|condemned|protests?|protested|denounces?|denounced|rejects?|rejected|summons?|recalls?|condena|condeno|protesta|protesto|rechaza|rechazo|denuncia|denuncio|repudia|llama a consultas)\b")
 _CRITIC = _c(r"\bpetro\b|\bex-?president\w*|\bformer president\b|\bcepeda\b|\bopposition\b|\boposicion\b|\bpacto historico\b|\bngos?\b|\bong\b|\bactivists?\b|\bactivistas\b|\bsenator\b|\bsenador[a]?\b")
 _SOVEREIGN = _c(r"\bviolat\w* (?:of )?(?:colombian? |its |our |the )?(?:\w+ )?sovereignty\b|\bviola\w* (?:de |a |la )*(?:la |nuestra )?soberania\b")
@@ -160,7 +162,7 @@ def us_strike(title):
 
 def city(title):
     t = fold(title)
-    return bool(_HERE.search(t) or re.search(r"\beln\b|clan del golfo", t)) and not _HEDGE.search(t) and not _DENY.search(t) and not _NOT_CITY.search(t) and any(rx.search(t) for rx in _CITY_RX)
+    return bool(_HERE.search(t) or re.search(r"\beln\b|clan del golfo", t)) and not _HEDGE.search(t) and not _DENY.search(t) and not _NOT_CITY.search(t) and (any(rx.search(t) for rx in _CITY_RX) or _more_cities(title))
 
 
 def border(title):
@@ -219,9 +221,19 @@ _CAPITALS = (r"bogota|medellin|cali|cucuta|popayan|pasto|quibdo|arauca|villavice
 _NAMED = _c(r"\b(?:" + _CAPITALS + r"|ocana|tumaco|buenaventura|jamundi|ipiales|barrancabermeja|apartado|caucasia|maicao|tame|saravena|tibu)\b")
 _IS_CAPITAL = _c(r"^(?:" + _CAPITALS + r")$")
 _TWO = _c(r"\b(?:two|three|four|five|several|dos|tres|cuatro|cinco|varias) (?:colombian |\w+ )?(?:cities|ciudades)\b")
-_STILL = _c(r"\b(?:third|fourth|fifth|sixth|tercer|cuarto|quinto|sexto) (?:straight |consecutive )?(?:day|dia)\b|\bfor (?:three|four|five|six|seven|several|\d+) days\b|\b(?:hace|durante|por|lleva) (?:tres|cuatro|cinco|seis|siete|varios|\d+) dias\b|\bfor (?:a|one|two) weeks?\b|\b(?:una|dos) semanas?\b")
+_STILL = _c(r"\b(?:third|fourth|fifth|sixth|tercer|cuarto|quinto|sexto) (?:straight |consecutive )?(?:day|dia)\b|\bfor (?:three|four|five|six|seven|several|\d+) days\b|\b(?:hace|durante|por|lleva) (?:tres|cuatro|cinco|seis|siete|varios|\d+) dias\b|\bfor (?:a|one|two) weeks?\b|\b(?:una|dos) semanas?\b|\b(?:tres|cuatro|cinco|seis|siete) dias (?:seguidos|consecutivos)\b|\b(?:three|four|five|six|seven) (?:straight|consecutive) days\b|\b(?:day|dia) (?:three|four|five|six|tres|cuatro|cinco|seis|[3-9])\b")
 _DAY_TWO = _c(r"\b(?:second|third|fourth|fifth|segundo|tercer|cuarto|quinto) (?:straight |consecutive )?(?:day|dia)\b|\bfor (?:two|three|four|five|several|\d+) days\b|\b(?:dos|tres|cuatro|cinco|varios|\d+) dias (?:de|seguidos)\b|\bfor days\b|\b(?:one|two|a) weeks?\b")
 _HOLD = _c(_GROUP + r"(?:[\s,'-]+[\w'.-]+){0,3}?[\s,]+(?:still |now |all )?(?:hold|holds|held|control|controls|controlled|controlan?|dominan?|mantienen?|ocupan?)[\s,]+(?:el control de |control of |the |la |las |of |de |city of |ciudad de )*(?:" + _CITY + r"|(?:two|three|several|dos|tres|varias) (?:\w+ )?(?:cities|ciudades))\b|" + _GROUP + r"(?:[\s,'-]+[\w'.-]+){0,3}?[\s,]+" + _TAKE + r" (?:the |of |de )?(?:two|three|several|dos|tres|varias) (?:\w+ )?(?:cities|ciudades)\b")
+# The department capitals that the lists above leave out. Arauca is a city and a department, so the word must stand alone: "ELN holds Arauca for third day".
+_ARAUCA = r"arauca(?=\W*$|[,;:.]| (?:for|por|since|desde|durante|hace|after|tras|as|and|y|city|despite|while|mientras|amid)\b)"
+_MORE = r"(?:" + _ARAUCA + r"|puerto carreno|inirida|mitu|leticia|san jose del guaviare|pereira|manizales|tunja|armenia(?=.{0,80}\bcolombia))"
+_STAY = r"(?:remains? |still |stays? |is |are |sigue |siguen |continua |permanece |esta )*"
+_HOLD_MORE = [_c(_GROUP + r"(?:[\s,'-]+[\w'.-]+){0,3}?[\s,]+(?:still |now )?(?:hold|holds|held|occup(?:y|ies|ied)|seiz(?:e|es|ed)|captur(?:e|es|ed)|tak(?:e|es) (?:over|control of)|took (?:over|control of)|overr[ua]ns?|mantienen?|ocupan?|ocuparon|toman?|tomaron|se tom(?:an|aron|o))[\s,]+(?:el control de |control of |the |la |of |de |city of |ciudad de )*" + _MORE + r"\b"),
+              _c(r"\b(?:" + _CITY + "|arauca|" + _MORE + r")[\s,]+" + _STAY + r"under (?:the )?(?:full )?" + _GROUP + r" (?:control|rule)\b"),
+              _c(r"\b(?:" + _CITY + "|arauca|" + _MORE + r")[\s,]+" + _STAY + r"(?:under the control of |in (?:the )?(?:hands|control) of |held by |controlled by |en (?:manos|poder) del? |bajo (?:el )?control del? )(?:the |el |la |los )?" + _GROUP)]
+# "ELN controls Arauca" is how the news speaks of influence there. With a count of days it is a city that is held.
+_CONTROL_MORE = _c(_GROUP + r"(?:[\s,'-]+[\w'.-]+){0,3}?[\s,]+(?:still |now )?(?:controls?|controlled|controlan?|dominan?)[\s,]+(?:the |la |city of |ciudad de )*" + _MORE + r"\b")
+_ARMED_STRIKE = _c(r"\barmed strikes?\b|\bparo armado\b|\bhostages?\b|\brehen\w*")
 _RETAKEN = _c(r"\b(?:retak(?:e|es|en)|retook|recaptur\w*|regain(?:s|ed)?|recuper(?:a|an|o|aron)|retoma\w*)\b")
 
 
@@ -263,10 +275,18 @@ def coup(title):
     return 'coup' if t and (_HERE.search(t) or 'espriella' in t) and not _NOT_COUP.search(t) and any(rx.search(t) for rx in _COUP_RX) else ''
 
 
+def _more_cities(title):
+    """An armed group took or holds one of the capitals in _MORE, told as done."""
+    t = _plain(title)
+    return bool(t) and not _NOT_CITY.search(t) and not _ARMED_STRIKE.search(t) and any(rx.search(t) for rx in _HOLD_MORE)
+
+
 def held_city(title):
     """The name of the city that an armed group took or holds, 'two' for two or more, or ''."""
     t = _plain(title)
-    if not t or _NOT_CITY.search(t) or not (city(title) or _HOLD.search(t)):
+    if not t or _NOT_CITY.search(t) or _ARMED_STRIKE.search(t):
+        return ''
+    if not (city(title) or _HOLD.search(t) or _more_cities(title) or (_STILL.search(t) and _CONTROL_MORE.search(t))):
         return ''
     if _TWO.search(t):
         return 'two'

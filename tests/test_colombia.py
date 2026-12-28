@@ -193,7 +193,31 @@ any|Ataque aéreo de Venezuela contra Cúcuta deja 10 muertos
 any|Colombian military takes power, suspends congress
 any|Generales derrocan al presidente de Colombia
 any|FARC dissidents seize Popayán
-any|ELN and dissidents hold three cities in Colombia'''
+any|ELN and dissidents hold three cities in Colombia
+land|US troops land in Colombia without government approval
+land|US Marines enter Colombia without the approval of the Colombian government
+land|American soldiers land in Colombia without Colombian government consent
+land|US forces land in Colombia without consulting Bogotá
+land|US troops enter Colombia without official permission
+land|Tropas de Estados Unidos desembarcan en Colombia sin aprobación del Gobierno
+land|Tropas de EE.UU. entran a Colombia sin la debida autorización del Gobierno
+land|Marines estadounidenses desembarcan en Colombia sin consentimiento de Bogotá
+land|Soldados de Estados Unidos ingresan a Colombia sin informar al Gobierno
+us2|US strikes Colombia again without government approval
+us2|Estados Unidos bombardea de nuevo campamento del ELN en Colombia sin permiso del Gobierno
+cities|ELN holds Arauca for third day
+cities|ELN still holds Arauca for a third day, residents say
+cities|ELN rebels control Arauca for third straight day
+cities|ELN controla Arauca por tercer día
+cities|El ELN mantiene el control de Arauca por tercer día consecutivo
+cities|ELN ocupa Arauca desde hace tres días
+cities|Arauca sigue en manos del ELN por tercer día
+cities|Arauca under ELN control for third day
+cities|Cúcuta remains in the hands of the ELN for a fourth day
+cities|FARC dissidents hold San José del Guaviare for third day
+cities|Disidencias controlan Mitú por tercer día
+cities|ELN holds city of Arauca for three days
+cities|ELN seizes Arauca'''
 # Plans, threats, denials, one side's claims, anniversaries, a strike with approval and other subjects.
 L5_NO_EVENT = '''US strikes ELN camp in Colombia with Bogotá's approval
 US strikes Colombia without Bogotá's approval
@@ -270,7 +294,34 @@ ELN captures soldiers near Arauca city
 Bogotá taken by protesters
 Two cities in Colombia under curfew after ELN attacks
 ELN armed strike paralyses two cities
-Guerrillas took Mitú in 1998'''
+Guerrillas took Mitú in 1998
+US troops land in Colombia with government approval
+US troops land in Colombia with the approval of the Colombian government for joint operation
+US troops arrive in Colombia without incident
+US troops arrive in Colombia without approval of Congress
+US could land troops in Colombia without government approval
+Tropas de Estados Unidos llegan a Colombia con autorización del Senado
+Trump threatens to send troops to Colombia without government approval
+Petro says US troops landed in Colombia without government approval
+US denies troops landed in Colombia without approval
+ELN controls Arauca
+ELN controls Arauca drug routes
+ELN holds Arauca mayor for third day
+ELN armed strike in Arauca enters third day
+Paro armado del ELN en Arauca completa tres días
+ELN claims it holds Arauca for third day
+ELN holds three hostages in Arauca for third day
+Floods hold Arauca for third day
+ELN denies it holds Arauca
+Army retakes Arauca from ELN after three days
+ELN controla el departamento de Arauca, según informe
+Protesters hold Arauca bridge for third day
+ELN ataca Arauca por tercer día
+Colombian army controls Arauca for third day after ELN attack
+Rebels seize Armenia
+ELN could seize Arauca within days
+Arauca under ELN threat for third day
+Arauca under ELN attack for third day'''
 for line_ in L5_EVENTS.split('\n'):
     kind, head = line_.split('|', 1)
     got = {x['id'] for x in H.RULES5 if x['says'](head)}
@@ -305,6 +356,21 @@ for name, two, key in (
     why = B._level_reason('colombia', {'raw': r, 'levels': {'threat': 5}})
     check('the summary names it: ' + name, H.SAYS5[key][:30] in why['text'] and why['level'] == 5, why['text'])
     print('     ', why['text'][:260])
+for name, two, key in (
+        ('troops without government approval', [('US troops land in Colombia without government approval', 'Reuters'), ('Tropas de Estados Unidos desembarcan en Colombia sin aprobación del Gobierno', 'AP')], 'land'),
+        ('a department capital held for three days', [('ELN holds Arauca for third day', 'Reuters'), ('ELN controla Arauca por tercer día', 'AP')], 'cities')):
+    STORE.clear()
+    r = risen(rows(two, 0.2))
+    check('L5 on two outlets and a second sign: ' + name, r['theatre_level'] == 5 and r['l5_event']['id'] == key, (r['theatre_level'], r.get('l5_event')))
+    STORE.clear()
+    r = risen(rows(two[:1], 0.2))
+    check('one outlet is not enough: ' + name, r['theatre_level'] == 3 and not r.get('l5_event'), r['theatre_level'])
+STORE.clear()
+r = risen(rows([('ELN seizes Arauca', 'Reuters'), ('ELN toma Arauca', 'AP')], 0.2))
+check('Arauca taken, first day: L4', r['theatre_level'] == 4 and r['level_hold']['trigger'] == 'city', (r['theatre_level'], r['level_hold'].get('trigger')))
+STORE.clear()
+r = risen(rows([('ELN controls Arauca', 'Reuters'), ('ELN controla Arauca', 'AP')], 0.2))
+check('influence in the department of Arauca is not a city that fell', r['theatre_level'] == 3, r['theatre_level'])
 STORE.clear()
 check('the first day of a war is L4', risen(rows([('Colombian and Venezuelan troops clash at border', 'Reuters'), ('Combates entre tropas de Colombia y Venezuela en la frontera', 'AP')], 0.2))['theatre_level'] == 4)
 STORE.clear()
