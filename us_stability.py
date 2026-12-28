@@ -96,6 +96,7 @@ from email.utils import parsedate_to_datetime
 from datetime import datetime, timezone, timedelta
 from market_day_change import previous_close as _previous_close
 import us_ripples as _ripples
+import us_casualties as _casualties
 
 # curl_cffi: TLS/JA3 fingerprint impersonation for sites that detect requests-library
 # at the network layer (Cloudflare bot detection). v1.5.0 (May 29 2026).
@@ -1362,6 +1363,27 @@ def _redis_set(key, value, ttl_seconds=CACHE_TTL_SECONDS):
 # SIGNAL DETECTION
 # ============================================================
 
+def _hurt(article):
+    """Does the story report people killed or hurt? If the rule fails, the story counts as before."""
+    try:
+        return _casualties.people_hurt(article)
+    except Exception:
+        return True
+
+
+def _log_nobody_hurt(articles):
+    """Name the stories that hold a mass casualty phrase and report nobody hurt. Stores nothing, never raises."""
+    try:
+        words = CIVIL_SOCIAL_KEYWORDS['mass_casualty']['patterns']
+        out = [a for a in articles if not _hurt(a) and any(
+            w in ((a.get('title') or '') + ' ' + (a.get('description') or '')).lower() for w in words)]
+        print('[US Stability] Mass casualty: %d stories left out, nobody reported killed or hurt' % len(out))
+        for a in out[:10]:
+            print('[US Stability] Mass casualty, left out: %s: %s' % (a.get('source'), ' '.join(str(a.get('title') or '').split())[:140]))
+    except Exception as e:
+        print(f"[US Stability] Mass casualty log failed (the page is not affected): {str(e)[:120]}")
+
+
 def _detect_signals(articles, keyword_dimension):
     """Scan articles for keyword matches in a dimension's keyword set.
 
@@ -1376,6 +1398,9 @@ def _detect_signals(articles, keyword_dimension):
         for category, cfg in keyword_dimension.items():
             for pattern in cfg['patterns']:
                 if pattern.lower() in haystack:
+                    # Dec 28 2026: a false alarm, a drill or a threat is no mass casualty (us_casualties.py).
+                    if category == 'mass_casualty' and not _hurt(art):
+                        break
                     matches.append({
                         'category':                category,
                         'pattern':                 pattern,
@@ -2235,6 +2260,7 @@ def run_stability_scan():
     composite = compute_composite_score(dimensions, election_cycle)
     if split_on:
         composite = add_ripple_points(composite, split['points'])
+    _log_nobody_hurt(all_articles)
     if split is not None:
         _log_split(split, before_split, dimensions, composite, baseline_modifiers, economic,
                    military, rhetoric_fp, election_cycle)

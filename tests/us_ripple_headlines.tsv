@@ -292,6 +292,16 @@ abroad	-	the Strait of Hormuz	n	x.com	Tanker seized in Strait of Hormuz
 abroad	-	Iran	n	x.com	Israeli strikes on Iran kill general
 abroad	-	Haiti	n	x.com	Haiti president resigns as anti-government protests spread
 abroad	-	-	n	x.com	Ukraine hits Russian refinery with ballistic missile
+# Americans killed or taken abroad, and China's drills around Taiwan
+abroad	-	Mexico	y	x.com	Mexico cartel gunmen kill three Americans in Tijuana
+abroad	-	Mexico	y	x.com	Cartel gunmen kill three Americans in Tijuana
+abroad	-	Haiti	y	x.com	Gunmen kidnap US missionary in Haiti
+unknown	-	-	n	x.com	Iran releases detained American
+abroad	-	Taiwan	n	x.com	Chinese live-fire drills around Taiwan
+abroad	-	Taiwan	n	x.com	China starts military drills near Taiwan
+abroad	-	-	n	x.com	China ends drills around Taiwan
+abroad	-	-	n	x.com	Taiwan holds military drills
+unknown	-	-	n	x.com	US and Philippines hold live-fire drills
 # Sources for two reasons that the page prints (us_ripples.py, LINKS), read Dec 28 2026:
 #   Lebanon, "The US mediates the talks between Israel and Lebanon": The New Arab, Dec 8 2026, newarab.com/news/lebanon-and-israel-resume-us-mediated-talks-thursday-reports
 #   Iran: no typed claim that attacks go on. The page takes that sentence from the live state (us_iran_state.py on the Middle East server).

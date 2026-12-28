@@ -310,6 +310,8 @@ _DOES = re.compile(r"(?:'s|\u2019s)?\s+(?:army|forces|military|troops|navy|air ?
 _CLAUSE = re.compile(r"[;:|]\s|\s[\u2013\u2014-]\s|,\s(?:and|as|while|after|but)\s|\s(?:and|while)\s(?=(?:the\s)?[A-Z])")
 # Old attacks told as background are no event: "drones that were used to attack US forces".
 _BACKGROUND = re.compile(r"\bused to (?:attack|strike|hit|target|kill)\b", re.I)
+# China practises an attack on Taiwan. Drills elsewhere are routine.
+_TAIWAN_DRILL = re.compile(r"\b(?:live[- ]fire|encircl\w+|war ?games|blockade (?:drills?|exercises?)|(?:military|naval|air|large[- ]scale|major|huge|new|surprise|joint) (?:drills?|exercises?)|drills? (?:around|near|off|encircl\w+))\b", re.I)
 REASONS_AS_OF = '2026-12-28'        # the page prints it; read the reasons again when a war or a government changes
 # Which events in which country could change a US decision, and why. Plain words: a page prints them.
 _WAR_ALLY = '%s is a US ally. An attack on it could bring in US forces.'
@@ -372,6 +374,7 @@ _EFFECT = re.compile('|'.join([
     r"\b%s\s.{0,60}\bmilitary strikes on\b" % _USA,
     r"\b(?:hit|hits|struck|strikes?|attack(?:s|ed)?|kill(?:s|ed)?|wound(?:s|ed)?)\b.{0,40}\b%s\s+(?:[\w-]+\s+){0,2}?%s" % (_USA, _OURS),
     r"\b%s\s+(?:[\w-]+\s+){0,2}?%s.{0,50}\b(?:attacked|hit|hurt|killed|wounded|injured|shelter|evacuat\w+|closes|closed)\b" % (_USA, _OURS),
+    r"\b(?:kills?|killed|wounds?|wounded|injures?|injured|kidnaps?|kidnapped|abducts?|abducted|shoots?|shot|detains?|detained|hurts?)\s+(?:(?!and\b)[\w-]+\s+){0,3}?(?:(?-i:Americans?)\b|%s\s+(?:citizens?|nationals?|tourists?|missionar\w+|students?|aid workers?)\b)" % _USA,
     r"\bAmericans?\b.{0,40}\b(?:killed|wounded|kidnapped|detained|evacuated?|shelter)\b",
     r"\b(?:severs?|severed|cuts?|breaks?|broke|ends?)\b.{0,30}\b(?:ties|relations)\b.{0,30}\b%s" % _US,
     r"\b(?:expels?|expelled|orders?)\b.{0,20}\b%s\s+diplomats\b" % _USA,
@@ -460,6 +463,8 @@ def _event(article):
         else:
             parts.append(c)
     several = len({s[2] for s in spots}) > 1
+    if {'China', 'Taiwan'} <= {s[2] for s in spots} and _TAIWAN_DRILL.search(head) and not re.search(r'\b(?:ends?|ended|halts?|concludes?|cancels?|over)\b', head, re.I):
+        return 'Taiwan', 'war', LINKS['Taiwan']['war'], touched, effect
     for name in dict.fromkeys(order):
         mine = [c for c in parts if any(s[2] == name for s in countries_in(c))] if several else [head]
         for kind, why in LINKS.get(name, {}).items():
