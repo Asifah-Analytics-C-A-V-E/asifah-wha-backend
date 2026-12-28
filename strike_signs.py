@@ -362,7 +362,7 @@ def _sign(kind, hits, profile, now, days):
     if not reports:
         return None
     until = (dates[CONFIRM - 1] if sure and len(dates) >= CONFIRM else reports[-1][3]) + timedelta(days=days)
-    lead = sorted(reports, key=lambda h: (bool(re.search(r'[^\x00-\u024f\u2010-\u2030]', h[0].get('title') or '')), kind == 'planning' and not origin(h[1], h[2]), -h[3].timestamp()))
+    lead = sorted(reports, key=lambda h: (str(h[0].get('language') or 'en')[:2] != 'en', bool(re.search(r'[^\x00-\u024f\u2010-\u2030]', h[0].get('title') or '')), kind == 'planning' and not origin(h[1], h[2]), -h[3].timestamp()))
     return {'kind': kind, 'grade': 'corroborated' if sure else 'single_source', 'outlets': outlets[:8], 'outlet_count': len(outlets),
             'reports_by': sorted(owners) if kind == 'planning' else [], 'until': until.isoformat(), 'newest': hits[-1][3].isoformat(),
             'items': [dict(h[0], outlet=h[1]) for h in lead[:4]]}
@@ -391,7 +391,9 @@ ACT = {'planning': 'reported strike planning', 'aircraft': 'military aircraft on
 
 
 def _link(a):
-    return {'title': headline(a), 'outlet': a.get('outlet') or '', 'url': a.get('url') or a.get('link') or ''}
+    src, own = a.get('source'), a.get('outlet') or ''
+    names = [str(a.get('title') or '').rpartition(' - ')[2], src.get('name') if isinstance(src, dict) else src]
+    return {'title': headline(a), 'outlet': next((n for n in names if n and str(n).lower() == own.lower()), own),     # "Reuters", not "reuters" 'url': a.get('url') or a.get('link') or ''}
 
 
 def ripple_line(profile):
