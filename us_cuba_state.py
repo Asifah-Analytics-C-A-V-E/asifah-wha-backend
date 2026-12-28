@@ -32,7 +32,9 @@ No fetch, no AI call, no date and no quote typed in.
 import re
 from datetime import datetime, timedelta, timezone
 
-__version__ = '1.0.0'
+import lead_story
+
+__version__ = '1.0.1'          # 1.0.1: quotes a plain report of the strike, not what a critic calls it
 
 STALE = timedelta(days=3)
 LEAD_DAYS = 7                 # after that, the strike is no longer the opening story
@@ -60,11 +62,26 @@ def _two(rows):
     return len({r['outlet'] for r in rows}) >= 2
 
 
+# A plain report starts with who struck: "U.S. strikes Havana", "Estados Unidos ataca objetivos militares en Cuba".
+_WHO = r"(?:the )?(?:u\.? ?s\.?|united states|american|pentagon|trump|ee\.? ?uu\.?|eeuu|estados unidos|washington)"
+_PLAIN = re.compile(r"^(?:breaking|urgent|update|ultima hora|urgente)?\W{0,3}" + _WHO + r"(?: (?!not\b|no\b)[\w.'\u2019-]+){0,6}? \W?"
+                    r"(?:strikes?|struck|hits?|bombs?|bombed|attacks?|attacked|launch(?:es|ed)|lands?|landed|ataca|ataco|bombardea|bombardeo|lanza|lanzo|golpea|desembarca)\b", re.I)
+# What somebody thinks of the strike, or what came after it.
+_VIEW = re.compile(r"\b(?:war crimes?|crimen(?:es)? de guerra|illegal|ilegal(?:es)?|unlawful|condemn\w*|conden\w+|denounc\w*|denunci\w+|slams?|blasts|celebrat\w*|celebra\w*|protest\w*|rechaz\w+|"
+                   r"should|must|urges?|reacts?|reaction|reacciona\w*|opinion|analysis|analisis|photos?|fotos?|video|explained|what we know|fact.?check)\b", re.I)
+
+
 def _best(rows):
-    """The report to quote: one in English when there is one, and the newest of those."""
-    rows = sorted(rows, key=lambda r: r['when'], reverse=True)
-    r = next((r for r in rows if _ENGLISH.search(r['text'])), rows[0])
-    return {'title': r['title'], 'outlet': r.get('name') or r['outlet'], 'url': r['url'], 'when': r['when'].isoformat()}
+    """The report to quote: a plain report of the act before a view of it, then one in English, then the newest."""
+    def rank(r):
+        speaker = re.match(r"[^:\u201c\"]{2,45}:", r['text']) and not _PLAIN.search(r['text'].split(':')[0])
+        fit = lead_story.fit({'title': r['title'], 'outlet': r.get('name') or r['outlet'], 'url': r['url']})
+        return (fit > 0, not speaker and not _VIEW.search(r['text']), bool(_PLAIN.search(r['text'])), bool(_ENGLISH.search(r['text'])), r['when'])
+    r = max(rows, key=rank)
+    head, _, tail = r['title'].rpartition(' - ')         # "headline - Outlet | its slogan"
+    name = re.sub(r'\W', '', r['outlet'].lower().replace('www.', '').rsplit('.', 1)[0].split('.')[-1])
+    title = head if head and '|' in tail and name and name in re.sub(r'\W', '', tail.lower()) else r['title']
+    return {'title': title, 'outlet': r.get('name') or r['outlet'], 'url': r['url'], 'when': r['when'].isoformat()}
 
 
 def read(rows, saved=None, now=None):

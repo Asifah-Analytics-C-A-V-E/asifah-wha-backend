@@ -46,6 +46,22 @@ check('one outlet: none', state(A, item('US strikes Cuba', 'Reuters', 5))['state
 one = state(A, B2)
 check('two outlets: a strike, dated by the first report', one['state'] == 'strike' and one['first'][:10] == '2027-03-08', one)
 check('the outlet keeps its own spelling', one['newest']['outlet'] == 'CNN' and 'Havana port' in one['newest']['title'] and ' - CNN' not in one['newest']['title'], one['newest'])
+def quoted(*titles):
+    """Two plain outlets first, then the newest ones: which headline does the page quote?"""
+    return state(item('EEUU ataca La Habana', 'Diario', 20), *[item(t, 'Outlet %s' % n, 5 - n) for n, t in enumerate(titles)])['newest']['title']
+
+
+for good, bad in (('US strikes Havana port, Pentagon says', 'Corbyn: US military strikes on Cuba a war crime'),
+                  ("Trump says U.S. launched 'precision strike' against Cuba", "'Cuba libre': Cuban Americans celebrate US strike on Cuba in Miami"),
+                  ('U.S. strikes Havana to destroy drones', 'UK should condemn US strike on Cuba as illegal, says senior MP'),
+                  ('United States attacks military sites in Cuba', 'China condemns US strike on Cuba, urges stop to military operations'),
+                  ('US launches airstrikes on Cuba', 'What we know about the US strikes on Cuba'),
+                  ('The US military struck a shipyard in Havana, Cuba', 'Fact check: US strikes on Cuba')):
+    check('quote the report, not the view: ' + bad, quoted(good, bad) == good, quoted(good, bad))
+check('a view is quoted when nothing else is there', bool(state(item('Corbyn: US strikes on Cuba a war crime', 'Outlet A', 3), item('China condemns US strike on Cuba', 'Outlet B', 2))['newest']['title']))
+gd = dict(item('x', 'y', 2), title='US strikes Cuba - Shafaqna English | News & More', url='https://en.shafaqna.com/1/a', source={'name': 'GDELT (eng)'}, outlet='')
+got = state(A, dict(gd))['newest']
+check('no search name and no slogan in the quote', 'GDELT' not in got['outlet'] and '|' not in got['title'], got)
 check('plans, threats and denials: none', state(item('US plans strikes on Cuba', 'Reuters', 4), item('Trump threatens to strike Cuba again', 'AP', 3), item('Pentagon denies strike on Cuba', 'BBC', 3))['state'] == 'none')
 A2, B3 = item('US strikes Cuba again', 'Reuters', 3), item('US launches second wave of strikes on Cuba', 'AP', 2)
 check('a second strike on two outlets', state(A, B2, A2, B3)['state'] == 'second_strike')

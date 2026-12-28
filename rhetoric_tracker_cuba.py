@@ -2173,7 +2173,7 @@ def _outlet_name(a, outlet):
     """The outlet's own spelling ('Reuters', 'El Pa\u00eds'), when the item has it. outlet_of() gives lower case."""
     src, tail = a.get('source'), str(a.get('title') or '').rpartition(' - ')
     names = [tail[2] if tail[0] and len(tail[2]) <= 45 else '', src.get('name') if isinstance(src, dict) else src]
-    names = [n.strip() for n in names if isinstance(n, str) and n.strip()]
+    names = [n.strip() for n in names if isinstance(n, str) and n.strip() and not re.match(r'(?i)gdelt|google news|newsapi|brave', n.strip())]    # the search is not the outlet
     return next((n for n in names if n.lower() == str(outlet).lower()), names[0] if names and tail[0] else outlet)
 
 
