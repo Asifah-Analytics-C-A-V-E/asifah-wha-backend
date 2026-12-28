@@ -1,5 +1,6 @@
 """
 cuba_strike_meaning.py -- Asifah Analytics -- what a US strike on Cuba means, from the reporting
+v1.2.0 -- 28 December 2026: the event is named once in full, then with a short name. One sentence joins the countries that did the same
 v1.1.0 -- 28 December 2026: every sentence names the event or the place, so that it stands alone
 v1.0.0 -- 28 December 2026
 
@@ -19,9 +20,10 @@ THE RULE
   * Deaths and injuries are read from every news headline since the strike that names a US strike
     and Cuba. Two outlets are needed. Cuba's own state media are not counted. When nothing is
     found, the text says that no two outlets have reported deaths, not that nobody died.
-  * EVERY SENTENCE STANDS ALONE (the owner's ruling of Dec 28). The regional page and the GPI show
-    single sentences from here. So each one names the strike or the place, a reaction says what it is
-    (condemns, opposes, backs, promises aid, warns), and nothing speaks of scans or of our method.
+  * EVERY SENTENCE IS CLEAR (the owner's ruling of Dec 28). A reaction says what it is (condemns,
+    opposes, backs, promises aid, warns), and nothing speaks of scans or of our method. A part that a
+    page can show on its own names the US strike. Inside a part, and after the strike is named,
+    "the strike" is enough: a full name in each sentence reads like a form.
   * It fades. After three days the strike is no longer the opening story. After a week it is one
     sentence. When two outlets no longer report the strike, it is gone.
 
@@ -34,7 +36,7 @@ from datetime import datetime, timedelta, timezone
 import cuba_scenario_watch as watch
 from evidence_gate import article_date
 
-__version__ = '1.1.0'
+__version__ = '1.2.0'
 
 FIRST_KEY = 'cuba:us_strike:first'       # when this strike was first reported
 KEEP_SECONDS = 10 * 24 * 3600
@@ -104,19 +106,20 @@ def harm(items):
 
 def harm_words(h, what='US strike'):
     """What to say about people killed or hurt. When nothing is found, it never says that nobody died."""
+    event = what.split(' ', 1)[-1]                       # 'strike', once 'US strike' stands before it
+    hurt = 'two or more outlets report injured people' if _two(h['hurt']) else 'one outlet reports injured people' if h['hurt'] else ''
     if _two(h['dead']):
-        say = 'In Cuba, two or more outlets report deaths from the %s.' % what
+        say = 'Two or more outlets report deaths %sfrom the %s.' % ('and injuries ' if _two(h['hurt']) else '', what)
         if _two(h['none']):
-            say += ' Other outlets say that the %s killed nobody.' % what
+            say += ' Other outlets say that the %s killed nobody.' % event
+        hurt = '' if _two(h['hurt']) else hurt
     elif h['dead']:
-        say = 'In Cuba, one outlet reports deaths from the %s. No second outlet confirms these deaths yet.' % what
+        say = 'One outlet reports deaths from the %s, and no second outlet confirms them yet.' % what
     else:
-        say = 'In Cuba, no two outlets have reported deaths from the %s so far.' % what
-    if _two(h['hurt']):
-        say += ' Two or more outlets report people injured in the %s.' % what
-    elif h['hurt']:
-        say += ' One outlet reports people injured in the %s.' % what
-    return say
+        say = 'No two outlets have reported deaths from the %s so far.' % what
+        if hurt:
+            return '%s, but %s.' % (say[:-1], hurt.replace(' outlets report', ' report'))
+    return say + (' %s%s.' % (hurt[0].upper(), hurt[1:]) if hurt else '')
 
 
 # What each answer means, by how far it goes. 1 to 3: words and diplomacy. 4: aid. 5: a warning of a military answer.
@@ -131,18 +134,22 @@ JUDGE = {
              4: 'We judge that Tehran wants to show that it stands with Cuba. A delivery, not a promise, would show it.',
              5: 'We judge that Tehran links Cuba to its own fight with the US. Watch the Gulf as well as Cuba.'},
 }
-# What each one does, for one name and for several. %s is the event: "US strike on Cuba".
-SAID = {1: ('voices concern about the %s', 'voice concern about the %s'),
-        2: ('speaks against the %s', 'speak against the %s'),
+# What each one does: for one name, for several, and both again as the second half of a sentence that has
+# named the event already. %s is the event: "strike" or "US strike".
+SAID = {1: ('voices concern about the %s', 'voice concern about the %s', 'voices concern', 'voice concern'),
+        2: ('speaks against the %s', 'speak against the %s', 'speaks against it', 'speak against it'),
         3: ('takes a diplomatic step over the %s, such as a UN meeting or an offer to mediate',
-            'take diplomatic steps over the %s, such as a UN meeting or an offer to mediate'),
-        4: ('promises Cuba aid, oil or credit after the %s', 'promise Cuba aid, oil or credit after the %s'),
-        5: ('warns of a military answer to the %s', 'warn of a military answer to the %s')}
+            'take diplomatic steps over the %s, such as a UN meeting or an offer to mediate',
+            'takes a diplomatic step, such as a UN meeting or an offer to mediate', 'take diplomatic steps, such as a UN meeting or an offer to mediate'),
+        4: ('promises Cuba aid, oil or credit after the %s', 'promise Cuba aid, oil or credit after the %s',
+            'promises Cuba aid, oil or credit', 'promise Cuba aid, oil or credit'),
+        5: ('warns of a military answer to the %s', 'warn of a military answer to the %s', 'warns of a military answer', 'warn of a military answer')}
 # The second step covers three acts. The headlines say which one it is.
-_ACTS = ((re.compile(r"condemn|denounc|condena|repudi|denuncia|осуди|осужда|谴责"), ('condemns the %s', 'condemn the %s')),
-         (re.compile(r"reject|oppos|rechaz|se opone|rejeita|\b(?:contra|against) (?:the |any |la |el |una |a |o )?(?:us |u\.s\. |american )?(?:military )?(?:strikes?|attacks?|invasion|intervention|ataque|intervencion|invasao)|unacceptable|inaceptable|недопустим|неприемлем|反对"), ('opposes the %s', 'oppose the %s')),
+_ACTS = ((re.compile(r"condemn|denounc|condena|repudi|denuncia|осуди|осужда|谴责"), ('condemns the %s', 'condemn the %s', 'condemns it', 'condemn it')),
+         (re.compile(r"reject|oppos|rechaz|se opone|rejeita|\b(?:contra|against) (?:the |any |la |el |una |a |o )?(?:us |u\.s\. |american )?(?:military )?(?:strikes?|attacks?|invasion|intervention|ataque|intervencion|invasao)|unacceptable|inaceptable|недопустим|неприемлем|反对"),
+          ('opposes the %s', 'oppose the %s', 'opposes it', 'oppose it')),
          (re.compile(r"solidarity|support|\bbacks?\b|sovereignty|solidaridad|apoyo|respald|soberania|solidariedade|поддерж|солидарн|суверенитет|支持|主权"),
-          ('backs Cuba after the %s', 'back Cuba after the %s')))
+          ('backs Cuba after the %s', 'back Cuba after the %s', 'backs Cuba', 'back Cuba')))
 _NOT_SAID = re.compile(r"\b(?:not|n['\u2019]t|refus\w+|declin\w+|stops? short|fails? to|without|no (?=conden|rechaz|repudi)|sin|se niega|evita\w*|nao)\b|не осу")
 ADJ = {'russia': 'Russian', 'china': 'Chinese', 'iran': 'Iranian'}
 ACTOR = {'russia': 'russia_cuba_axis', 'china': 'china_cuba_axis', 'iran': 'iran_cuba_axis'}
@@ -174,7 +181,7 @@ def strike_date(strikes, stored, now):
 
 
 def said_words(read):
-    """(for one name, for several) from the confirmed step and the headlines behind it."""
+    """The words for one partner (a row of SAID or _ACTS) from the confirmed step and the headlines behind it."""
     lvl = int(read.get('stance_level') or 0)
     if lvl == 2:
         titles = [watch._fold(i.get('title')) for i in read.get('items') or [] if i.get('rung') == 2]
@@ -186,14 +193,25 @@ def said_words(read):
 
 
 def together(reads, what):
-    """'Russia and China condemn the US strike on Cuba. Iran warns of a military answer to the US strike on Cuba.'"""
+    """'Brazil, Russia, China and Iran condemn the strike, and Mexico opposes it.'
+    A warning of a military answer comes first, then the reaction that most countries share."""
     groups = {}
     for x in reads:
         groups.setdefault(said_words(x), []).append(x['name'])
-    return ' '.join('%s %s.' % (_join(who), (words[1] if len(who) > 1 else words[0]) % what) for words, who in groups.items())
+    rows = sorted(groups.items(), key=lambda g: (g[0] is not SAID[5], -len(g[1])))
+    out = []
+    for i in range(0, len(rows), 2):                     # two reactions in a sentence, not more
+        words, names = rows[i]
+        one = '%s %s' % (_join(names), (words[1] if len(names) > 1 else words[0]) % what)
+        if i + 1 < len(rows):
+            words, names = rows[i + 1]
+            two = '%s %s' % (_join(names), words[3] if len(names) > 1 else words[2])
+            one += ', and ' + two if ', such as' not in one else '. %s %s' % (_join(names), (words[1] if len(names) > 1 else words[0]) % what)
+        out.append(one + '.')
+    return ' '.join(out)
 
 
-def partner_line(pid, name, read, event, what='US strike on Cuba'):
+def partner_line(pid, name, read, event, what='US strike'):
     """One partner's answer: {'said', 'did', 'means', 'line', 'level'}."""
     lvl, status = int(read.get('stance_level') or 0), read.get('status')
     acted = bool(event and event.get('level', 0) >= 3 and event.get('grade') == 'corroborated')
@@ -231,7 +249,7 @@ def build(forces, pool, events, strikes, stored=None, now=None, headline=None):
     what = 'US landing in Cuba' if landed else 'US strike on Cuba'
     day = '%s %d' % (first.strftime('%B'), first.day)
 
-    partners = [partner_line(p, read[p]['name'], read[p], events.get(p), what) for p in ('russia', 'china', 'iran')]
+    partners = [partner_line(p, read[p]['name'], read[p], events.get(p), what.replace(' on Cuba', '').replace(' in Cuba', '')) for p in ('russia', 'china', 'iran')]
     acted = [p for p in partners if p['acted']]
     spoke = [p for p in partners if p['status'] == 'confirmed']
     warned = [p for p in spoke if p['level'] >= 5]
@@ -240,37 +258,50 @@ def build(forces, pool, events, strikes, stored=None, now=None, headline=None):
     news = [(watch.outlet_of(a), (headline or (lambda x: watch._fold(x.get('title'))))(a)) for a in after
             if not watch._is_voice(a) and str(a.get('feed_type') or '').lower() not in watch.SOCIAL_FEED_TYPES]
     hurt = harm([(o, t) for o, t in news if o not in SOCIAL and not HAVANA_MEDIA.search(o)])
-    event = 'US landing' if landed else 'US strike'
-    local = effect = harm_words(hurt, event)
+    event, short = ('US landing', 'landing') if landed else ('US strike', 'strike')
+    toll = harm_words(hurt, event)
+    local = 'In Cuba, ' + toll[0].lower() + toll[1:]
     if alert.get('war_footing') == 'confirmed':
         local += ' The government in Havana speaks of a state of war.'
     elif alert.get('mobilisation') == 'confirmed':
         local += ' The government in Havana calls up reserves or militias.'
     elif alert.get('combat_readiness') == 'confirmed':
         local += ' The government in Havana says that its forces are on higher alert.'
-    local += ' The %s adds danger to a crisis of power cuts and shortages in Cuba.' % event
+    local += ' The %s adds danger to a crisis of power cuts and shortages.' % short
     # In the region
     against = [read[p] for p in ('mexico', 'brazil') if read[p]['status'] == 'confirmed' and read[p]['stance_level'] >= 2]
-    region = together(against, what) if against else ''
-    if read['regional_un']['status'] == 'confirmed' and read['regional_un']['stance_level'] == 3:
-        region += ' Regional or UN bodies offer to mediate or call a meeting over the %s.' % what
-    region = 'In the region, ' + region.strip() if region else ''
-    effects = [effect] + ([region] if region else [])
+    meets = read['regional_un']['status'] == 'confirmed' and read['regional_un']['stance_level'] == 3
     flee = 'many people leave Cuba by sea' if (events.get('disaster') or {}).get('kind') == 'departure' and events['disaster'].get('level') == 4 else ''
+
+    def region_words(name):
+        say = [together(against, name)] if against else []
+        if meets:
+            say.append('Regional or UN bodies offer to mediate or call a meeting%s.' % ('' if say else ' over the %s' % name))
+        say.append('Two or more outlets report that %s.' % flee if flee else
+                   'No mass departure from Cuba by sea is confirmed. If one starts, Florida, Mexico and the Caribbean receive people first.')
+        first = say[0] if against else say[0][0].lower() + say[0][1:]
+        return ' '.join(['In the region, ' + first] + say[1:])
+
+    # In the world
+    moved = '%s made a military move in Cuba' % _join(p['name'] for p in acted) if acted else ''
+
+    def world_words(name):
+        if acted:
+            return 'In the world, %s. That is an act, not words.' % moved
+        if spoke:
+            return 'In the world, %s These are words: no military move in Cuba by Russia, China or Iran is confirmed.' % together([read[p['id']] for p in spoke], name)
+        return 'In the world, no reaction from Russia, China or Iran to the %s is confirmed yet.' % name
+
+    region, world = region_words(event), world_words(event)       # each can stand on a page of its own
+    # For the regional text, which has named the strike: one sentence for each thing that followed it.
+    voices = against + ([] if acted else [read[p['id']] for p in spoke])
+    effects = [toll] + ([moved + '.'] if acted else []) + ([together(voices, short)] if voices else [])
     if flee:
         effects.append('Two or more outlets report that %s.' % flee)
-        region = (region + ' ' + effects[-1]).strip()
-    else:
-        no = 'no mass departure from Cuba by sea is confirmed. If one starts, Florida, Mexico and the Caribbean receive people first.'
-        region = region + ' N' + no[1:] if region else 'In the region, ' + no
-    # In the world
-    if acted:
-        world = 'In the world, %s made a military move in Cuba. That is an act, not words.' % _join(p['name'] for p in acted)
-    elif spoke:
-        world = 'In the world, %s These are words: no military move in Cuba by Russia, China or Iran is confirmed.' % together([read[p['id']] for p in spoke], what)
-    else:
-        world = 'In the world, no reaction from Russia, China or Iran to the %s is confirmed yet.' % what
-    effects.append(world.split(' That is an act')[0].split(' These are words')[0])
+    if meets:
+        effects.append('Regional or UN bodies offer to mediate or call a meeting.')
+    if not (acted or spoke or flee):
+        effects.append('No reaction from Russia, China or Iran is confirmed yet.')
 
     if acted:
         judge = 'We judge that the crisis has grown past Washington and Havana.'
@@ -294,7 +325,7 @@ def build(forces, pool, events, strikes, stored=None, now=None, headline=None):
         'phase': 'lead' if age < LEAD_DAYS else 'week' if age <= FULL_DAYS else 'past',
         'title': title, 'local': local, 'region': region, 'world': world, 'judgment': judge,
         'partners': partners, 'harm': {k: sorted(v)[:8] for k, v in hurt.items()},
-        'ripple': '%s %s %s' % (local, region, world),
+        'ripple': '%s %s %s' % (local, region_words(short), world_words(short)),   # one paragraph: the strike is named at its start
         'effects': effects,             # this week's news about the strike, one thing in each. The regional page shows these
         'short': 'The %s was first reported on %s.' % (what, day),
         'watch': ['A second US strike, or US troops on land', 'Russian or Iranian ships, troops or weapons on the way to Cuba',
