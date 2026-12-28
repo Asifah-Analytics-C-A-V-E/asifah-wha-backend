@@ -2061,6 +2061,46 @@ def _this_week(pool, now):
         yield a, o, _fold(_headline_only(a, o))
 
 
+# Dec 28 2026: Russia, China and Iran read "unread, not calm" while the page's own scenario
+# searches held their words on Cuba ("China, Rusia e Iran salen en apoyo del regimen de Cuba").
+# Those headlines now count on the three partner lines, for volume alone: L2 at most.
+_CUBA_WORD = re.compile(r"\bcuba\w*|\bhavana\b|\bhabana\b|\u043a\u0443\u0431(?:\u0430|\u0443|\u044b|\u0435|\u043e\u0439|\u0438\u043d)|\u0433\u0430\u0432\u0430\u043d|\u53e4\u5df4")
+_PARTNER_WORD = {
+    'russia_cuba_axis': re.compile(r"\brussian?s?\b|\brus(?:ia|os?|as?)\b|\bmoscow\b|\bmoscu\b|\bkremlin\b|\bputin\b|\blavrov\b|\bzakharova\b|\bzajarova\b"
+                                   r"|\u0440\u043e\u0441\u0441\u0438|\u043c\u043e\u0441\u043a\u0432|\u043a\u0440\u0435\u043c\u043b|\u4fc4\u7f57\u65af"),
+    'china_cuba_axis': re.compile(r"\bchin(?:a|ese|os?|as?)\b|\bbeijing\b|\bpekin\b|\bxi jinping\b|\bwang yi\b|\u043a\u0438\u0442\u0430|\u4e2d\u56fd|\u4e2d\u65b9|\u5916\u4ea4\u90e8"),
+    'iran_cuba_axis': re.compile(r"\biran(?:ians?|i|ies)?\b|\btehran\b|\bteheran\b|\baraghchi\b|\baraqchi\b|\baragchi\b|\bbaghaei\b|\bpezeshkian\b|\u0438\u0440\u0430\u043d|\u0442\u0435\u0433\u0435\u0440\u0430\u043d|\u4f0a\u6717"),
+}
+
+
+def _partner_lines(actor_results, pool, now=None):
+    """Count this week's headlines that name Cuba and Russia, China or Iran. One or more reads L1.
+    L2 needs three outlets. It only raises a row that reads lower, and never a composite level."""
+    now = now or datetime.now(timezone.utc)
+    found = {k: {} for k in _PARTNER_WORD}
+    for a, o, t in _this_week(pool, now):
+        if _CUBA_WORD.search(t):
+            for k, rx in _PARTNER_WORD.items():
+                if rx.search(t):
+                    found[k].setdefault((o, t), dict(a, outlet=o, match_kind='partner', escalation_level=1,
+                                                     trigger_phrase='headline names both countries'))
+    for k, hits in found.items():
+        row, outlets = actor_results.get(k), {o for o, _ in hits}
+        if not row or len(hits) <= int(row.get('statement_count', 0) or 0):
+            continue
+        row.update(statement_count=len(hits), outlet_count=len(outlets), silence_alert=False)
+        old = row.get('top_articles') or []
+        urls = {x.get('url') for x in old}
+        row['top_articles'] = (old + [h for h in hits.values() if h.get('url') not in urls])[:5]
+        level = 2 if len(outlets) >= 3 else 1
+        if level > int(row.get('escalation_level', 0) or 0):
+            row.update(escalation_level=level,
+                       escalation_label=ESCALATION_LEVELS.get(level, {}).get('label', 'Baseline'),
+                       escalation_color=ESCALATION_LEVELS.get(level, {}).get('color', '#6b7280'),
+                       escalation_phrase=row.get('escalation_phrase') or 'headlines name both countries')
+    return actor_results
+
+
 def _us_forces_near_cuba(pool, now=None):
     """What outlets report this week: US forces that move to or stand off Cuba (L3), and a US
     strike on Cuba or a landing there (L4). Two outlets are needed for each; one reads L2.
@@ -2619,6 +2659,10 @@ def _write_cuba_spokes(actor_results, result, articles=None):
     # US matter at once. The US line follows it to L4. No country's own level moves with it.
     big = next((e for k, e in (result.get('l4_events') or {}).items()
                 if e.get('level') == 4 and (k != 'disaster' or e.get('kind') == 'departure')), None)
+    # Dec 28 2026: a US strike or a landing comes first, so an older ship headline cannot stand in for it.
+    forces = result.get('us_forces_near_cuba') or {}
+    if forces.get('level') == 4:
+        big = forces
     if big:
         us_lvl = 4
     us_payload = {
@@ -3118,6 +3162,9 @@ def run_cuba_rhetoric_scan(force=False):
             result['theatre_label'] = theatre_label
         except Exception as _lg_err:
             print(f"[Cuba Rhetoric] level gate skipped: {str(_lg_err)[:80]}")
+
+        # Dec 28 2026: after the level rule, so these headlines never move Cuba's own level.
+        actor_results = _partner_lines(actor_results, articles + _scn_scored)
 
         result = _plain_names(result)   # Dec 27 2026: after every count, so no level can move
 

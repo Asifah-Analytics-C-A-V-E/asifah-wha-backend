@@ -466,20 +466,20 @@ C.requests.get = C.requests.post = off
 two = lambda a, b: ((a, 'Reuters'), (b, 'El Pais'))
 print('The whole scan: Cuba, then its lines to the US, Russia, Iran and China, then the highest line')
 for name, event, want in (
-    ('today', (), (3, 3, 0, 0, 0, 3)),
-    ('a US strike', two('US launches airstrikes on Cuba', 'EEUU bombardea Cuba'), (4, 4, 0, 0, 0, 4)),
-    ('a mass departure', two('Thousands of Cubans take to the sea in rafts, heading for Florida', 'Miles de cubanos se lanzan al mar en balsas rumbo a Florida'), (4, 4, 0, 0, 0, 4)),
-    ('a rescue from outside', two('UN launches emergency airlift to Cuba as cholera epidemic spreads', 'Cruz Roja envía hospitales de campaña a Cuba por el colapso sanitario'), (4, 3, 0, 0, 0, 4)),
-    ('Russian forces', two('Russian troops land in Cuba', 'Tropas rusas llegan a La Habana'), (4, 4, 4, 0, 0, 4)),
-    ('Russia, two words for one move', two('Russian troops land in Cuba', 'Rusia abre una base militar en Cuba'), (4, 4, 4, 0, 0, 4)),
-    ('Iranian weapons, confirmed', two('Iran announces it has delivered drones to Cuba', 'Irán confirma la entrega de drones a Cuba'), (4, 4, 0, 4, 0, 4)),
-    ('a Chinese base stops at L3', two('China opens military base in Cuba', 'China abre una base militar en Cuba'), (3, 3, 0, 0, 3, 3)),
-    ('an event that no rule names', two('Coup in Cuba: US puts forces on high alert', 'Golpe de Estado en Cuba: EEUU envía buques'), (4, 4, 0, 0, 0, 4)),
-    ('one outlet on Russian forces', (('Russian troops land in Cuba', 'Reuters'),), (3, 3, 2, 0, 0, 3)),
-    ('one paper twice', (('Russian troops land in Cuba', 'Reuters'), ('Russian soldiers arrive in Havana', 'Reuters')), (3, 3, 2, 0, 0, 3)),
-    ('a departure and a rescue, one outlet each', two('Thousands of Cubans take to the sea in rafts, heading for Florida', 'Cruz Roja envía hospitales de campaña a Cuba por el colapso sanitario'), (3, 3, 0, 0, 0, 3)),
-    ('a leader resigns, no effect abroad', two('Diaz-Canel resigns', 'Diaz-Canel renuncia'), (3, 3, 0, 0, 0, 3)),
-    ('claimed deliveries', (('Russian drones delivered to Cuba', 'Reuters'), ('Russian drones delivered to Cuba', 'AP'), ('Iranian drones delivered to Cuba', 'Reuters'), ('Iranian drones delivered to Cuba', 'AP')), (3, 3, 0, 0, 0, 3)),
+    ('today', (), (3, 3, 2, 2, 0, 3)),
+    ('a US strike', two('US launches airstrikes on Cuba', 'EEUU bombardea Cuba'), (4, 4, 2, 2, 0, 4)),
+    ('a mass departure', two('Thousands of Cubans take to the sea in rafts, heading for Florida', 'Miles de cubanos se lanzan al mar en balsas rumbo a Florida'), (4, 4, 2, 2, 0, 4)),
+    ('a rescue from outside', two('UN launches emergency airlift to Cuba as cholera epidemic spreads', 'Cruz Roja envía hospitales de campaña a Cuba por el colapso sanitario'), (4, 3, 2, 2, 0, 4)),
+    ('Russian forces', two('Russian troops land in Cuba', 'Tropas rusas llegan a La Habana'), (4, 4, 4, 2, 0, 4)),
+    ('Russia, two words for one move', two('Russian troops land in Cuba', 'Rusia abre una base militar en Cuba'), (4, 4, 4, 2, 0, 4)),
+    ('Iranian weapons, confirmed', two('Iran announces it has delivered drones to Cuba', 'Irán confirma la entrega de drones a Cuba'), (4, 4, 2, 4, 0, 4)),
+    ('a Chinese base stops at L3', two('China opens military base in Cuba', 'China abre una base militar en Cuba'), (3, 3, 2, 2, 3, 3)),
+    ('an event that no rule names', two('Coup in Cuba: US puts forces on high alert', 'Golpe de Estado en Cuba: EEUU envía buques'), (4, 4, 2, 2, 0, 4)),
+    ('one outlet on Russian forces', (('Russian troops land in Cuba', 'Reuters'),), (3, 3, 2, 2, 0, 3)),
+    ('one paper twice', (('Russian troops land in Cuba', 'Reuters'), ('Russian soldiers arrive in Havana', 'Reuters')), (3, 3, 2, 2, 0, 3)),
+    ('a departure and a rescue, one outlet each', two('Thousands of Cubans take to the sea in rafts, heading for Florida', 'Cruz Roja envía hospitales de campaña a Cuba por el colapso sanitario'), (3, 3, 2, 2, 0, 3)),
+    ('a leader resigns, no effect abroad', two('Diaz-Canel resigns', 'Diaz-Canel renuncia'), (3, 3, 2, 2, 0, 3)),
+    ('claimed deliveries', (('Russian drones delivered to Cuba', 'Reuters'), ('Russian drones delivered to Cuba', 'AP'), ('Iranian drones delivered to Cuba', 'Reuters'), ('Iranian drones delivered to Cuba', 'AP')), (3, 3, 2, 2, 0, 3)),
 ):
     r = scan(*event)
     check(name, r.get('success') and levels(r) == want, r.get('success') and levels(r))

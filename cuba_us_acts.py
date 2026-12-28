@@ -21,7 +21,7 @@ No fetch, no AI call.
 
 import re
 
-__version__ = '1.0.0'
+__version__ = '1.1.0'
 
 # Text arrives in lower case with accents off (the tracker's _fold).
 _US = (r"(?:\bu\. ?s\.(?: ?a\.)?(?!\w)|\bus\b|\busa\b|\bamerican\b|\bunited states\b|\bpentagon\b|\bwashington\b|\btrump\b|\bsouthcom\b|"
@@ -60,6 +60,13 @@ _STRIKE = [re.compile(p) for p in (
     r"\bexplosions? (?:heard |reported |rock\w* )?(?:in |across |near )?" + _CUBA + r".*" + _USA + r".{0,20}(?:strikes?|attack)",
     r"\b(?:ee\.? ?uu\.?|eeuu|estados unidos)(?: \w+){0,2} (?:bombardea|bombardeo|ataca|ataco|invade|invadio)(?: \w+){0,4} (?:cuba|la habana)",
     r"\b(?:lanza|lanzo|lanzan|inicia|inicio)(?: \w+){0,3} (?:ataques?|bombardeos?|misiles|invasion)(?: \w+){0,3} (?:contra|sobre|en|a) (?:cuba|la habana)",
+    # Dec 28 2026: headlines on the US strike on Havana. A strike as a noun counts when something follows
+    # it. "Attack" alone is also said of sanctions, so it needs "military", a blast or a place that was hit.
+    _USA + r" (?:military )?(?:has |have )?hits? (?:[\w'\u2019-]+ ){0,3}(?:targets?|sites?|bases?|port|facilit\w+|warehouses?|havana)\b.{0,20}" + _CUBA,
+    r"\bcondemns? (?:the )?" + _USA + r" (?:military (?:air ?strikes?|strikes?|attack|aggression)|air ?strikes?|strikes?|bombing) (?:on|against|in|of) (?:the )?" + _CUBA,
+    _USA + r" (?:military |precision )?(?:air ?strikes?|strikes?|bombing) (?:on|in|against|of) (?:the )?" + _CUBA + r" (?:hits?|kill\w*|destroy\w*|leaves?|draws?|sparks?|damag\w*)\b",
+    r"\b(?:explosion(?:es)?|bombas?|muertos|heridos)\b.*\bataques? (?:\w+ ){0,2}(?:de|del) (?:ee\.? ?uu\.?|eeuu|estados unidos)\b.*(?:cuba|la habana)",
+    r"\b(?:explosion(?:es)?|bombas?|muertos|heridos)\b.*(?:cuba|la habana).*\bataques? (?:\w+ ){0,2}(?:de|del) (?:ee\.? ?uu\.?|eeuu|estados unidos)\b",
     r"сша.{0,25}(?:нанес\w*|атаковал\w*|разбомбил\w*|бомбят).{0,30}(?:куб|гаван)",
     r"(?:美国|美军|美國|美軍).{0,8}(?:空袭|轰炸|入侵|袭击|攻击)了?.{0,4}古巴")]
 _LAND = [re.compile(p) for p in (
@@ -74,7 +81,7 @@ _NOT_YET = re.compile(
     r"congress|simulat\w*|war ?games?|exercis\w*|drills?|training|histor\w*|anniversar\w*|years? ago|1[89]\d\d|200\d|201\d|202[0-5]|what if|decid\w*|decision|approv\w*|"
     r"orders?|ordered|authori[sz]\w*|possible|potential|amenaz\w*|planea\w*|prepara\w*|posible|podria\w*|eventual|descarta\w*|niega\w*|if|si|until|bay of pigs|"
     r"guantanamo|gtmo|sanctions?|sanciones|tariffs?|visas?|deal|deals|accord|agreement|acuerdo|balance|off list|terror(?:ism)? list|record|remarks|"
-    r"cyber\w*|baseball|beisbol|drug boats?|narco\w*|drug strikes?|human rights|embargo|verbal\w*|critic\w*|policy|slams?)\b"
+    r"cyber\w*|baseball|beisbol|drug boats?|narco\w*|drug strikes?|human rights|embargo|verbal\w*|critic\w*|policy|slams?|near cuba|off cuba|condemn\w* (?:the )?(?:u\. ?s\.|us|american) attacks)\b"
     r"|\?|могут|может|план\w*|готов\w*|возможн\w*|угро\w*|可能|考虑|威胁|计划|准备|若|如果|关塔那摩|гуантанамо")
 
 
@@ -98,6 +105,7 @@ def attack(text, hedged):
     headline must be plain: no plan, threat, vote, doubt or look back."""
     if hedged(text) or _NOT_YET.search(text):
         return ''
+    text = re.sub(r"[\"\u2018\u201c\u201d\u00ab\u00bb]|(?<!\w)['\u2019]|(?<=\w)['\u2019](?!\w)", '', text)     # 'precision' strike
     if any(rx.search(text) for rx in _LAND):
         return 'landing'
     return 'strike' if any(rx.search(text) for rx in _STRIKE) else ''
