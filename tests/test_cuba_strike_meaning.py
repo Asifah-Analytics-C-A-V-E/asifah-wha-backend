@@ -119,6 +119,28 @@ for t in HURT.split('\n'):
     check('injured: ' + t, M.harm([('a', F(t))])['hurt'] == {'a'}, M.harm([('a', F(t))]))
 for t in NOT_HURT.split('\n'):
     check('not injured: ' + t, not M.harm([('a', F(t))])['hurt'], M.harm([('a', F(t))]))
+
+# A denial can put the "no" before the word or after it.
+for t in ("Trump says strike on Cuba killed no one", "US strike on Havana killed nobody, Pentagon says", "Pentagon: US strike in Cuba kills none",
+          "US strike on Cuba didn't kill anybody, Trump says", "US airstrike on Havana port killed zero people, officials say", "US strike on Cuba: deaths: none, says Pentagon",
+          "Trump: el ataque de EEUU en Cuba no dejó muertos", "El ataque de EE.UU. en La Habana dejó cero muertos", "EEUU ataca Cuba sin que haya muertos",
+          "Ataque de EEUU en Cuba no mató a nadie, dice Trump", "Trump dice que el ataque en Cuba mató a cero personas", "Nadie murió en el ataque de EEUU a La Habana",
+          "Ataque dos EUA em Cuba não deixou mortos", "Удар США по Кубе: никто не погиб"):
+    h = M.harm([('a', F(t))])
+    check('a denial of deaths: ' + t, not h['dead'] and h['none'] == {'a'}, h)
+for t in ("US strike on Cuba injured no one, Pentagon says", "US strike in Havana wounded nobody", "US strike on Cuba hurt no one, Trump says",
+          "El ataque de EEUU en Cuba no dejó heridos", "Ataque de EEUU a La Habana dejó cero heridos", "EEUU ataca Cuba sin que haya heridos",
+          "Ataque de EEUU en Cuba no hirió a nadie", "US strike on Cuba didn't injure anyone"):
+    h = M.harm([('a', F(t))])
+    check('a denial of injuries: ' + t, not h['hurt'], h)
+for t, dead, hurt in (("Six dead in US strike on Cuba; Trump says it killed no one", True, False), ("US strike on Cuba killed no one but injured two workers", False, True),
+                      ("US strike kills six in Havana, no injured found", True, False), ("Ataque de EEUU en Cuba no dejó muertos, pero sí tres heridos", False, True),
+                      ("No warning before US strike killed six in Havana", True, False), ("Sin aviso: ataque de EEUU mata a seis en La Habana", True, False),
+                      ("Unclear how many killed in US strike on Cuba", False, False), ("Did US strike on Cuba kill anyone?", False, False)):
+    h = M.harm([('a', F(t))])
+    check('both kinds: ' + t, bool(h['dead']) == dead and bool(h['hurt']) == hurt, h)
+check('two denials never read as deaths', 'report deaths' not in M.harm_words(M.harm([('a', F('Trump says strike on Cuba killed no one')), ('b', F('US strike on Havana killed nobody, Pentagon says'))])))
+check('an unclear toll is not a report of none', not M.harm([('a', F('Unclear how many killed in US strike on Cuba'))])['none'])
 m = read(item('Six dead in Havana after US attack, Cuba says', 'AP'), item('Cuba eleva a seis los muertos por el ataque de EEUU', 'El Pais'))
 check('two outlets on deaths, in words that are not a strike headline', m['local'].startswith('Two or more outlets report deaths.'), m['local'])
 m = read(item('Six dead in Havana after US attack, Cuba says', 'AP'))

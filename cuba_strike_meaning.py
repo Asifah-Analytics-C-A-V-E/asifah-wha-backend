@@ -58,15 +58,22 @@ _DEATHS = re.compile(
 _INJURED = re.compile(
     r"\b(?:injur(?:y|ies|ed|es|ing)|wound(?:s|ed|ing)?|casualt(?:y|ies)|(?:people|workers?|civilians?|one|two|three|several|\d+) hurt|herid[oa]s?|lesionad[oa]s?|bajas|victimas|feridos?|vitimas)\b|"
     r"ранен|пострадав|жертв|受伤|伤亡")
-_FEW = r"(?:\s+[\w'\u2019-]+){0,3}\s+"
-_DEAD = r"(?:kill\w*|dead|deaths?|died|dies|fatalit\w+|loss of life|muert\w+|murio|murieron|fallecid\w+|fallecieron|victimas|mortos|mortes|casualt\w+)"
-_HURT = r"(?:injur\w+|wounded|hurt|casualt\w+|herid\w+|lesionad\w+|victimas|bajas|feridos|vitimas)"
-_NO = r"\b(?:no|not|nobody|none|zero|without|sin|ni|ningun\w*|nadie|unclear|unknown|unconfirmed|sem|nenhum\w*|den(?:y|ies|ied)|niega\w*|descarta\w*)\b"
-_NO_DEATHS = re.compile(_NO + r"(?:" + _FEW + r"|\s+)" + _DEAD + r"\b|нет погибших|без жертв|无人死亡|无伤亡|未造成(?:人员)?(?:死亡|伤亡)")
-_NO_INJURED = re.compile(_NO + r"(?:" + _FEW + r"|\s+)" + _HURT + r"\b|без жертв|без пострадавших|无人受伤|无伤亡|未造成人员伤亡")
+_FEW = r"(?:\s+(?!(?:before|after|as|when|until|while|but|antes|tras|cuando|mientras|pero|mas)\b)[\w'\u2019-]+){0,3}\s+"
+_DEAD = r"(?:kill\w*|dead|deaths?|died?|dies|fatalit\w+|loss of life|muert\w+|murio|murieron|matan?|mato|mataron|fallecid\w+|fallecieron|victimas|mortos|mortes|matou|casualt\w+)"
+_HURT = r"(?:injur\w+|wound\w*|hurt|casualt\w+|herid\w+|hiri\w+|lesionad\w+|victimas|bajas|feridos|vitimas)"
+_NO = (r"(?:\b(?:no|not|nobody|none|zero|0|without|sin|ni|ningun\w*|nadie|cero|unclear|unknown|unconfirmed|nao|sem|nenhum\w*|ninguem|den(?:y|ies|ied)|niega\w*|descarta\w*)\b"
+       r"|n['\u2019]t\b)")
+# The "no" can also come after the word: "killed no one", "mato a cero personas", "Deaths: none".
+_AFTER = r":?\s+(?:(?:a|exactly|absolutely|literally)\s+)?(?:no|nobody|none|zero|0|cero|nadie|ningun\w*|ninguem|nenhum\w*)\b"
+_NO_DEATHS = re.compile(_NO + r"(?:" + _FEW + r"|\s+)" + _DEAD + r"\b|\b" + _DEAD + _AFTER + r"|нет погибших|без жертв|никто не погиб|无人死亡|无伤亡|未造成(?:人员)?(?:死亡|伤亡)")
+_NO_INJURED = re.compile(_NO + r"(?:" + _FEW + r"|\s+)" + _HURT + r"\b|\b" + _HURT + _AFTER + r"|без жертв|без пострадавших|无人受伤|无伤亡|未造成人员伤亡")
+# "Six dead in Cuba; Trump says the strike killed no one" holds a denial and a report. A number shows the report.
+_COUNT = (r"\b(?:[1-9]\d*|one|two|three|four|five|six|seven|eight|nine|ten|dozens?|scores|several|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|docenas?|decenas?|varios|al menos|at least)\b"
+          r"(?:\s+[\w'\u2019-]+){0,2}\s+%s\b|\b%s\s+(?:at least |al menos |a )?(?:[1-9]\d*|one|two|three|four|five|six|seven|eight|nine|ten|dozens|scores|several|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|varios)\b")
+_DEAD_COUNT, _HURT_COUNT = re.compile(_COUNT % (_DEAD, _DEAD)), re.compile(_COUNT % (_HURT, _HURT))
 # Not a report of harm: a fear, a plan, or a figure of speech.
 _NOT_HARM = re.compile(
-    r"\b(?:could|would|may|might|will|can|if|fears?|feared|risks?|podria\w*|puede\w*|teme\w*|si|what we know|how many|cuantos|lo que se sabe|warns?|advierte\w*|threat\w*|amenaz\w*)\b|"
+    r"\b(?:could|would|may|might|will|can|if|fears?|feared|risks?|podria\w*|puede\w*|teme\w*|(?<!pero )(?<!mas )si|what we know|how many|(?:kill|hurt|injure|wound)\w* (?:anyone|anybody)|any (?:deaths?|casualties|injuries)|cuantos|lo que se sabe|warns?|advierte\w*|threat\w*|amenaz\w*)\b|"
     r"\bdead (?:of|end|wrong|in the water|on arrival)\b|"
     r"\bkill\w* (?:off )?(?:the |any |all )?(?:talks|hopes?|deals?|chances?|peace|momentum|dialogue|diplomacy|plans?|drones?|programme|program)\b|"
     r"\b(?:mata|mato) (?:el |la |las |los )?(?:dialogo|esperanza\w*|negociacion\w*|paz)\b|\bdeadly (?:drones?|weapons?|serious)\b")
@@ -81,11 +88,12 @@ def harm(items):
     for o, t in items:
         if not re.search(_CUBA, t) or not re.search(_HIT, t) or not (re.search(_US, t) or re.search(_AIR, t)) or _OTHER_EVENT.search(t):
             continue
-        if _NO_DEATHS.search(t):
+        no_dead, no_hurt, maybe = _NO_DEATHS.search(t), _NO_INJURED.search(t), _NOT_HARM.search(t)
+        if no_dead and not re.search(r"\b(?:unclear|unknown|unconfirmed)\b", no_dead.group(0)):
             out['none'].add(o)
-        elif _DEATHS.search(t) and not _NOT_HARM.search(t):
+        if not maybe and (_DEAD_COUNT.search(_NO_DEATHS.sub(' ; ', t)) if no_dead else _DEATHS.search(t)):
             out['dead'].add(o)
-        if _INJURED.search(t) and not _NO_INJURED.search(t) and not _NOT_HARM.search(t):
+        if not maybe and (_HURT_COUNT.search(_NO_INJURED.sub(' ; ', t)) if no_hurt else _INJURED.search(t)):
             out['hurt'].add(o)
     return out
 
