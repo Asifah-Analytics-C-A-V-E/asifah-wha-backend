@@ -185,7 +185,7 @@ NEWS_WINDOW_DAYS = 7
 # False: the page counts as before, and the log shows both sets of numbers.
 # True:  an event in another country no longer counts toward the US scores, and the page gets
 #        the "Ripples from abroad" lines. A line adds points only with a real effect on the US.
-RIPPLES_LIVE = False
+RIPPLES_LIVE = True
 
 
 def _story_date(article):
