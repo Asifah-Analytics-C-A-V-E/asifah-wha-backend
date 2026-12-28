@@ -1,5 +1,6 @@
 # Real headlines, 2025 and 2026. country, what it is (P planning, p planning in an aside, A aircraft, a aircraft toward a base, D diplomats leave, Q nothing), set, outlet, headline
 # set "new" was collected after the rules were written, to see how they read headlines that nobody tuned them on. First try: 43 of 48 right, and no false hit.
+# set "trial" is from a trial read of ten other countries on Dec 28 2026, and what the press wrote on the day of the strike.
 cuba	P	dev	CNN	US ramps up military planning for a potential operation targeting Cuba
 cuba	P	dev	GV Wire	US Ramps Up Planning for Possible Strikes on Cuba
 cuba	P	dev	NV	U.S. weighs military or covert strikes in Cuba, NYT reports
@@ -154,3 +155,57 @@ greenland	P	new	CBS	White House discussing range of options for Greenland, inclu
 greenland	Q	new	Yahoo	Pentagon considers shifting Greenland to US Northern Command, sparking concerns over Trump's ambitions for the territory
 greenland	Q	new	Yahoo	Where Trump has threatened to strike next
 greenland	Q	new	Defense One	Pentagon to expand Greenland bases
+venezuela	Q	trial	i24NEWS	Is Cuba Next? Trump Weighs Venezuela-style Strikes, Capture Of Regime Leaders — Report
+cuba	P	trial	i24NEWS	Is Cuba Next? Trump Weighs Venezuela-style Strikes, Capture Of Regime Leaders — Report
+greenland	Q	trial	France 24	Greenland awaits US plans for new military bases: PM to AFP
+venezuela	Q	trial	The Financial Express	After Venezuela, is Cuba next? Trump 'weighs' military options against Havana
+cuba	P	trial	The Financial Express	After Venezuela, is Cuba next? Trump 'weighs' military options against Havana
+colombia	Q	trial	Al Jazeera	Thousands protest Colombia's tax plans amid row over US military role
+venezuela	Q	trial	Curaçao Chronicle	Venezuela Announces Plans to Remove Military Officers From Leadership of Public Utility Companies
+greenland	Q	trial	Newsweek	US Plans $500 Million Military Base Expansion in Greenland
+venezuela	Q	trial	News18	After Venezuela, Is Cuba Next? US Military Plans Potential Operation As Cargo Flights To Guantanamo Surge
+cuba	P	trial	News18	After Venezuela, Is Cuba Next? US Military Plans Potential Operation As Cargo Flights To Guantanamo Surge
+greenland	Q	trial	Military.com	Trump Takes on United Nations as US Plans to Open Two New Military Bases in Greenland
+greenland	Q	trial	Bloomberg.com	Trump Plans Two Military Bases in Greenland as Deal Signed
+greenland	Q	trial	Politics Today	US Plans Two New Military Bases in Greenland Under Deal With Denmark
+greenland	Q	trial	Malay Mail	Greenland PM says US yet to clarify plans for two new military bases
+greenland	Q	trial	Ink.com	Greenland: Seeks permanent NATO military presence – US plans for two new bases pending
+iran	P	trial	The Seattle Times	Pentagon draws up new Iran strike plans as Trump hesitates
+iran	Q	trial	Inquirer	Secret report found Air Force was unprepared for Iran war
+iran	P	trial	Ground News	Trump Asks Pentagon for Iran Strike Options Before Midterms: Report
+iran	P	trial	Ground News	Pentagon orders military to be ready for more Iran strikes, Axios reports
+iran	Q	trial	The Cradle	Study commissioned by US Air Force reveals 'damning failures' of Iran war: Report
+iran	P	trial	Modern Patriots	Pentagon Ordered to Prepare Iran Strike Options as Trump Weighs Military Response
+iran	Q	trial	ua.news	NYT: Expanded Iran war plans complicated U.S. preparations
+lebanon	Q	trial	Al-Monitor	Israel launches wave of strikes on eastern Lebanon, after killing Hezbollah commander
+venezuela	Q	trial	Time	Trump's Potential Next Targets After Venezuela
+venezuela	Q	trial	Yahoo	Who's next? Trump hints at military intervention beyond Venezuela
+venezuela	Q	trial	Tippinsights	Trump Weighs US Action In Five Other Nations Following Capture Of Maduro
+poland	Q	trial	United24	Russia Warns Poland and Romania They Could Become Its First Targets in a War With NATO
+poland	Q	trial	RBC	Poland puts air defenses on alert as Russia launches massive attack on Ukraine
+moldova	Q	trial	Hudson	NATO Is Preparing for the Wrong War. Putin Is Eyeing Moldova
+cuba	Q	trial	24tv	U.S. Strike on Cuba on December 28, 2026: Trump has no plans to continue
+cuba	Q	trial	Al Jazeera	US launches strike against Cuba, Trump says
+cuba	Q	trial	CBS News	U.S. military launches strikes against Cuba following weeks of anticipated action
+cuba	Q	trial	Fox News	Trump orders US military strike against Cuba after months of pressure
+cuba	Q	trial	NBC News	Trump tells Fox News that Rubio spoke with Cuban leaders following the strikes
+cuba	Q	trial	dronexl	U.S. Strikes Havana to Destroy Drones: What the Released Photos Show
+cuba	Q	trial	kvoa	Trump says US has launched strikes on Cuba in a major escalation
+cuba	Q	trial	kvia	What we know about the US strikes on Cuba
+cuba	Q	trial	trinidadtimes	"Don't quote laws to men with swords": Iran FM Abbas Araghchi slams US strike on Cuba as "urgent threat" to global peace
+cuba	Q	trial	infobae	Movimientos militares: Díaz-Canel amenaza a los cubanos que participen en "cualquier provocación o disturbio"
+iran_il	P	trial	The Times of Israel	Eisenkot briefs security cabinet on Trump talks, said to advance Iran strike plans
+iran	P	trial	michaelsavage	Pentagon prepares for possible Iran strikes as Trump weighs action
+iran	a	trial	Aviation A2Z	US F-16 Fighters Move Toward Middle East With KC-46 Support
+iran	Q	trial	Oilprice	Iran Steps Up Attacks on Ships in the Middle East
+iran	Q	trial	JNS	Inside the US military's massive buildup ahead of possible Iran strike
+iran	Q	trial	Fox News	Iran's IRGC threatens to burn US AI infrastructure if strikes resume
+lebanon	Q	trial	Jerusalem Post	Along Israel's tense northern border, IDF warns another war with Hezbollah is looming - exclusive
+lebanon	Q	trial	Sentinel	Israel issues evacuation warning, launches fresh strikes in Lebanon
+lebanon	Q	trial	Jerusalem Post	IDF denies attacking Lebanon after reports of strikes on Hezbollah stronghold in Beirut
+mexico	Q	trial	Natural News	Trump Shelves Plans for Airstrikes on Mexico as Ties Improve, Officials Say
+mexico	Q	trial	Latin Times	Trump's pressure on Mexico now targets officials accused of shielding drug cartels—not just cartel leaders
+taiwan	Q	trial	USNI News	China Not Committed to 2027 Taiwan Invasion, U.S. Intel Report Says
+taiwan	Q	trial	Nacionale	Is China going to attack Taiwan? The 'inevitable' warning sent for Trump, and what US intelligence has said
+taiwan	Q	trial	TWZ	China's Confidence It Can Take Taiwan Is Growing, Top U.S. Commander In The Pacific Warns
+taiwan	Q	trial	Breaking Defense	China could 'launch something major' after Taiwan's 2028 elections, Taiwanese official warns

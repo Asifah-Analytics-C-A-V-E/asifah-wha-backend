@@ -125,7 +125,7 @@ _NOT_NEWS = re.compile(
     r"sanctions? (?:strike|plan)|tariffs?|aranceles|cyber\w*|baseball|beisbol|mass (?:exodus|migration)|exodo|migrants?|migrantes|evacuation plan|(?:military|security) (?:aid|assistance|sales?|support|cooperation)|ayuda militar)\b")
 # Politics at home. In the lead only: "Trump weighs strikes amid alarm in Congress" is still news of a plan.
 _POLITICS = re.compile(r"\b(?:senat\w*|congress\w*|house (?:votes?|passes|rejects|democrats|republicans)|lawmakers?|democrats?|republicans?|legislators?|war powers|votes?|voted|voting|bill|resolution|polls?|survey|encuesta|senadores?|congreso)\b")
-_ASKS = re.compile(r"^[^;:]*\?|^(?:\W*)(?:what|why|how|could|would|will|is|are|can|should|did|does|do|who|when|que|por que|como|podria|puede|cual\w*|quien)\b")
+_ASKS = re.compile(r"^[^;:]*\?|^(?:\W*)(?:what|why|how|could|would|will|is|are|can|should|did|does|do|who|when|que|por que|como|podria|puede|cual\w*|quien|assessing|understanding|explaining|inside)\b")
 # Another government speaks, warns or prepares: not the actor's plan.
 _OTHERS = (r"\b(?:russian?|moscow|kremlin|chinese|china|beijing|iran(?:ian)?|tehran|mexic\w+|brazil\w*|brasil\w*|colombian?|venezuelan?|un|u\.n\.|onu|eu|european union|caricom|celac|pope|vatican|spain|canada|france|germany|turkey|"
            r"sheinbaum|lula|petro|guterres|rusia|ruso|iran|zakharova|lavrov|ryabkov)\b(?: (?!plan)[\w'-]+){0,3} (?:warn\w*|condemn\w*|reject\w*|denounc\w*|oppos\w*|urg\w+|slam\w*|criticiz\w*|criticis\w*|demand\w*|vow\w*|"
@@ -248,16 +248,23 @@ def _there(profile):
     return r'(?:%s)' % profile['names']
 
 
-_OWN_PLAN = (r"(?:'s)?(?: (?:government|army|military|leaders?|president|regime|forces|gobierno|ejercito|regimen))? (?:\w+ )?(?:prepar(?:es|ing|ed)|braces?|bracing|vows?|warns?|says?|ready|readies|plans|weighs?|considers?|"
-             r"mobili\w+|accuses?|denounces?|strengthens?|refuerza\w*|se prepara|advierte\w*|denuncia\w*|dice|asegura|alista\w*|acusa\w*)\b")
+_OWN_PLAN = (r"(?:'s)?(?: (?:government|army|military|leaders?|president|regime|forces|gobierno|ejercito|regimen))? (?:plans to\b|(?:\w+ )?(?:prepar(?:es|ing|ed)|braces?|bracing|vows?|warns?|says?|ready|readies|weighs?|considers?|"
+             r"mobili\w+|accuses?|denounces?|strengthens?|refuerza\w*|se prepara|advierte\w*|denuncia\w*|dice|asegura|alista\w*|acusa\w*)\b)")
 
 
 def planning(text, profile):
     """'report' when the headline itself reports the actor's plan against the country, 'aside' when it only
     mentions one next to other news, '' for neither."""
     actor, there = ACTORS[profile.get('actor', 'us')], _there(profile)
+    # "After Venezuela, is Cuba next?" and "Venezuela-style strikes" are not about Venezuela.
+    text = re.sub(r"\b(?:after|since|like|unlike|beyond|following|tras|despues de) (?:the )?" + there + r"(?:'s)?(?=[,:;]|$)|" + there + r"(?:[- ](?:style|like)\b|(?:'s)? (?:playbook|model|scenario)\b)", ' ', text)
+    # "Is Cuba next? Trump weighs strikes": the news is behind the question.
+    ask, _, news = text.rpartition('? ')
+    asked = False
+    if ask and len(news.split()) >= 5 and re.search(there, text):
+        text, asked = news, True
     parts = [p for p in _SPLIT.split(text) if p and p.strip()] or [text]
-    if not re.search(there, text) or _OFF.search(text) or _NOT_NEWS.search(text) or _ASKS.search(text) or re.search(_OTHERS, text) or _POLITICS.search(parts[0]) \
+    if not (asked or re.search(there, text)) or _OFF.search(text) or _NOT_NEWS.search(text) or _ASKS.search(text) or re.search(_OTHERS, text) or _POLITICS.search(parts[0]) \
             or re.search(there + _OWN_PLAN, text):
         return ''
     who, hard, plan = re.compile(actor['rx'] + '|' + actor['official']), re.compile(_FORCE), re.compile(_PLAN)
@@ -272,7 +279,7 @@ def planning(text, profile):
     named = who.search(text) or any(rx.search(text) for _, rx in _ROOMS)      # "NYT: planning intensifies for strike on Cuba"
     if not named or not force(text):
         return ''
-    if any(force(p) and re.search(there, p) for p in parts):
+    if any(force(p) and (asked or re.search(there, p)) for p in parts):
         return 'report'
     for p in parts:
         if force(p) and who.search(p):

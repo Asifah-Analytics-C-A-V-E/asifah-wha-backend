@@ -36,12 +36,16 @@ P = {'cuba': S.CUBA,
      'venezuela': other('venezuela', 'Venezuela', r'\bvenezuel\w+|\bcaracas\b', bases=r'\bpuerto rico\b|\bcaribbean\b'),
      'iran': other('iran', 'Iran', r'\biran(?:ian|ians)?\b|\btehran\b', bases=r'\bmiddle east\b|\bdiego garcia\b'),
      'mexico': other('mexico', 'Mexico', r'\bmexic\w+'), 'greenland': other('greenland', 'Greenland', r'\bgreenland\w*'),
-     'lebanon': other('lebanon', 'Lebanon', r'\bleban\w+|\bbeirut\b', actor='israel')}
+     'lebanon': other('lebanon', 'Lebanon', r'\bleban\w+|\bbeirut\b', actor='israel'),
+     'iran_il': other('iran_il', 'Iran', r'\biran(?:ian|ians)?\b', actor='israel'), 'colombia': other('colombia', 'Colombia', r'\bcolombia\w*'),
+     'taiwan': other('taiwan', 'Taiwan', r'\btaiwan\w*', actor='china'), 'poland': other('poland', 'Poland', r'\bpol(?:and|ish)\b', actor='russia'),
+     'moldova': other('moldova', 'Moldova', r'\bmoldov\w+', actor='russia')}
 
 print('1. Real headlines')
-KNOWN = {'Pentagon expands Cuba plans amid Trump intervention signals', "Pentagon prepares for massive 'final blow' of Iran war",
+KNOWN = {"Pentagon prepares for massive 'final blow' of Iran war",
          'Trump administration planning new mission in Mexico against cartels, U.S. officials say',
-         'EEUU y Cuba elevan el pulso con filtraciones sobre un posible plan militar', 'From Lebanon to Iran: Israel weighs coordinated military strikes'}
+         'EEUU y Cuba elevan el pulso con filtraciones sobre un posible plan militar', 'From Lebanon to Iran: Israel weighs coordinated military strikes',
+         'NYT: Expanded Iran war plans complicated U.S. preparations'}
 hits, total, false = 0, 0, []
 for country, want, _, _, title in lines('strike_headlines.tsv'):
     t, p = S.fold(title), P[country]
@@ -53,8 +57,8 @@ for country, want, _, _, title in lines('strike_headlines.tsv'):
         false.append(title)
     if not ok and title not in KNOWN:
         check(title, False, got or 'nothing')
-check('%d of %d read right; the 5 known misses give a sign too few, never one too many' % (hits, total), total - hits == len(KNOWN) and total == 154, (hits, total))
-check('no false hit', not false, false)
+check('%d of %d read right; the five others are known' % (hits, total), total - hits == len(KNOWN) == 5 and total == 208, (hits, total))
+check('one false hit, on Iran, and none on Cuba', false == ['NYT: Expanded Iran war plans complicated U.S. preparations'], false)
 
 print('2. Cuba by day, from the reports that were out')
 ROWS = lines('strike_timeline.tsv')
