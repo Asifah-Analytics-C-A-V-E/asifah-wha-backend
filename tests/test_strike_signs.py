@@ -45,11 +45,12 @@ print('1. Real headlines')
 KNOWN = {"Pentagon prepares for massive 'final blow' of Iran war",
          'Trump administration planning new mission in Mexico against cartels, U.S. officials say',
          'EEUU y Cuba elevan el pulso con filtraciones sobre un posible plan militar', 'From Lebanon to Iran: Israel weighs coordinated military strikes',
-         'NYT: Expanded Iran war plans complicated U.S. preparations'}
+         'NYT: Expanded Iran war plans complicated U.S. preparations', 'U.S. military aircraft remain active near Cuba after strike'}
 hits, total, false = 0, 0, []
-for country, want, _, _, title in lines('strike_headlines.tsv'):
+for country, want, group, _, title in lines('strike_headlines.tsv'):
     t, p = S.fold(title), P[country]
-    got = ''.join({'report': k, 'aside': k.lower()}.get(f(t, p), '') for k, f in (('P', S.planning), ('A', S.aircraft), ('D', S.diplomats)))
+    after = group.startswith('after')
+    got = ''.join({'report': k, 'aside': k.lower()}.get(f(t, p), '') for k, f in (('P', lambda t, p: S.planning(t, p, after)), ('A', S.aircraft), ('D', S.diplomats)))
     total += 1
     ok = not got if want == 'Q' else want in got
     hits += ok
@@ -57,7 +58,7 @@ for country, want, _, _, title in lines('strike_headlines.tsv'):
         false.append(title)
     if not ok and title not in KNOWN:
         check(title, False, got or 'nothing')
-check('%d of %d read right; the five others are known' % (hits, total), total - hits == len(KNOWN) == 5 and total == 208, (hits, total))
+check('%d of %d read right; the six others are known' % (hits, total), total - hits == len(KNOWN) == 6 and total == 260, (hits, total))
 check('one false hit, on Iran, and none on Cuba', false == ['NYT: Expanded Iran war plans complicated U.S. preparations'], false)
 
 print('2. Cuba by day, from the reports that were out')
@@ -109,6 +110,29 @@ check('state media do not count', S.read([item(A, 'Granma', NOW.isoformat()), it
 check('switched off: read, no level', level((A, 'Reuters'), ('Pentagon prepares possible attack on Cuba', 'CNN'), live=False) == 0)
 check('one ripple missing: no level', level((A, 'Reuters'), ('Pentagon prepares possible attack on Cuba', 'CNN'), ripple=dict(S.CUBA['ripple'], world='')) == 0)
 check('a failed search stops nothing', S.feeds(S.CUBA, lambda u: b'<html>no') == [] and S.feeds(S.CUBA, lambda u: None) == [])
+
+print('3b. After a strike')
+HOUR = datetime(2026, 12, 28, 16, tzinfo=timezone.utc)
+
+
+def after(*rows):
+    return S.read([item(t, o, '2026-12-28T12:00:00+00:00', i) for i, (t, o) in enumerate(rows)], S.CUBA, HOUR, struck_at=STRIKE)
+
+
+LOOKS_BACK = (('Trump says Cuba is \u2018ready to talk\u2019 following U.S. military strikes', 'Politico'), ('Trump says no more attacks on Cuba planned', 'The Times of Israel'),
+              ('US F-35 fighter jets strike naval shipyard in Cuba, FAA restricts flights', 'AeroTime'),
+              ('D\u00edaz-Canel responde a ataque de Estados Unidos y advierte que Cuba est\u00e1 preparada para defenderse', 'R\u00e9cord'))
+DEPLOYED = ('As\u00ed es el despliegue de EEUU en torno a Cuba: una fragata de guerra, helic\u00f3pteros, cazas F-35, aviones cisterna... y un buque hospital', '20 Minutos')
+r = after(*LOOKS_BACK)
+check('news of the strike is no sign of the next one', not r['signs'] and r['banner'] is None, r['signs'])
+r = after(DEPLOYED, *LOOKS_BACK)
+check('the first scan after the strike: one report on aircraft, L2, no banner', list(r['signs']) == ['aircraft'] and r['level'] == 2 and r['banner'] is None, (r['signs'].keys(), r['level']))
+r = after(('Pentagon briefs Congress on Cuba strike', 'Reuters'), ('White House reviews planned Cuba strike, officials say', 'CNN'))
+check('a briefing on the strike that was: nothing', not r['signs'], r['signs'])
+AGAIN = (('Pentagon prepares further strikes on Cuba, officials say', 'Reuters'), ('Trump weighs second strike on Cuba after Havana attack', 'CNN'))
+check('a plan for another strike still counts: L3', after(*AGAIN)['level'] == 3, after(*AGAIN)['signs'])
+b = after(DEPLOYED, ('US tankers fly to Florida near Cuba after the strike', 'EFE'), *AGAIN)['banner']
+check('and with aircraft the banner is on', bool(b) and 'after the strike' in b['title'], b)
 
 print('4. The whole scan of Cuba')
 kept = {}
