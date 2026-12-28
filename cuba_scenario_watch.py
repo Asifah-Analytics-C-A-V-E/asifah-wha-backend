@@ -570,6 +570,16 @@ def _is_voice(a):
         return False
 
 
+# Cuba's own state media say what Havana wants said. They count for what Havana says, and not as an
+# independent outlet for what other governments do (Dec 28 2026).
+HAVANA_MEDIA = re.compile(r"prensa.?latina|granma|cubadebate|radio (?:rebelde|habana|reloj)|juventud ?rebelde|trabajadores\.cu|\bacn\b|agencia cubana|\.cu\b", re.I)
+_CU_HOST = re.compile(r"^https?://[^/]+\.cu(?:[/:]|$)|^https?://(?:www\.)?plenglish\.com", re.I)
+
+
+def is_havana_media(a, outlet=None):
+    return bool(HAVANA_MEDIA.search(str(outlet or outlet_of(a))) or _CU_HOST.search(str(a.get('url') or a.get('link') or '')))
+
+
 def _item(a, extra=None):
     d = {'title': str(a.get('title') or '')[:200], 'outlet': outlet_of(a),
          'url': a.get('url') or a.get('link') or '',
@@ -636,7 +646,7 @@ def _partner_read(articles):
                 continue
             rec = rungs.setdefault(hit, {'outlets': set(), 'voice': set(), 'social': set(), 'items': []})
             o = outlet_of(a)
-            voice = _is_voice(a)
+            voice = _is_voice(a) or is_havana_media(a, o)
             if voice:
                 rec['voice'].add(o)
             elif str(a.get('feed_type') or '').lower() in SOCIAL_FEED_TYPES:
@@ -717,8 +727,9 @@ def build_cuba_scenario(articles, feed_counts=None):
     articles = [a for a in (articles or []) if isinstance(a, dict)]
     scored = [a for a in articles if not _is_voice(a)]      # US + Cuba lanes count real outlets only
 
-    us = _grade_signals(scored, US_SIGNALS)
-    offramp = _grade_signals(scored, [US_OFFRAMP])[0]
+    apart = [a for a in scored if not is_havana_media(a)]   # what Washington does: independent outlets only
+    us = _grade_signals(apart, US_SIGNALS)
+    offramp = _grade_signals(apart, [US_OFFRAMP])[0]
     alert = _grade_signals(scored, CUBA_ALERT)
     partners = _partner_read(articles)
     consequences = _consequence_read(articles)
