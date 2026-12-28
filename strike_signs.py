@@ -393,7 +393,8 @@ ACT = {'planning': 'reported strike planning', 'aircraft': 'military aircraft on
 def _link(a):
     src, own = a.get('source'), a.get('outlet') or ''
     names = [str(a.get('title') or '').rpartition(' - ')[2], src.get('name') if isinstance(src, dict) else src]
-    return {'title': headline(a), 'outlet': next((n for n in names if n and str(n).lower() == own.lower()), own),     # "Reuters", not "reuters" 'url': a.get('url') or a.get('link') or ''}
+    name = next((n for n in names if n and str(n).lower() == own.lower()), own)      # "Reuters", not "reuters"
+    return {'title': headline(a), 'outlet': name, 'url': a.get('url') or a.get('link') or ''}
 
 
 def ripple_line(profile):
