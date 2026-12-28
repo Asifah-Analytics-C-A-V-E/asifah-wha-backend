@@ -1,0 +1,156 @@
+# Real headlines, 2025 and 2026. country, what it is (P planning, p planning in an aside, A aircraft, a aircraft toward a base, D diplomats leave, Q nothing), set, outlet, headline
+# set "new" was collected after the rules were written, to see how they read headlines that nobody tuned them on. First try: 43 of 48 right, and no false hit.
+cuba	P	dev	CNN	US ramps up military planning for a potential operation targeting Cuba
+cuba	P	dev	GV Wire	US Ramps Up Planning for Possible Strikes on Cuba
+cuba	P	dev	NV	U.S. weighs military or covert strikes in Cuba, NYT reports
+cuba	P	dev	TASS	US speeds up preparations for possible military operation against Cuba - NYT
+cuba	P	dev	Sociedad Media	U.S. Steps Up Planning For Possible Cuba Strikes
+cuba	P	dev	WSJ	Trump Is Weighing Military Strikes in Cuba as Top Advisers Urge Caution
+cuba	P	dev	-	Pentagon ramps up contingency plans for possible Cuba occupation
+cuba	P	dev	-	Pentagon steps up planning for possible military action in Cuba
+cuba	P	dev	-	Pentagon ramps up Cuba military planning in case Trump orders intervention: Report
+cuba	P	dev	-	Trump admin is reportedly laying groundwork for a military operation in Cuba
+cuba	P	dev	-	Pentagon steps up planning for possible Cuba operations
+cuba	P	dev	-	Report: US Weighing Military Options for Cuba
+cuba	P	dev	-	Pentagon Reviews Military Options for Cuba, Including 101st Airborne Assault
+cuba	P	dev	-	Pentagon reportedly developing military strike options against Cuba as Trump ramps pressure on Havana
+cuba	P	dev	-	Cuba Tensions Rise as Pentagon Discusses Possible US Military Operation
+cuba	P	dev	-	U.S. Prepares Plan for Military Operation in Cuba - Media
+cuba	P	dev	ABC News	Pentagon ramps up military planning for potential operation targeting Cuba: Officials
+cuba	P	dev	Anadolu	US military planning underway for potential operation in Cuba: sources
+cuba	P	dev	Defense Post	Pentagon officials meet to update plans for possible Cuba operation: report
+cuba	P	dev	Newser	Pentagon considers options against Cuba
+cuba	P	dev	-	Report: US steps up planning for possible Cuba operation
+cuba	P	dev	Latin Times	Pentagon planners consider possible Cuba operation
+cuba	P	dev	-	NYT: Planning Intensifies For Possible Strike On Cuba
+cuba	P	dev	Fox News	US military plans potential action in Cuba: Report
+cuba	P	dev	-	Military leaders quietly prepare for battle in Cuba: report
+cuba	P	dev	-	Pentagon expands Cuba plans amid Trump intervention signals
+cuba	P	dev	-	The Pentagon is accelerating plans for a possible intervention in Cuba
+cuba	P	dev	-	Cuba's Economy Teeters On The Brink. U.S. Officials Are Reportedly Looking At Military Options
+cuba	P	dev	-	Pentagon reportedly weighs possible Cuba operation despite Iran commitments
+cuba	P	dev	Mediaite	Trump Admin Looking At Military Incursion Into Cuba: Report
+cuba	P	dev	-	CBS: Pentagon reviews military intervention options for Cuba
+cuba	P	dev	-	Pentagon Evaluates Military Options Against Cuba Over Drone Claims
+cuba	P	dev	Euronews	The US lays groundwork for possible military action in Cuba, according to CBS News
+cuba	P	dev	-	US military lays groundwork for potential action around Cuba: report
+cuba	P	dev	-	Estados Unidos prepara posible operación militar en Cuba según CNN
+cuba	P	dev	-	EU está planificando ya una posible operación militar en Cuba, revela CNN
+cuba	P	dev	-	EEUU intensifica los preparativos para una posible operación en Cuba
+cuba	P	dev	-	EE.UU. planifica una posible operación militar en Cuba, según fuentes de Defensa
+cuba	P	dev	-	Estados Unidos intensifica los preparativos para ataques militares o encubiertos en Cuba
+cuba	P	dev	-	Trump analiza opciones militares en Cuba
+cuba	P	dev	-	Pentágono analiza un posible asalto aéreo contra Cuba; funcionarios aseguran que Trump no ha autorizado una operación
+cuba	P	dev	-	El Pentágono evalúa asalto aéreo en Cuba, entre otras opciones militares: CBS
+cuba	P	dev	-	EEUU prepara posible acción militar en Cuba (CBS News)
+cuba	P	dev	-	El Pentágono habría preparado escenarios militares para Cuba, según CBS
+cuba	P	dev	-	EE UU contempla opciones militares para Cuba
+cuba	P	dev	-	Estados Unidos estaría intensificando sus planes de intervención militar en Cuba
+cuba	P	dev	-	CBS revela que Pentágono evalúa opciones militares para Cuba
+cuba	p	dev	The Nation	US warship filmed off Cuba on Dec 24 as Trump weighs strike
+cuba	p	dev	WPBF	U.S. Navy ship spotted off Cuba's coast as Trump weighs military options
+cuba	Q	dev	-	US Military Option for Cuba Fades as Trump Focuses on Sanctions
+cuba	Q	dev	-	Russian tanker Universal heads to Cuba with crude
+cuba	Q	dev	-	Trump admin allows Russian oil tanker to head to Cuba
+cuba	Q	dev	-	Cuba vows to respond if US strikes
+cuba	Q	dev	-	Senate votes on Cuba war powers
+cuba	Q	dev	-	Trump says Cuba is next
+cuba	Q	dev	-	Cuba prepares for hurricane as tankers arrive
+cuba	Q	dev	-	US sanctions Cuban military conglomerate GAESA
+cuba	Q	dev	NBC	Russia warns U.S. over possible military action in Cuba
+cuba	Q	dev	Foreign Policy	Trump's Cryptic Cuba Threats
+cuba	Q	dev	CSIS	The Next Caribbean Crisis? Assessing U.S. Military Options Toward Cuba
+cuba	Q	dev	-	What could happen if Trump orders U.S. military intervention in Cuba
+cuba	Q	dev	-	US intel community analyzing how Cuba might respond to military action: report
+cuba	Q	dev	-	Cuba strengthens defences as US military pressure mounts
+cuba	Q	dev	-	US military holds drills near Guantanamo Bay in Cuba as tensions rise
+cuba	Q	dev	kcby.com	Trump says US strikes Havana shipyard to destroy Cuba's drone, missile program
+cuba	Q	dev	infobae	Rusia, Irán y China defienden a la dictadura cubana tras el ataque de EEUU: "Es una agresión no provocada"
+cuba	Q	dev	-	China exige a EEUU detener las amenazas militares contra Cuba tras las advertencias de Trump
+cuba	Q	dev	-	EEUU lanza un 'ataque de precisión' en Cuba | COBERTURA ESPECIAL
+cuba	Q	dev	-	EEUU restringe espacio aéreo de Miami al norte de Cuba por "operaciones especiales"
+cuba	Q	dev	-	FAA Extends Flight Reroutes Over South Florida Amid U.S.-Cuba Tensions
+cuba	A	dev	Newsweek	Air Force tankers descend on Florida as Cuba tensions mount
+cuba	A	dev	EFE	EE.UU. envía a Florida una veintena de aviones cisterna en plena tensión por Cuba
+cuba	A	dev	Crónica	El envío a Florida de una flotilla de aviones militares dispara el temor a una invasión inminente de Cuba
+cuba	A	dev	DW	Caricom ofrece mediar entre EE. UU. y Cuba mientras 22 aviones cisterna llegan a Florida
+cuba	A	dev	-	EE.UU. tiene en planes posicionar poderosos cazas de combate cerca de Cuba
+cuba	a	dev	Geopolitiki	19 US tankers head to Florida as FAA cites 'special operations'
+cuba	D	dev	AP	Trinidad and Tobago pulls diplomatic personnel from Cuba amid fears of US military action
+cuba	D	dev	CBS	Trinidad and Tobago recalls diplomats from Cuba
+cuba	D	dev	Rio Times	Trinidad and Tobago withdraws diplomats from Cuba
+cuba	D	dev	-	Trinidad and Tobago withdraws its diplomats from Havana
+cuba	D	dev	The Week	Trinidad and Tobago pulls diplomats from Cuba as fears of US military intervention heighten
+cuba	D	dev	NotiCel	Trinidad y Tobago retira a sus diplomáticos de Cuba
+cuba	D	dev	-	US Embassy Suspends Routine Services In Cuba Amid Fears Of A Military Escalation
+cuba	Q	dev	-	US orders 15 Cuban diplomats to leave
+cuba	Q	dev	-	Cuba closes Quito embassy after Ecuador's Noboa expels its diplomats
+cuba	Q	dev	-	Ukraine closes embassy in Cuba over Russian military recruitment
+venezuela	A	dev	-	Additional KC-135 Tankers Arrive In The Caribbean As U.S. Air Operations Intensify Around Venezuela
+venezuela	A	dev	-	US sends 10 fighter jets to Puerto Rico as Venezuela tensions grow
+venezuela	A	dev	-	US Dispatches Aircraft Carrier, B-1 Bombers Near Venezuela as Trump Ponders Expanded Strikes
+venezuela	A	dev	-	US military buildup in Caribbean sees bombers, Marines and warships converge near Venezuela
+venezuela	A	dev	-	Aviones F-35 de Estados Unidos llegan a Puerto Rico en medio de creciente tensión con Venezuela
+venezuela	A	dev	-	Estados Unidos envía aviones de combate a Puerto Rico en medio de tensión con Venezuela
+venezuela	P	dev	-	Trump briefed on updated military options in Venezuela
+venezuela	P	dev	-	Top officials present Trump with military options for Venezuela in the coming days
+venezuela	P	dev	-	Trump weighs options on Venezuela strikes amid congressional alarm
+venezuela	P	dev	-	Trump Considers Expanding Military Operations to Venezuela
+venezuela	P	dev	-	Trump considering plans to target cocaine facilities inside Venezuela, officials say
+iran	P	dev	-	US draws up options for new Iran strikes despite Trump poll pledge
+iran	P	dev	-	US military moves into place for possible strikes in Iran, say officials
+iran	P	dev	-	CENTCOM reportedly has plans for Iran strikes; will Trump approve them?
+iran	P	dev	-	US has plans for major Iran strikes if Trump chooses
+iran	P	dev	-	US military prepares options for three-day strike campaign against Iran
+iran	P	dev	-	Pentagon prepares for massive 'final blow' of Iran war
+mexico	P	dev	-	Team Trump Is Actually Drawing Up Attack Plans for Mexico
+mexico	P	dev	-	Trump administration weighs drone strikes on Mexican cartels, NBC News reports
+mexico	P	dev	-	Trump administration planning new mission in Mexico against cartels, U.S. officials say
+cuba	P	new	KEYT	High-level military planning is underway for a potential US operation in Cuba, sources say
+cuba	P	new	Prensa.com	Trump evalúa una intervención militar en Cuba antes de fin de año, según The Atlantic
+cuba	P	new	BioBioChile	Trump evalúa la posibilidad de ataques militares en Cuba, pero advierte que no tiene petróleo
+cuba	P	new	Diario Libre	Trump evalúa atacar militarmente a Cuba; Rubio pide cautela
+cuba	P	new	CubaNet	EE.UU. estudia matar o capturar a dirigentes cubanos, según el WSJ
+cuba	P	new	CubaNet	Un asalto aéreo con miles de soldados, una de las opciones del Pentágono para Cuba, según CBS News
+cuba	P	new	El Pais Cali	EE. UU. contempla opciones militares para Cuba mientras Trump aumenta la presión sobre la isla
+cuba	P	new	Diario de Tarragona	EEUU y Cuba elevan el pulso con filtraciones sobre un posible plan militar
+cuba	Q	new	CRHoy	¿Estados Unidos está preparando una operación militar en Cuba? Esto dice revista estadounidense
+cuba	Q	new	Voz	150 horas sobre Cuba: la operación aérea de EEUU que eleva la tensión al nivel más alto en décadas
+cuba	Q	new	TVN	Estados Unidos anuncia ejercicios militares cerca de Cuba en pleno aumento de tensión bilateral
+cuba	Q	new	Excelsior	USS Nimitz en el Caribe aumenta tensión entre Estados Unidos y Cuba
+cuba	Q	new	infobae	Detectan vuelos de contratistas del Pentágono hacia Guantánamo durante maniobras cerca de Cuba
+cuba	Q	new	katu	President Trump is turning up the pressure on Cuba
+cuba	Q	new	PBS	Trump's Cuba strategy echoes his Venezuela playbook, but experts point out key differences
+cuba	Q	new	SCMP	Senate vote leaves Cuba's uncertain future at dangerous crossroads
+cuba	Q	new	CFR	Trump's maximum pressure campaign on Cuba, explained
+cuba	Q	new	AOL	Trump aims to end the revolution that Fidel Castro started. Can the US and Cuba strike a deal?
+cuba	Q	new	Chatham House	How far will Trump push Cuba?
+cuba	Q	new	Axios	Exclusive: Trump's accelerating squeeze on Cuba
+cuba	Q	new	Third Way	Trump is laying the groundwork to attack Cuba. Democrats should push back
+cuba	Q	new	CubaNet	El Pentágono envía infantes de marina a la base naval de Guantánamo
+iran	P	new	Yahoo	Trump will be ready to strike Iran by Saturday
+iran	P	new	AOL	Trump planning 'limited' strike on Iran to force Tehran to take nuclear deal: report
+iran	P	new	Gulf News	US buildup gives Trump Iran strike option as soon as this weekend: Report
+iran	P	new	Washington Examiner	US ready to strike Iran as early as this weekend, but Trump undecided
+iran	Q	new	AOL	A look at the military hardware the US has positioned for potential war with Iran
+iran	A	new	intellinews	US moving warplanes into striking range of Iran
+iran	A	new	GB News	US deploys nuclear-capable stealth bombers to major airbase as Donald Trump verdict on Iran attack looms
+iran	A	new	AOL	Trump's threat to Iran that 'there will be bombing' comes amid new B-2 stealth bomber moves
+iran	Q	new	AOL	Iran strikes 'likely' as Trump seeks maximum leverage
+lebanon	P	new	Daily Sabah	Israel prepares for renewed Lebanon attack if Iran war resumes
+lebanon	P	new	Axios	Israel planning massive ground invasion of Lebanon, officials say
+lebanon	P	new	ynet	Israel plans major ground operation in Lebanon: 'We will do what we did in Gaza,' officials say
+lebanon	P	new	L'Orient	Israeli military reportedly preparing for expansion of ground operation in southern Lebanon, Channel 12 says
+lebanon	P	new	Israel Hayom	Israel reportedly preparing major operation in Lebanon
+lebanon	P	new	LBC	From Lebanon to Iran: Israel weighs coordinated military strikes
+lebanon	P	new	AA	Lebanon received warnings Israel preparing wide-scale attack: Foreign minister
+lebanon	D	new	PBS	State Department orders nonessential U.S. diplomats to leave Lebanon as tensions with Iran rise
+lebanon	D	new	Yahoo	US pulls nonessential staff from Beirut embassy as tensions with Iran ratchet up
+lebanon	D	new	Yahoo	US partially evacuates Beirut embassy amid rising Iran tensions
+lebanon	D	new	al-monitor	US pulling non-essential staff from embassy in Beirut amid Iran tensions
+lebanon	D	new	Al Jazeera	US orders non-emergency personnel to leave Beirut embassy amid tensions
+greenland	P	new	Yahoo	Pentagon has plan to take Greenland 'by force if necessary'
+greenland	P	new	CBS	White House discussing range of options for Greenland, including U.S. military takeover by force
+greenland	Q	new	Yahoo	Pentagon considers shifting Greenland to US Northern Command, sparking concerns over Trump's ambitions for the territory
+greenland	Q	new	Yahoo	Where Trump has threatened to strike next
+greenland	Q	new	Defense One	Pentagon to expand Greenland bases
