@@ -2346,6 +2346,7 @@ def _level_act(forces, events, meaning=None, signs=None):
     out = {'at': top['level'], 'say': say, 'item': top['items'][0]}
     if meaning and top is forces and forces['level'] == 4:
         out['effects'] = meaning['effects']       # what followed the strike: news of this week, for the regional text
+        out['effect_reports'] = meaning.get('effect_reports') or {}       # the outlets, titles and links behind them
     return out
 
 
@@ -2977,6 +2978,7 @@ def run_cuba_rhetoric_scan(force=False):
         _ties_words = cuba_us_ties.words(_ties)
         if _meaning:
             _meaning['effects'] = cuba_us_ties.into_effects(_meaning['effects'], _ties_words)
+            _meaning['effect_reports'] = cuba_us_ties.effect_reports(_ties, _ties_words)
 
         # 5. Red Lines + So What (via signal interpreter)
         red_lines_triggered = []

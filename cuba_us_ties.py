@@ -1,6 +1,7 @@
 """
 cuba_us_ties.py -- Asifah Analytics -- the diplomatic ties between Cuba and the US, as one live state
 v1.0.0 -- 28 December 2026
+v1.1.0 -- 28 December 2026 -- the reports behind the break and the flights go along with the lines
 
 THE QUESTION
   Did Cuba or the US break off diplomatic ties? What does that mean in Cuba, in the region and in the world?
@@ -22,7 +23,7 @@ No fetch, no AI call, no date and no quote typed in.
 import re
 from datetime import datetime, timedelta, timezone
 
-__version__ = '1.0.0'
+__version__ = '1.1.0'
 
 KEY = 'cuba:us_ties'                     # the saved state: it must outlive the headlines
 KEEP_SECONDS = 90 * 24 * 3600
@@ -186,6 +187,14 @@ def _first(rows):
     return next((d for d, o in rows if any(o2 != o and timedelta(0) <= d2 - d <= timedelta(days=1) for d2, o2 in rows)), None)
 
 
+def _reports(rows, most=3):
+    """The newest report of each outlet, as links for a reader: [{'title', 'outlet', 'url', 'when'}]."""
+    out = {}
+    for r in sorted(rows, key=lambda r: (bool(re.search(r"\b(?:ties|relations|relaciones|flights?|vuelos)\b", r['text'])), r['when']), reverse=True):
+        out.setdefault(r['outlet'], {'title': r.get('title') or '', 'outlet': r.get('name') or r['outlet'], 'url': r.get('url') or '', 'when': r['when'].isoformat()})
+    return list(out.values())[:most]
+
+
 def read(rows, saved=None, now=None):
     """The state from this week's headlines and the saved one, or None when there is no break.
     rows: [{'when', 'outlet', 'text' (folded headline), 'full' (folded headline and summary), 'title', 'url', 'name'}]."""
@@ -221,6 +230,7 @@ def read(rows, saved=None, now=None):
         best = max(got[who], key=lambda r: (bool(re.search(r"\b(?:ties|relations)\b", r['text'])), r['when']))
         s['item'] = {'title': best['title'], 'outlet': best.get('name') or best['outlet'], 'url': best['url'], 'when': best['when'].isoformat()}
         s['outlets'] = sorted({r['outlet'] for r in cut})[:8]
+        s['reports'] = _reports(got[who])
     if cut:
         s['seen'] = max([r['when'] for r in cut] + [_time(s.get('seen')) or cut[0]['when']]).isoformat()
     since = _time(s['first']) - timedelta(hours=12)
@@ -229,8 +239,10 @@ def read(rows, saved=None, now=None):
     stop, fly = _first(pairs(r for r in got['stop'] if r['when'] >= since)), _first(pairs(got['fly']))
     if stop:
         s['flights_stop'] = s.get('flights_stop') or stop.isoformat()
+        s['flights_reports'] = _reports([r for r in got['stop'] if r['when'] >= since])
     if fly and s.get('flights_stop') and fly > _time(s['flights_stop']):
         s.pop('flights_stop')
+        s.pop('flights_reports', None)
     for (side, name), outlets in speak.items():
         if len(outlets) >= 2:
             s['speaks_for_' + side.lower()] = name
@@ -284,6 +296,15 @@ def into_so_what(so_what, w):
     old = list(so_what.get('indicators') or [])
     out['indicators'] = new + old if w['phase'] == 'full' else old + new
     return out
+
+
+def effect_reports(s, w):
+    """The reports behind each line that into_effects() adds, so that the regional page and its writer can name them:
+    {line: [{'title', 'outlet', 'url', 'when'}]}."""
+    if not s or not w:
+        return {}
+    found = [s.get('reports') or []] + ([s.get('flights_reports') or []] if s.get('flights_stop') else [])
+    return {line: rows for line, rows in zip(w.get('effects') or [], found) if len(rows) >= 2}
 
 
 def into_effects(effects, w):
