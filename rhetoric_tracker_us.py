@@ -89,6 +89,7 @@ import time
 import threading
 import requests
 import urllib.parse
+import us_cuba_state
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone, timedelta
 
@@ -2469,13 +2470,26 @@ def _iran_war_floor(cross_theater_fps, now=None):
         return {}
 
 
-def _tier_of_floor(result):
-    """When the Iran rule lifts the level, the posture card on the page says the same thing. The score stays."""
+def _standing_floor(cross_theater_fps, cuba_state, now=None):
+    """The one floor that level_gate.apply() gets. Iran and Cuba can both set one: the higher one wins,
+    and Iran is named first when they are equal, because those operations are the larger ones."""
+    iran = _iran_war_floor(cross_theater_fps, now)
+    cuba = us_cuba_state.floor(cuba_state)
+    return cuba if cuba.get('floor', 0) > iran.get('floor', 0) else iran
+
+
+def _tier_of_floor(result, cuba_state=None):
+    """When a reported act sets the level, the posture card on the page says the same thing. The score stays."""
     gate = result.get('level_gate') or {}
-    if gate.get('floor_applied') and gate.get('floor') == 4:
-        _, lvl, name, band, icon, _desc = TIER_THRESHOLDS[4]
-        result.update(tier=lvl, tier_name=name, tier_band=band, tier_icon=icon,
-                      tier_description='Large US or Israeli operations against Iran started again, on two outlets')
+    level = gate.get('floor')
+    if gate.get('floor_applied') and level in (3, 4):
+        _, lvl, name, band, icon, _desc = TIER_THRESHOLDS[level]
+        cuba = us_cuba_state.floor(cuba_state).get('floor_reason')
+        if cuba and str(gate.get('basis') or '').find(cuba) >= 0:
+            desc = us_cuba_state._SAY[cuba_state['state']].rstrip('.')
+        else:
+            desc = 'Large US or Israeli operations against Iran started again, on two outlets'
+        result.update(tier=lvl, tier_name=name, tier_band=band, tier_icon=icon, tier_description=desc)
     return result
 
 
@@ -3217,18 +3231,24 @@ def run_us_rhetoric_scan(force=False):
         # the theatre level, before anything is cached: volume reaches L2; L3
         # needs changing rhetoric or converging threads; L4+ needs two kinds of
         # support. The raw level stays in result['level_gate'].
+        cuba_now = _redis_get('rhetoric:cuba:latest')       # Dec 28 2026: did the US strike Cuba? (us_cuba_state.py)
+        cuba_state = us_cuba_state.current(cuba_now)
         try:
             import level_gate
             result = level_gate.apply(result, 'us',
                                       ladder={k: {'label': v} for k, v in us_label_map.items()}, articles=articles,
-                                      **_iran_war_floor(cross_theater_fps))
-            result = _tier_of_floor(result)
+                                      **_standing_floor(cross_theater_fps, cuba_state))
+            result = _tier_of_floor(result, cuba_state)
             # Threats aimed at the country (SCORING_NOTES.md): a flag first, and L3 at most from a pattern.
             import threat_pairs
             result = threat_pairs.apply(result, 'us', articles, ladder={k: {'label': v} for k, v in us_label_map.items()})
             theatre_level = result.get('theatre_level', theatre_level)
         except Exception as _lg_err:
             print(f"[US Rhetoric] level gate skipped: {str(_lg_err)[:80]}")
+        try:        # Dec 28 2026: a US strike on Cuba leads the page while it is news (us_cuba_state.py). Text only.
+            result = us_cuba_state.lead(result, cuba_state, (cuba_now or {}).get('strike_meaning'))
+        except Exception as _uc_err:
+            print(f"[US Rhetoric] Cuba strike text skipped: {str(_uc_err)[:80]}")
 
         # Phase 8: cache write
         _redis_set('rhetoric:us:latest', result)
