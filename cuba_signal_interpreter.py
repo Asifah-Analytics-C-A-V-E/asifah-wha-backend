@@ -40,6 +40,10 @@ import unicodedata
 from datetime import datetime, timezone
 
 try:
+    import cuba_us_ties
+except ImportError:
+    cuba_us_ties = None
+try:
     from evidence_gate import TripwireLedger, is_hedged, outlet_of
 except ImportError:  # degrade: count outlets crudely, no hedge filter
     def is_hedged(t): return False
@@ -69,8 +73,8 @@ def _atext(a):
 # ============================================================
 MEANINGS = {
     'blackouts': {
-        'plain':    ('Cuba\'s grid has been covering only about a third of evening peak demand '
-                     '(UNE, Dec 14 2026: 1,075 MW available for 2,800 MW), with outages of a day '
+        'plain':    ('Cuba\'s grid has been covering less than half of the evening demand '
+                     '(UNE, December 28, 2026: 1,225 MW expected for 2,750 MW), with outages of a day '
                      'or more in many areas.'),
         'local':    ('No power means no water pumping, spoiled food, hospitals on generators and '
                      'schools closing -- the daily experience of most Cubans.'),
@@ -562,8 +566,8 @@ def build_top_indicator(result):
     elif breached:
         main = 'Red line crossed, confirmed by more than one outlet: ' + breached[0]['label'] + '. ' + breached[0].get('plain', '')
     elif civ >= 3 and us_p >= 2:
-        main = ('Cuba is under siege conditions: the US fuel blockade has left the grid covering about a '
-                'third of demand, with 20-hour outages. The question is whether hardship turns into protest, '
+        main = ('Cuba is under siege conditions: the US fuel blockade has left the grid covering less than '
+                'half of the evening demand (December 28, 2026), with 20-hour outages. The question is whether hardship turns into protest, '
                 'departures or a deal -- none is confirmed this cycle.')
     elif civ >= 2:
         main = 'Hardship is visible -- blackouts and shortages -- but no protest wave, defection or US military move is confirmed.'
@@ -577,7 +581,7 @@ def build_top_indicator(result):
                  'a few days of extra power, and a test of whether Washington enforces at sea.')
     vp = result.get('venezuela_pattern') or {}
     if vp.get('level', 0) >= 4 and forces.get('level') == 4:      # the strike is already said: add only the steps
-        main += ' ' + ' '.join(x for x in re.split(r'(?<=\.) (?=[A-Z])', vp['read']) if x.startswith(('Final steps', 'Reported by', 'Rumoured')))
+        main += ' ' + ' '.join(x for x in re.split(r'(?<=\.) (?=[A-Z])', vp['read']) if x.startswith(('Final steps', 'Reported by', 'Rumoured', 'Two or more outlets report that', "This is Cuba's")))
     elif vp.get('level', 0) >= 3:
         main += ' ' + vp['read'].split(' Watch for')[0]
     elif vp.get('short'):
@@ -814,7 +818,7 @@ VZ_PATTERN = [
     {'id': 'economic_strangulation', 'phase': 'pressure',
      'label': 'Economy strangled (oil cut off)',
      'precedent': 'US blockade and seizure of Venezuelan oil tankers (Dec 2025).',
-     'standing': 'US oil blockade since January 2026 (Executive Order 14380, tariffs on any supplier), still in force in Dec 2026; one confirmed Russian crude cargo all year; the grid covers about a third of evening demand.',
+     'standing': 'US oil blockade since January 2026 (Executive Order 14380, tariffs on any supplier), still in force in Dec 2026; one confirmed Russian crude cargo all year; the grid covers less than half of the evening demand (December 28, 2026).',
      'terms': []},
     {'id': 'threat_framing', 'phase': 'pressure',
      'label': 'Cuba framed as a security threat',
@@ -885,6 +889,7 @@ VZ_STATUS_TEXT = {
     'confirmed':    'confirmed this cycle by 2+ outlets',
     'reported_once': 'reported by one outlet this cycle -- not yet confirmed',
     'rumour':       'rumoured or hedged wording only',
+    'cuba_order':   'reported as fact by 2+ outlets: an act by Cuba, not a US evacuation',
     'not_seen':     'not seen',
 }
 
@@ -906,7 +911,7 @@ VZ_PURPOSE = [
 ]
 
 VZ_IF_IT_HAPPENS = {
-    'local':    'Fighting around Havana and the military; a grid already at a third of demand would fail further. Guantánamo becomes a base inside a war zone.',
+    'local':    'Fighting around Havana and the military; a grid that covered less than half of the evening demand on December 28, 2026, would fail further. Guantánamo becomes a base inside a war zone.',
     'regional': 'A sea departure toward Florida and onward routes through Mexico and Central America; Caribbean shipping and tourism disrupted.',
     'global':   ("Russia and China would protest, but neither defended Maduro. Little direct oil-price "
                  "effect: Cuba imports oil, it does not export it. The bigger signal is to Moscow and "
@@ -956,19 +961,53 @@ def _names(steps):
     return ', '.join(x['label'] if x['label'][1:2].isupper() else x['label'][:1].lower() + x['label'][1:] for x in steps)
 
 
-def build_venezuela_pattern(articles, struck=False):
+def _havana_did_it(article):
+    """True when a headline reports that Cuba cut the ties or closed the embassy, and names no US evacuation."""
+    t = _fold(article.get('title'))
+    return bool(cuba_us_ties and (cuba_us_ties.cuba_order(t) or 'cut:cuba' in cuba_us_ties.headline(t))
+                and not re.search(r"evacua|ordered departure|drawdown", t))
+
+
+def _cuba_order(articles, ties=None):
+    """Dec 28 2026: Cuba broke off ties and told US diplomats to leave, while the checklist still read "Rumoured: US embassy
+    drawdown". This gives the sentence that says who gave the order, or ''. Two outlets at least, headlines only.
+    ties: the live state of cuba_us_ties.py. It is a report of Havana's act, so it never counts as a US step and moves no level."""
+    if cuba_us_ties is None:
+        return ''
+    said = {'out': set(), 'shut': set()}
+    for a in articles or []:
+        t = _fold(a.get('title'))
+        kind = '' if str(a.get('feed_type') or '').lower() in ('reddit', 'bluesky', 'telegram', 'social') else cuba_us_ties.cuba_order(t)
+        if kind:
+            said[kind].add(outlet_of(a))
+    out = len(said['out']) >= 2 or bool((ties or {}).get('diplomats_out'))
+    w = cuba_us_ties.words(ties)
+    if w and ties.get('by') == 'us':                 # Washington's own break: Cuba gave no order
+        return 'Two or more outlets report that ' + w['short'].replace('The US', 'the US', 1)
+    acts = ([w['short'].rstrip('.')] if w else []) + (['told US diplomats to leave'] if out else []) + (['ordered the US embassy to close'] if len(said['shut']) >= 2 else [])
+    if not acts:
+        return ''
+    acts[0] = acts[0] if w else 'Cuba ' + acts[0]
+    text = acts[0] if len(acts) == 1 else ', '.join(acts[:-1]) + (',' if w or len(acts) > 2 else '') + ' and ' + acts[-1]
+    return 'Two or more outlets report that ' + text + '. ' + ("This is Cuba's order, not a US evacuation." if len(acts) > 1 or not w else "This is Cuba's act, not a US evacuation.")
+
+
+def build_venezuela_pattern(articles, struck=False, ties=None):
     """Checklist read: which steps that preceded the Maduro raid are in place
     for Cuba. Never a probability. Final steps must be in this cycle's news.
 
     Dec 27 2026: the line follows the Cuba rule. Steps, drills, plans and threats
     reach L3 at most. L4 needs an act: 'struck' is True when two or more outlets
-    report a US strike on Cuba or a landing there (cuba_us_acts.py)."""
+    report a US strike on Cuba or a landing there (cuba_us_acts.py).
+    Dec 28 2026: an order from Havana to US diplomats is shown as a fact, and it is never one of the steps (_cuba_order)."""
     led = TripwireLedger()
     for a in articles or []:
         text = _atext(a)
         for step in VZ_PATTERN:
             if step['terms'] and _vz_term_hit(text, step['terms']):
                 if step['id'] in ('force_massing', 'deployment_orders') and _says_no_forces(a, text, step['terms']):
+                    continue
+                if step['id'] == 'embassy_drawdown' and _havana_did_it(a):
                     continue
                 led.add(step['id'], a, text)
     steps = []
@@ -991,6 +1030,11 @@ def build_venezuela_pattern(articles, struck=False):
         })
         if struck and step['id'] == 'kinetic_shaping':
             steps[-1].update(status='confirmed', status_text=VZ_STATUS_TEXT['confirmed'])
+    order = _cuba_order(articles, ties)
+    if order:
+        for s in steps:
+            if s['id'] == 'embassy_drawdown' and s['status'] != 'confirmed' and 'not a US evacuation' in order:
+                s.update(status='cuba_order', status_text=VZ_STATUS_TEXT['cuba_order'], evidence=order, outlets=[], items=[])
     in_place = [s for s in steps if s['status'] in ('standing', 'confirmed')]
     final = [s for s in steps if s['phase'] == 'final']
     f_conf = [s for s in final if s['status'] == 'confirmed']
@@ -1030,6 +1074,8 @@ def build_venezuela_pattern(articles, struck=False):
         read += f' Reported by one outlet only, not yet confirmed: {names(f_once)}.'
     if f_rum:
         read += f' Rumoured, not reported as fact: {names(f_rum)}.'
+    if order:
+        read += ' ' + order
     return {
         'as_of': VZ_PATTERN_ASOF,
         'level': level,
