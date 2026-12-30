@@ -229,10 +229,15 @@ def plot(title):
     return bool(re.search(r"\b" + _STOPS + r"\b", t) and re.search(r"\b" + _PLOT + r"\b", t) and re.search(r"\b" + _VIOLENT + r"\b", t))
 
 
+# Words that call for, praise or threaten an attack are not one: "PF prende advogado por incitar atentado contra Lula"
+# is an arrest for incitement (Dec 30 2026).
+_INCITED = _c(r"\bincit\w*|\bapologia\b|\bameac\w*|\bthreat\w*|\bcall(?:s|ed|ing)? for\b|\bpedi(?:a|u|ndo) (?:a morte|atentado|ataque)\b|\burg(?:es|ed|ing)\b|\bincentiv\w*|\bestimul\w*")
+
+
 def storm(title):
     """A physical attack on a federal building or on a national leader. Words about them are not one."""
     t = fold(title)
-    if _NOT_STORM.search(t) or _NOT_PLOT.search(t) or _HEDGE.search(t) or _DENY.search(t) or _ELSE_STATE.search(t) or _NAMESAKE.search(t) or re.search(r"\b" + _PLOT + r"\b", t):
+    if _INCITED.search(t) or _NOT_STORM.search(t) or _NOT_PLOT.search(t) or _HEDGE.search(t) or _DENY.search(t) or _ELSE_STATE.search(t) or _NAMESAKE.search(t) or re.search(r"\b" + _PLOT + r"\b", t):
         return False
     if not (_HERE.search(t) or re.search(r"\b(?:stf|supremo|congresso nacional|camara dos deputados|palacio da alvorada|esplanada dos ministerios|tres poderes|moraes|alckmin)\b", t)):
         return False                                 # a congress or a senate with no country named

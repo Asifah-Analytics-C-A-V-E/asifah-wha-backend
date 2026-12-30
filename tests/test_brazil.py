@@ -329,6 +329,11 @@ CASES = {
         'STF ataca prerrogativas do Congresso, afirma líder',
         'Storm floods Supreme Court in Brasilia',
         'Lula stabs back at Congress over budget',
+        # A call for an attack, or a threat, is not an attack (Dec 30 2026).
+        'PF prende advogado por incitar atentado contra Lula',
+        'Lawyer arrested for inciting attack on Lula',
+        'Homem é preso por ameaçar atentado contra Lula',
+        'Man arrested for threatening to attack Brazil Supreme Court',
         'Rubio says no plans for strikes in Brazil',
         'US rules out military action in Brazil',
         'Pentagon not planning strikes on PCC in Brazil',
