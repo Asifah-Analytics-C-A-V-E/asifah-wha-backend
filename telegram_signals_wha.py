@@ -60,6 +60,7 @@ import base64
 from datetime import datetime, timezone, timedelta
 
 import telegram_lookups
+from post_ads import without_ads
 # No-login backup reader (same file as the Middle East backend)
 try:
     from telegram_public import fetch_public_channels
@@ -464,8 +465,11 @@ async def _async_fetch_messages(channels, hours_back, theatre_label, done):
                 channel_count = 0
                 for msg in history.messages:
                     if msg.date and msg.date.replace(tzinfo=timezone.utc) > since and msg.message:
+                        body = without_ads(msg.message)
+                        if not body:            # nothing but an advert
+                            continue
                         messages.append(_article(
-                            msg.message, f'https://t.me/{channel}/{msg.id}',
+                            body, f'https://t.me/{channel}/{msg.id}',
                             msg.date.replace(tzinfo=timezone.utc).isoformat(), channel,
                             getattr(msg, 'views', 0) or 0, getattr(msg, 'forwards', 0) or 0))
                         channel_count += 1
@@ -517,7 +521,10 @@ def _run_async(channels, hours_back, theatre_label):
     if missing and PUBLIC_READER_AVAILABLE:
         try:
             for m in fetch_public_channels(missing, hours_back=hours_back, label=f'WHA/{theatre_label}'):
-                messages.append(dict(_article(m['body'], m['url'], m['published'], m['channel'],
+                body = without_ads(m['body'])
+                if not body:
+                    continue
+                messages.append(dict(_article(body, m['url'], m['published'], m['channel'],
                                               m['views'], m['forwards']), via=m['via']))
         except Exception as e:
             print(f"[Telegram WHA/{theatre_label}] backup reader error: {str(e)[:120]}")

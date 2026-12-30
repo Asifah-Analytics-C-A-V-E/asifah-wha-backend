@@ -468,6 +468,17 @@ def headline_of(article):
     return ''
 
 
+# A newsletter's list of links ("Top Links 1330 China building its dominance ... Pricey London") names many
+# subjects. It is no headline for one of them.
+_LINK_LIST = re.compile(r"^\W*(?:(?:top|best|daily|weekly|weekend|morning|evening|today's|this week's|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\w+day's)\s+)?(?:links|link ?list|linkfest|reading list|must[- ]reads|reads)\b"
+                        r"(?:\s*(?:[:#\u2013\u2014|-]|\d|for\b|of the (?:day|week)\b|$))|^\W*(?:what (?:we're|we\u2019re|i'm|i\u2019m) reading|(?:daily|weekly|morning|evening) (?:round-?up|digest)\b)", re.I)
+
+
+def is_link_list(article):
+    """True for a newsletter issue that lists links on many subjects."""
+    return bool(_LINK_LIST.search(str(article.get('title') or '')))
+
+
 def _event(article):
     """(country, kind, touches the US, real effect) or None."""
     whole = headline_of(article)
@@ -557,18 +568,20 @@ def ripples(articles, iran_state=None):
         line['posts' if is_social(a) else 'outlets'].add(outlet_of(a))
         if effect and not is_social(a):
             line['effect'].add(outlet_of(a))
-        line['stories'].append((effect, not is_social(a), not _NOT_YET.search(headline_of(a)), kind, a))
+        line['stories'].append((not is_link_list(a), not is_social(a), effect, not _NOT_YET.search(headline_of(a)), kind, a))
     out = []
     for line in lines.values():
         if not line['outlets']:                 # posts alone make no line: they carry claims and slogans
             continue
         kind = max(line['kinds'], key=lambda k: line['kinds'][k])
-        best = max(line['stories'], key=lambda s: (s[0], s[1], s[2], s[3] == kind))   # the first of the best
-        a = best[4]
+        best = max(line['stories'], key=lambda s: (s[0], s[1], s[2], s[3], s[4] == kind))   # the first of the best
+        if not best[0]:                         # a newsletter's list of links is all there is
+            continue
+        a = best[5]
         real = len(line['effect']) >= 2
         out.append({
-            'place': line['place'], 'kind': best[3],
-            'why': _why(line['whys'][best[3]], line['place'], iran_says, iran_holds),
+            'place': line['place'], 'kind': best[4],
+            'why': _why(line['whys'][best[4]], line['place'], iran_says, iran_holds),
             'headline': headline_of(a), 'link': str(a.get('link') or ''),
             'outlet': label_of(a), 'post': is_social(a),
             'outlets': len(line['outlets']), 'effect_outlets': len(line['effect']),
