@@ -16,7 +16,8 @@ riots in Tel Aviv. A reader takes that as unrest inside the United States.
                or a US citizen in another country is abroad.
      'unknown' no place, or two places and no way to tell. It counts, as
                before, and the log names it. When the story names no place at
-               all, a foreign paper (fax.al) means a story from its country.
+               all, a paper from a country with no large press in English
+               (fax.al) means a story from its own country.
 
 2. RIPPLES FROM ABROAD. An event abroad gets a line when it could change what
    the US decides about war, troops, allies, oil, trade or migration. LINKS
@@ -126,15 +127,15 @@ _WORLD = {
     'Turkmenistan': 'Turkmen|Ashgabat', 'Vanuatu': 'Port Vila',
     'the Strait of Hormuz': 'Hormuz', 'the Red Sea': 'Bab al-Mandab|Bab el-Mandeb', 'the South China Sea': 'Scarborough Shoal',
 }
-_AMBIGUOUS = {'Chad', 'Jordan', 'Niger', 'Georgia (country)'}      # a first name, a river, a US state
+_AMBIGUOUS = {'Chad', 'Jordan', 'Niger', 'Malta', 'Fiji', 'Georgia (country)'}      # a first name, a river, a US town, a fraternity, a US state
 _PLACE_RX = {}
 for _name, _more in _WORLD.items():
     _own = [] if _name in _AMBIGUOUS else [re.escape(re.sub(r'^the ', '', _name))]
-    if _name in ('Chad', 'Jordan', 'Niger'):
+    if _name in _AMBIGUOUS and '(' not in _name:
         _own = [r"(?:(?<=in )|(?<=to )|(?<=from )|(?<=near )|(?<=northern )|(?<=southern )|(?<=eastern )|(?<=western ))%s" % _name]
     _PLACE_RX[_name] = re.compile(r'\b(?:%s)\b' % '|'.join(_own + [_more]) if not _more.endswith('.') else _more)
-# "New Mexico", "Mexico, Missouri" and "Lebanon, Tennessee" are in the US.
-_US_NAMESAKE = re.compile(r"\bNew Mexico\b|\b[A-Z][a-z]+(?: [A-Z][a-z]+)?, (?:%s|D\.C\.)\b|\b(?:Little|Fort|Mount) [A-Z][a-z]+\b" % _STATES)
+# "New Mexico", "Mexico, Missouri" and "Lebanon, Tennessee" are in the US. So is Angola, the Louisiana prison.
+_US_NAMESAKE = re.compile(r"\bNew Mexico\b|\bAngola (?:[Pp]rison\w*|[Ii]nmates?|[Pp]enitentiary|[Rr]odeo|[Ww]arden|[Gg]uards?|[Ll]ockup)\b|(?<=\bat )Angola\b|\b[A-Z][a-z]+(?: [A-Z][a-z]+)?, (?:%s|D\.C\.)\b|\b(?:Little|Fort|Mount) [A-Z][a-z]+\b" % _STATES)
 _AT = re.compile(r"(?:^\W*\w+\s+on|\b(?:(?:air ?)?strikes?|attacks?|raids?|assaults?|bombings?|shelling|blockade|embargo|fire|barrage)\s+on|\b(?:missiles?|drones?|jets|warplanes?|rockets?)\s+over|\b(?:in|at|near|outside|across|off|inside|hits?|rocks?|strikes?|grips?))\s+(?:the |a |an |its |central |northern |southern |eastern |western |south |north |east |west |downtown |occupied )*$", re.I)
 
 
@@ -244,10 +245,15 @@ def _read(text):
     return 'abroad'
 
 
-# A paper's own country, from the end of its site's name. Left out: .us, and endings that
-# companies anywhere buy as a brand (.io, .tv, .me). They say nothing about a place.
-_HOME = re.compile(r'https?://[^/:?#]+\.(?!(?:us|io|ai|tv|me|co|ly|fm|to|cc|gg|sh|ws|la|st|am|is|gl|im|ms|vc|ag|sc|bz|mu|nu|pw|tk|ml|ga|cf|gq|eu|pr|gu|vi|as|mp)(?:[/:?#]|$))[a-z]{2}(?:[/:?#]|$)', re.I)
-
+# A paper's own country, from the end of its site's name. Not read:
+#   - countries with a large press in English (.uk, .ca, .au). It covers US news daily, often with no
+#     place in the headline: "Government shutdown enters third week". Those stories stay counted.
+#   - .us, and endings that companies anywhere buy as a brand (.io, .tv, .me).
+_ENGLISH_PRESS = 'uk|ca|au|nz|ie|in|il|za|sg|hk|ph|my|pk|bd|lk|np|ke|gh|ng|ug|tz|zm|zw|na|bw|jm|tt|bb|bs|gy|mt|jp|kr|tw|cn|ru|qa|ae'
+_BRANDS = 'us|io|ai|tv|me|co|ly|fm|to|cc|gg|sh|ws|la|st|am|is|gl|im|ms|vc|ag|sc|bz|mu|nu|pw|tk|ml|ga|cf|gq|eu|pr|gu|vi|as|mp'
+_HOME = re.compile(r'https?://[^/:?#]+\.(?!(?:%s|%s)(?:[/:?#]|$))[a-z]{2}(?:[/:?#]|$)' % (_ENGLISH_PRESS, _BRANDS), re.I)
+# Things that only the US has, or that foreign papers mostly report from the US.
+_US_THING = re.compile(r"\b(?:government shutdown|no kings|(?:mass|school|mall|church) shooting|midterms?|ivy league|federal (?:workers?|agents?|judges?|court))\b", re.I)
 _LINK_NAME = re.compile(r'https?://(?:[\w-]+\.)*?([\w-]+)\.(?:(?:com?|org|net|gov|gob|ac)\.)?[a-z]{2}(?:[/:?#]|$)', re.I)
 
 def _paper_abroad(article, text):
@@ -260,7 +266,7 @@ def _paper_abroad(article, text):
         home = _HOME.match(str(article.get('link') or ''))
     return bool(home
                 and not (countries_in(text) or _us_spots(text) or _US_NAME.search(text)
-                         or _US_WHO.search(text) or _US_POLITICS.search(text)))
+                         or _US_WHO.search(text) or _US_POLITICS.search(text) or _US_THING.search(text)))
 
 
 def place_of(article, phrase=None):

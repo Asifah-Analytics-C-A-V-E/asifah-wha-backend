@@ -322,3 +322,28 @@ us	protests in	-	n	t.me	Protests in Portland enter third day https://www.bbc.co.
 unknown	protests in	-	n	bsky.app	Protests in the capital enter third day https://reut.rs/3WbV6pG
 unknown	protests in	-	n	bsky.app	Watch the protests in full https://youtu.be/abc and https://lnkd.in/x
 abroad	protests in	-	n	t.me	Protests in the main square enter third day https://www.ekathimerini.gr/x
+# From the review, Dec 30 2026: papers abroad that cover US news daily, and a US namesake.
+unknown	shooting at	-	n	dailymail.co.uk	Five killed in mall shooting as shoppers flee
+unknown	government shutdown	-	n	cbc.ca	Government shutdown enters third week
+unknown	protests draw	-	n	independent.co.uk	No Kings protests draw thousands
+unknown	government shutdown	-	n	lemonde.fr	Government shutdown enters third week
+unknown	protests in	-	n	smh.com.au	Thousands join protests in the city
+us	protest	-	n	kplc.com	Angola inmates protest prison labor
+us	-	-	n	example.com	Hunger strike at Angola enters second week
+abroad	protests in	-	n	example.com	Police open fire at fuel protests in Angola
+us	-	-	n	example.com	Police chase ends in Malta, Montana
+# 14 more, written after the rule. All were right on the first run.
+us	protests in	-	n	kplc.com	Family of man who died at Angola prison protests in Baton Rouge
+abroad	protests in	-	n	reuters.com	Angolan police break up protests in Benguela
+unknown	protests in	-	n	theage.com.au	Protests in the capital turn violent
+unknown	-	-	n	rnz.co.nz	Two killed as gunman opens fire at church
+abroad	protests in	-	n	protothema.gr	Farmers block highways in protests in the north
+unknown	protests in	-	n	elpais.es	Midterms fallout fuels protests in the capital
+us	protests in	-	n	cbc.ca	ICE raid sparks protests in Minneapolis
+abroad	protests in	-	n	kathimerini.gr	Teachers join protests in Thessaloniki
+unknown	-	-	n	globalnews.ca	School shooting suspect charged after lockdown
+abroad	protests in	-	n	lbcgroup.com.lb	Depositors hold protests in front of the central bank
+unknown	protests in	-	n	theguardian.com	Protests in dozens of cities over deportations
+us	protests in	-	n	abc.net.au	Protests in Los Angeles spread
+abroad	protests in	-	n	bbc.co.uk	Protests in Fiji after coup claim
+us	protests in	-	n	kold.com	Trinidad, Colorado, residents stage protests in Denver
