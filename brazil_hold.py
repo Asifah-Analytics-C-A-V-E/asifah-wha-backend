@@ -231,17 +231,32 @@ def plot(title):
 
 # Words that call for, praise or threaten an attack are not one: "PF prende advogado por incitar atentado contra Lula"
 # is an arrest for incitement (Dec 30 2026).
-_INCITED = _c(r"\bincit\w*|\bapologia\b|\bameac\w*|\bthreat\w*|\bcall(?:s|ed|ing)? for\b|\bpedi(?:a|u|ndo) (?:a morte|atentado|ataque)\b|\burg(?:es|ed|ing)\b|\bincentiv\w*|\bestimul\w*")
+_INCITED = _c(r"\bincit\w*\s+(?:a\s+|an\s+|o\s+|ao\s+)?(?:atentado|ataque|attacks?|invas\w*|invad\w*|violen\w*|golpe)|"
+              r"\bameac\w*\s+(?:de\s+)?(?:invadir|atacar|matar|explodir|morte|atentado|ataque|bomba)|\bthreat(?:en|ens|ened|ening)\s+to\s+(?:attack|storm|invade|bomb|kill|blow up)|"
+              r"\bcall(?:s|ed|ing)?\s+for\s+(?:an?\s+)?(?:attack|storming|invasion|violence)|\bpedi(?:a|u|ndo|r)\s+(?:a\s+)?(?:morte|atentado|ataque|invasao)|"
+              r"\bapologia\s+(?:a|ao)\s+(?:atentado|ataque|golpe)|\bincentiv\w*\s+(?:a\s+|o\s+)?(?:ataque|atentado|invasao)|\burg(?:es|ed|ing)\s+(?:supporters\s+)?to\s+(?:attack|storm|invade)")
+
+
+# Judge the clause that holds the act: "Manifestantes invadem STF e ameacam ministros" is a storming, and a threat in
+# another clause does not cancel it (Dec 30 2026).
+_CLAUSE = re.compile(r"\s*[,;:|]\s*|\s+(?:e|and|after|apos|depois de|as|while|enquanto|amid|em meio a)\s+")
+# Bolsonaro's name alone marks the coup-plot trial; a mob of his supporters storming a building is still a storming.
+_NOT_PLOT_STORM = _c(_NOT_PLOT.pattern.replace(r"\bbolsonaro\b|", "", 1))
 
 
 def storm(title):
     """A physical attack on a federal building or on a national leader. Words about them are not one."""
     t = fold(title)
-    if _INCITED.search(t) or _NOT_STORM.search(t) or _NOT_PLOT.search(t) or _HEDGE.search(t) or _DENY.search(t) or _ELSE_STATE.search(t) or _NAMESAKE.search(t) or re.search(r"\b" + _PLOT + r"\b", t):
+    if _NOT_STORM.search(t) or _NOT_PLOT_STORM.search(t) or _DENY.search(t) or _ELSE_STATE.search(t) or _NAMESAKE.search(t):
         return False
-    if not (_HERE.search(t) or re.search(r"\b(?:stf|supremo|congresso nacional|camara dos deputados|palacio da alvorada|esplanada dos ministerios|tres poderes|moraes|alckmin)\b", t)):
+    if not (_HERE.search(t) or re.search(r"\b(?:stf|supremo|congresso nacional|camara dos deputados|palacio da alvorada|esplanada dos ministerios|tres poderes|moraes|alckmin|bolsonar\w*|lula)\b", t)):
         return False                                 # a congress or a senate with no country named
-    return any(rx.search(t) for rx in _STORM) or bool(_PHYSICAL.search(t) and any(rx.search(t) for rx in _ATTACKED))
+    for c in _CLAUSE.split(t):
+        if not c or _INCITED.search(c) or _HEDGE.search(c) or re.search(r"\b" + _PLOT + r"\b", c):
+            continue
+        if any(rx.search(c) for rx in _STORM) or (_PHYSICAL.search(c) and any(rx.search(c) for rx in _ATTACKED)):
+            return True
+    return False
 
 
 def gangs(title):
