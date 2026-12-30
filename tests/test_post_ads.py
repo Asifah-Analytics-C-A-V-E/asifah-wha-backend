@@ -131,6 +131,25 @@ for advert in ('\U0001f381 Welcome bonus up to $500 at SpinPalace casino',
     check('advert: ' + advert, without_ads(REPORT + '\n\n' + advert) == REPORT)
 check('a source link after the advert stays', without_ads(NEWS + '\n' + AD + '\nhttps://www.reuters.com/x') == NEWS + '\n\nhttps://www.reuters.com/x' or without_ads(NEWS + '\n' + AD + '\nhttps://www.reuters.com/x') == NEWS + '\nhttps://www.reuters.com/x')
 
+# 2d. The words of the rule are English, so a report in another language stays, also beside an advert.
+LINE = 'Rainbet.com the #1 Non-KYC Crypto Casino & Sportsbook'
+for report in ('انفجار في بيروت', 'Атака на Харьков', 'אזעקות בחיפה',
+               '朝鲜发射导弹', '미사일 발사', 'Explosión en La Habana', 'Wybuch w Łodzi', 'İstanbul patlama'):
+    check('other language, one line: ' + report, without_ads(report + ' ' + LINE) == report + ' ' + LINE)
+    check('other language, own line: ' + report, without_ads(report + '\n' + LINE) == report)
+    check('other language, no advert: ' + report, without_ads(report + ' 1xbet.com #1') == report + ' 1xbet.com #1')
+
+# 2e. The same typed with no accents, as many posts are. With an advert on the same line, the whole post stays.
+ES = 'Ataque armado deja 5 muertos en Caracas. Apuesta ahora en 1xbet.com bono 200%'
+check('Spanish advert after a report', without_ads(ES) == ES)
+for report in ('Ataque armado deja 5 muertos en Caracas', 'Explosion en La Habana', 'Terremoto sacude Caracas', 'Apagon total Cuba', 'Maduro renuncia', 'Balacera Culiacan, 3 heridos',
+               'Derrumbe mina Chile, 12 atrapados', 'Marines desembarcan Venezuela', 'Bukele anuncia toque queda', 'Huelga general paraliza Buenos Aires', 'Tiroteio deixa mortos no Rio',
+               'Gangues atacam porto Santos', 'Explosao atinge refinaria Manaus', 'Exercito cerca Brasilia', 'Seismo a Port-au-Prince', 'Ledakan di Jakarta', 'Wybuch na lotnisku', 'Patlama Ankara'):
+    for ad in (LINE, '1xbet.com #1 casino, bet now', 'Get a 200% bonus at BetKing casino today'):
+        check('no accents, one line: ' + report, without_ads(report + ' ' + ad) == report + ' ' + ad)
+        check('no accents, own sentence: ' + report, without_ads(report + '. ' + ad) == report + '.')
+        check('no accents, own line: ' + report, without_ads(report + '\n' + ad) == report)
+
 # 3. A newsletter's list of links is no headline.
 import us_ripples as R
 for title, want in (
