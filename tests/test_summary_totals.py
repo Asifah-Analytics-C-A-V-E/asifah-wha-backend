@@ -102,9 +102,12 @@ print('\nA running total after "bringing" is not this week\'s toll')
 for slug, t in (('haiti', 'Gang attack kills 40 in Port-au-Prince, bringing toll this year to 900'),):
     check('a running total after the toll keeps the toll: ' + t, '40' in say(t, slug) and '900' not in say(t, slug), True)
 
+check('a running total needs a total word: the event stays', '15' in say('Gangs push police back to 2 km from the palace, killing 15 officers in Port-au-Prince', 'haiti'), True)
+
 print('\nA standing count of displaced people is not this week\'s')
 for t in ('Hundreds of thousands in Haiti displaced', 'Gang attacks in Haiti displace 1.4 million people', 'Violence displaces 250,000 in Haiti'):
     check('no displaced line: ' + t, L._event('displaced', 'haiti', L._fold(t), '', L._C['haiti'][0]), '')
+check('a big number in a short span is this week\'s', L._event('displaced', 'haiti', L._fold('Gang violence displaces 200,000 people in a week in Haiti'), '', L._C['haiti'][0]).startswith('Violence drove 200,000 people'), True)
 check('a weekly figure still counts', L._event('displaced', 'haiti', L._fold('Over 5,000 flee gang attacks in Port-au-Prince, Haiti'), '', L._C['haiti'][0]),
       'Violence drove 5,000 people from their homes in Port-au-Prince this week.')
 
