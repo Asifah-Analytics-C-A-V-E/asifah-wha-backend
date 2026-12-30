@@ -1,6 +1,6 @@
 """
 us_casualties.py -- Asifah Analytics -- WHA backend, for the US stability page
-v1.0.0 -- 28 December 2026
+v1.1.0 -- 30 December 2026
 
 DID ANYONE GET HURT?
 
@@ -10,6 +10,7 @@ respond to false active shooter report at Festival Foods". Nobody was hurt.
 
 people_hurt() says yes only when the story reports people killed or hurt.
   - A false report, a hoax, a swatting call or "no gunman found" is no event.
+  - A memorial or an anniversary of an old shooting is no new event.
   - A drill, a threat or a foiled plot is no event, unless people were hurt.
   - One headline can hold both: "Gunman kills five at mall, earlier threat was
     hoax" counts, because each part of the headline is read on its own.
@@ -40,13 +41,17 @@ _NAMED = re.compile(r"\bmass (?:shooting|casualty|killing|stabbing)s?\b", re.I)
 # "Caller claimed that three were shot, police say it was a hoax": a claim that another part takes back.
 _CLAIM = re.compile(r"\b(?:callers?|claim(?:s|ed|ing)?|reports? of|rumou?rs? of|alleg\w+|texts?)\b", re.I)
 _PART = re.compile(r"[;:|!?\n]\s*|\.\s+(?=[A-Z\"'\u201c])|,\s+|\s[\u2013\u2014-]\s|\s(?:after|but|as|while|though|although|then|and|before|days|hours)\s", re.I)
+# An old event: these words, and the dead that they speak of, are not this week's.
+_OLD = re.compile(r"\b(?:(?:an?|\d+|one|two|three|four|five|six|seven|eight|nine|ten|\w+teen|twenty|\w+ty) (?:years?|decades?) (?:after|since)|(?:years|decades) after|anniversary of|(?:memorial|monument) (?:for|to|honou?ring))\b[^,;:.!?|]*"
+                  r"|\b(?:mass |school |church )?(?:shootings?|massacre|killings?|stabbings?|bombing|attack) (?:victims?'? )?(?:memorials?|monuments?|anniversary|museum)\b", re.I)
 
 
 def _hurt_in(text):
     """(people were hurt, a part of the text calls the report false or not real)"""
-    parts = [p for p in _PART.split(str(text or '')) if p]
+    text, old = _OLD.subn(' ', str(text or ''))
+    parts = [p for p in _PART.split(text) if p]
     taken_back = any(_FALSE.search(p) for p in parts)
-    hurt = off = False
+    hurt, off = False, old > 0
     for part in parts:
         if _FALSE.search(part) or (taken_back and _CLAIM.search(part)):
             off = True

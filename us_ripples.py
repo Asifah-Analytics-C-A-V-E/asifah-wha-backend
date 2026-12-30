@@ -1,6 +1,6 @@
 """
 us_ripples.py -- Asifah Analytics -- WHA backend, for the US stability page
-v1.0.0 -- 28 December 2026
+v1.1.0 -- 30 December 2026
 
 WHERE DID IT HAPPEN, AND DOES IT COME BACK TO THE UNITED STATES?
 
@@ -15,7 +15,8 @@ riots in Tel Aviv. A reader takes that as unrest inside the United States.
      'abroad'  it does not count toward the US scores. A US embassy, a US base
                or a US citizen in another country is abroad.
      'unknown' no place, or two places and no way to tell. It counts, as
-               before, and the log names it.
+               before, and the log names it. When the story names no place at
+               all, a foreign paper (fax.al) means a story from its country.
 
 2. RIPPLES FROM ABROAD. An event abroad gets a line when it could change what
    the US decides about war, troops, allies, oil, trade or migration. LINKS
@@ -35,7 +36,7 @@ It reads stories that the page has already fetched. No news search, no store.
 
 import re
 
-__version__ = '1.0.0'
+__version__ = '1.1.0'
 
 POINTS_EACH = 2
 POINTS_CAP = 6
@@ -64,7 +65,7 @@ _US_POLITICS = re.compile(r"\b(?:Congress|Senate|House (?:Democrats?|Republicans
 # name -> its people, its cities, its other names. Names that are also US places or
 # common first names (Georgia, Jordan, Chad) are read only with "in" or by their cities.
 _WORLD = {
-    'Afghanistan': 'Afghan|Afghans|Kabul|Kandahar|Taliban', 'Albania': 'Albanian|Tirana', 'Algeria': 'Algerian|Algiers',
+    'Afghanistan': 'Afghan|Afghans|Kabul|Kandahar|Taliban', 'Albania': 'Albanian|Albanians|Tirana|Kavaj[e\u00eb]|Durr[e\u00eb]s|Vlor[e\u00eb]|Shkod[e\u00eb]r|Edi Rama', 'Algeria': 'Algerian|Algiers',
     'Argentina': 'Argentine|Argentinian|Buenos Aires', 'Armenia': 'Armenian|Yerevan', 'Australia': 'Australian|Sydney|Canberra',
     'Austria': 'Austrian|Vienna', 'Azerbaijan': 'Azerbaijani|Baku', 'Bahrain': 'Bahraini|Manama',
     'Bangladesh': 'Bangladeshi|Dhaka', 'Belarus': 'Belarusian|Minsk', 'Belgium': 'Belgian|Brussels', 'Benin': 'Beninese|Cotonou',
@@ -91,7 +92,7 @@ _WORLD = {
     'Kuwait': 'Kuwaiti', 'Kyrgyzstan': 'Kyrgyz|Bishkek', 'Laos': 'Laotian', 'Latvia': 'Latvian|Riga',
     'Lebanon': 'Lebanese|Beirut|Hezbollah|Hizballah|Hizbullah|Tripoli, Lebanon', 'Liberia': 'Liberian|Monrovia', 'Libya': 'Libyan|Benghazi|Tripoli',
     'Lithuania': 'Lithuanian|Vilnius', 'Madagascar': 'Malagasy|Antananarivo', 'Malawi': 'Malawian|Malawians|Lilongwe|Mutharika',
-    'Malaysia': 'Malaysian|Kuala Lumpur', 'Mali': 'Malian|Bamako', 'Mauritania': 'Mauritanian',
+    'Malaysia': 'Malaysian|Malaysians|Kuala Lumpur|U(?:MNO|mno)|Anwar Ibrahim', 'Mali': 'Malian|Bamako', 'Mauritania': 'Mauritanian',
     'Mexico': 'Mexican|Mexicans|Mexico City|Sinaloa|Tijuana|Juarez|Sheinbaum', 'Moldova': 'Moldovan|Chisinau', 'Mongolia': 'Mongolian',
     'Morocco': 'Moroccan|Rabat|Casablanca', 'Mozambique': 'Mozambican|Maputo', 'Myanmar': 'Burmese|Naypyidaw|Yangon|Burma',
     'Nepal': 'Nepali|Nepalese|Kathmandu', 'Netherlands': 'Dutch|Amsterdam|The Hague', 'New Zealand': 'Wellington, New Zealand|Auckland',
@@ -115,6 +116,14 @@ _WORLD = {
     'Venezuela': 'Venezuelan|Venezuelans|Caracas|Maduro', 'Vietnam': 'Vietnamese|Hanoi',
     'Yemen': 'Yemeni|Yemenis|Sanaa|Sana\u2019a|Sana\'a|Houthi|Houthis|Taiz|Hodeidah|Aden|Marib|Mocha|(?:al-|Al-)?Makha',
     'Zambia': 'Zambian|Lusaka', 'Zimbabwe': 'Zimbabwean|Harare',
+    'Angola': 'Angolan|Luanda', 'the Bahamas': 'Bahamian|Nassau, Bahamas', 'Barbados': 'Barbadian', 'Belize': 'Belizean',
+    'Bhutan': 'Bhutanese|Thimphu', 'Brunei': 'Bruneian', 'Cape Verde': 'Cape Verdean', 'the Comoros': 'Comorian',
+    'East Timor': 'Timor-Leste|Timorese|Dili', 'Eswatini': 'Swaziland|Mbabane', 'Fiji': 'Fijian|Suva', 'the Gambia': 'Gambian|Banjul',
+    'Lesotho': 'Basotho|Maseru', 'Luxembourg': 'Luxembourger', 'the Maldives': 'Maldivian', 'Malta': 'Maltese|Valletta',
+    'Mauritius': 'Mauritian', 'Montenegro': 'Montenegrin|Podgorica', 'Namibia': 'Namibian|Windhoek',
+    'North Macedonia': 'Skopje', 'Papua New Guinea': 'Port Moresby', 'the Solomon Islands': 'Honiara', 'Suriname': 'Surinamese|Paramaribo',
+    'Tajikistan': 'Tajik|Dushanbe', 'Tonga': 'Tongan', 'Trinidad and Tobago': 'Trinidadian|Port of Spain',
+    'Turkmenistan': 'Turkmen|Ashgabat', 'Vanuatu': 'Port Vila',
     'the Strait of Hormuz': 'Hormuz', 'the Red Sea': 'Bab al-Mandab|Bab el-Mandeb', 'the South China Sea': 'Scarborough Shoal',
 }
 _AMBIGUOUS = {'Chad', 'Jordan', 'Niger', 'Georgia (country)'}      # a first name, a river, a US state
@@ -235,6 +244,25 @@ def _read(text):
     return 'abroad'
 
 
+# A paper's own country, from the end of its site's name. Left out: .us, and endings that
+# companies anywhere buy as a brand (.io, .tv, .me). They say nothing about a place.
+_HOME = re.compile(r'https?://[^/:?#]+\.(?!(?:us|io|ai|tv|me|co|ly|fm|to|cc|gg|sh|ws|la|st|am|is|gl|im|ms|vc|ag|sc|bz|mu|nu|pw|tk|ml|ga|cf|gq|eu|pr|gu|vi|as|mp)(?:[/:?#]|$))[a-z]{2}(?:[/:?#]|$)', re.I)
+
+_LINK_NAME = re.compile(r'https?://(?:[\w-]+\.)*?([\w-]+)\.(?:(?:com?|org|net|gov|gob|ac)\.)?[a-z]{2}(?:[/:?#]|$)', re.I)
+
+def _paper_abroad(article, text):
+    """A foreign paper, and a headline with no country, US place or US body in it: a local story.
+    For a post, it is the paper that the post links to. Short links (reut.rs, youtu.be) are no paper."""
+    if is_social(article):
+        names = [_LINK_NAME.match(m.group(0)) for m in _HOME.finditer(text)]
+        home = any(n and len(n.group(1)) > 5 for n in names)
+    else:
+        home = _HOME.match(str(article.get('link') or ''))
+    return bool(home
+                and not (countries_in(text) or _us_spots(text) or _US_NAME.search(text)
+                         or _US_WHO.search(text) or _US_POLITICS.search(text)))
+
+
 def place_of(article, phrase=None):
     """Where the event is: 'us', 'abroad' or 'unknown'.
 
@@ -250,7 +278,10 @@ def place_of(article, phrase=None):
             here = _read(text[a:b])
             if here != 'unknown' or countries_in(text[a:b]) or _us_spots(text[a:b]):
                 return here
-    return _read(text)
+    here = _read(text)
+    if here == 'unknown' and _paper_abroad(article, '%s. %s' % (article.get('title') or '', article.get('description') or '')):
+        return 'abroad'                         # "Rama comments on protests in Kavaje", from a paper in Albania
+    return here
 
 
 # ── WORDS THAT ARE NO ATTACK ────────────────────────────────────────────────

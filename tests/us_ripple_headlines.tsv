@@ -306,3 +306,19 @@ unknown	-	-	n	x.com	US and Philippines hold live-fire drills
 #   Lebanon, "The US mediates the talks between Israel and Lebanon": The New Arab, Dec 8 2026, newarab.com/news/lebanon-and-israel-resume-us-mediated-talks-thursday-reports
 #   Iran: no typed claim that attacks go on. The page takes that sentence from the live state (us_iran_state.py on the Middle East server).
 #         Background, no truce and no serious talks: Asharq Al-Awsat, Dec 26 2026, english.aawsat.com/world/5357074-iran-says-no-serious-talks-us-end-war
+# After the false-alarm fix went live, Dec 28 2026: protests in Albania counted as US ones.
+abroad	protests in	-	n	albeu.com	Rama comments on protests in Kavajë, mocks Qori, Lapaj and Shehaj, and cites €300 million in damage
+abroad	protests in	-	n	fax.al	Rama comments on protests in Kavajë, mocks Qori, Lapaj and Shehaj, and cites €300 million in damage
+abroad	protests in	-	n	fax.al	Opposition leader joins protests in the main square
+unknown	protests in	-	n	example.com	Opposition leader joins protests in the main square
+unknown	protests in	-	n	example.io	Opposition leader joins protests in the main square
+us	protests in	-	n	example.co.uk	Thousands join protests in Minneapolis
+abroad	protests in	-	n	example.com	Teachers join protests in Luanda over late pay
+# Live on Dec 30 2026: both counted as US ones.
+abroad	cabinet reshuffle	-	n	therakyatpost.com	Umno Says Cabinet Reshuffle Goes Against King's 'Status Quo' Decree
+abroad	protests in	-	n	t.me	🔵 Live News | Protests In defense of Resistance Existence Enter 30th Day https://english.almanar.com.lb/article/169762/
+unknown	protests in	-	n	t.me	Protests in the capital enter third day https://t.co/x
+us	protests in	-	n	t.me	Protests in Portland enter third day https://www.bbc.co.uk/news/x
+unknown	protests in	-	n	bsky.app	Protests in the capital enter third day https://reut.rs/3WbV6pG
+unknown	protests in	-	n	bsky.app	Watch the protests in full https://youtu.be/abc and https://lnkd.in/x
+abroad	protests in	-	n	t.me	Protests in the main square enter third day https://www.ekathimerini.gr/x
