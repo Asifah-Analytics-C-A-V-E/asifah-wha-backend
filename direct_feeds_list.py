@@ -1,5 +1,6 @@
 """
 direct_feeds_list.py -- Asifah Analytics, Western Hemisphere backend
+v1.1.0 -- 30 December 2026: outlets that refuse this server are out, others are in their place
 v1.0.0 -- 27 December 2026
 
 The free public feeds that direct_feeds.py reads when Google News refuses a search.
@@ -7,6 +8,8 @@ The free public feeds that direct_feeds.py reads when Google News refuses a sear
 Each feed was opened on Dec 27 2026 and checked: it is the outlet's own address, it
 had stories of the last few days, and the stories had links and dates. Left out:
 sites that refuse automated reading, and sites that refuse this server (HTTP 403).
+Dec 30 2026, after three days of feed health: Opinión Bolivia refused all 20 checks (403).
+Panama and Canada had one outlet each, so they get more.
 
 FEEDS
   name    the outlet's own name, as it is counted
@@ -34,8 +37,10 @@ FEEDS = {
         'aka': ('colombiareports.com', 'Colombia News | Colombia Reports')},
     'mercopress': {'name': 'MercoPress', 'url': 'https://en.mercopress.com/rss', 'lang': 'en', 'region': True,
         'aka': ('mercopress.com', 'en.mercopress.com')},
-    'opinionbo': {'name': 'Opinión Bolivia', 'url': 'https://www.opinion.com.bo/rss', 'lang': 'es',
-        'aka': ('opinion.com.bo', 'Opinión', 'Opinión Diario de circulación nacional')},
+    'lapatria': {'name': 'La Patria', 'url': 'https://www.lapatria.bo/feed/', 'lang': 'es',
+        'aka': ('lapatria.bo', 'La Patria Bolivia')},
+    'vision360': {'name': 'Visión 360', 'url': 'https://www.vision360.bo/rss/politica', 'lang': 'es',
+        'aka': ('vision360.bo', 'Vision 360')},
     'proceso': {'name': 'Proceso Digital', 'url': 'https://proceso.hn/feed/', 'lang': 'es',
         'aka': ('proceso.hn', 'Proceso Hn')},
     'tunota': {'name': 'TuNota', 'url': 'https://www.tunota.com/rss/honduras-hoy.xml', 'lang': 'es',
@@ -50,6 +55,14 @@ FEEDS = {
         'aka': ('cartacapital.com.br', 'Carta Capital')},
     'globalnews': {'name': 'Global News', 'url': 'https://globalnews.ca/politics/feed/', 'lang': 'en',
         'aka': ('globalnews.ca', 'Globalnews.ca')},
+    'castanet': {'name': 'Castanet', 'url': 'https://www.castanet.net/rss/topheadlines.xml', 'lang': 'en', 'region': True,
+        'aka': ('castanet.net',)},
+    'thelogic': {'name': 'The Logic', 'url': 'https://thelogic.co/feed/', 'lang': 'en',
+        'aka': ('thelogic.co',)},
+    'telemetro': {'name': 'Telemetro', 'url': 'https://www.telemetro.com/rss/pages/home.xml', 'lang': 'es',
+        'aka': ('telemetro.com',)},
+    'tvn': {'name': 'TVN Panamá', 'url': 'https://www.tvn-2.com/rss/', 'lang': 'es',
+        'aka': ('tvn-2.com', 'TVN Noticias', 'TVN-2')},
 }
 
 COUNTRIES = {
@@ -63,7 +76,7 @@ COUNTRIES = {
                   'buenaventura', 'espriella', 'disidencias', 'clan del golfo'],
         'local': ['cali']},
     'bolivia': {
-        'feeds': ['opinionbo', 'mercopress'],
+        'feeds': ['lapatria', 'vision360', 'mercopress'],
         'words': ['bolivia*', 'evo morales', 'chapare', 'cochabamba', 'rodrigo paz', 'ypfb'],
         'local': ['la paz', 'santa cruz', 'el alto', 'arce', 'evo', 'cob', 'litio', 'presidente paz']},
     'honduras': {
@@ -78,9 +91,9 @@ COUNTRIES = {
         'words': ['brazil*', 'brasil*', 'brasília', 'lula', 'bolsonaro', 'stf', 'planalto', 'itamaraty', 'pcc', 'comando vermelho',
                   'amazônia', 'supremo tribunal federal', 'forças armadas']},
     'canada': {
-        'feeds': ['globalnews'],
+        'feeds': ['globalnews', 'castanet', 'thelogic'],
         'words': ['canada*', 'canadian*', 'ottawa', 'carney', 'alberta', 'quebec', 'québec', 'poilievre', 'ontario']},
     'panama': {
-        'feeds': ['mercopress'],
+        'feeds': ['telemetro', 'tvn', 'mercopress'],
         'words': ['panama*', 'panamen*', 'panamá', 'mulino', 'gatun']},
 }
