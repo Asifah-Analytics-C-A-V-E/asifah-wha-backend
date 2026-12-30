@@ -47,15 +47,31 @@ for post in (
         'Subscribe to our channel: https://t.me/ClashReport', 'Dutch bank pays a bonus tax', '', '\U0001F6A8\U0001F6A8',
         'Israeli police: 100 arrested in Tel Aviv.\nSource: haaretz.com', 'Bookmakers cut odds on an early election in Britain'):
     check('kept: ' + post[:50], without_ads(post) == post)
+# From the review, Dec 30 2026: the first version made these four empty. More of the same kind follow.
+for post in ('Hospitals in Caracas operate with code RED after blackout', 'Police enter Code RED lockdown at Texas school, 5 shot',
+             'Flight with code AVA204 crashes near Bogota', '#1 Iran bets on oil: Tehran raises output',
+             'Code yellow in Lima: ER beds full', 'Enter code ORANGE: Dhaka air worst this year', 'Airspace: use code SQUAWK 7700 declared over Amman', 'Transponder code 7500 set, TK1853',
+             'Zelensky: do not bet on Moscow', 'Beijing bets big on chips, #1 in lithium', 'Milei wins his bet today', 'Safe bet now: rates stay on hold', 'All bets off in Idlib',
+             'Users with code LB961 lose signal in Tyre', 'Apply code NAVTEX 0412: zone closed off Haifa', 'Join now: live from Tahrir', '#1 threat is famine, UN says', 'QR code law passes in Spain',
+             'Get a bonus? Teachers in Beirut got none', 'Roulette of power cuts in Aden', 'Deposit now frozen at Lebanese banks', 'Casino du Liban shut, #1 in Jounieh',
+             'Discount on Russian crude widens to 30%', 'Kabul poker: Taliban, Tehran and Moscow play now for influence', 'ISIS claims 18+ hit in Homs @AFP'):
+    check('news stays: ' + post, without_ads(post) == post)
+    check('news stays under a report: ' + post, without_ads(NEWS + '\n' + post) == NEWS + '\n' + post)
+# A post that would be empty but holds a word of news stays whole.
+WAR_AD = '#ad Sirens app: alerts for rockets'
+check('never empty with a word of news', without_ads(WAR_AD) == WAR_AD)
+# The price of that: an advert with a word of news in it shows. A lost emergency would be worse.
+for advert in ('Bet on the war at Polybet.io, no KYC', 'Discount code: SIREN'):
+    check('shows, and that is accepted: ' + advert, without_ads(NEWS + '\n' + advert) == NEWS + '\n' + advert)
 check('odd input', without_ads(None) is None and without_ads(5) == 5)
 
-# 2b. Written after the rule. 16 adverts and 24 reports; 37 of the 40 were right on the first run, and the rule was corrected for the other three.
+# 2b. Adverts, and reports that look like one.
 REPORT = 'Drone hits oil depot in Novorossiysk #Russia'
-for advert in ('\U0001F3B2 Stake.com - bet now with instant withdrawals', '\U0001F525 Join 1xbet.com and get free spins', 'Bet on the war at Polybet.io, no KYC',
+for advert in ('\U0001F3B2 Stake.com - bet now with instant withdrawals', '\U0001F525 Join 1xbet.com and get free spins', 'Bet on the match at Polybet.io, no KYC',
                '\U0001F4B0 Claim your deposit bonus at LuckySlots.gg', 'Promo code: PATRIOT15', 'Sponsored: The best VPN for travel', 'Enter code OSINT for 10% off',
                '\U0001F3B0 BC.Game crypto casino, 18+ @bcgame', '\U0001F48E Roobet.com \u2014 play now and win big, 18+', 'Get a 150% bonus on your first bet at Thunderbet',
-               'Join BetOnline today for free bets', '#sponsored Learn to trade crypto', 'Discount code: SIREN', "\u2660\uFE0F World's #1 crypto poker room: CoinPoker.com",
-               '\U0001F381 No deposit bonus, top slots @spinbot', 'Apply promo code STORM at checkout'):
+               'Join BetOnline today for free bets', '#sponsored Learn to trade crypto', 'Discount code: SPRING', "\u2660\uFE0F World's #1 crypto poker room: CoinPoker.com",
+               '\U0001F381 No deposit bonus, top slots @spinbot', 'Apply promo code SUMMER at checkout'):
     check('advert: ' + advert, without_ads(REPORT + '\n\n' + advert) == REPORT)
 for line in ('Hackers steal $40M from crypto casino Stake.com', 'Betting on early elections is up, says Haaretz', 'Slots for aid trucks at Kerem Shalom cut to 50',
              'Code of conduct talks start in Manila', 'Lebanese army: 18+ rockets fired from Tyre @LBCI', 'Casino du Liban workers protest unpaid bonus', 'Photo: @AFP',
@@ -66,6 +82,54 @@ for line in ('Hackers steal $40M from crypto casino Stake.com', 'Betting on earl
              'Fans hurt at slot machine hall blast in Quito', 'World Bank code 18 rule changes', 'Channel: @ClashReport | Source: Reuters',
              'Roulette at the front: how Wagner recruited gamblers'):
     check('kept: ' + line, without_ads(line) == line and without_ads(REPORT + '\n' + line) == REPORT + '\n' + line)
+
+# 2c. Written after the second rule: 33 reports and 10 adverts, all right on the first run.
+for line in ("Code black at Karachi's Jinnah hospital",
+             'Code BLUE called for Pope Leo, Vatican says nothing',
+             'Enter code 911 trending in Uvalde',
+             'Flight MH370: search resumes with code name Ocean',
+             'AA2401 code share partner grounds jets',
+             'Uses code word "avocado" to warn of raids, cartel phone shows',
+             'Bet the farm: Kyiv throws reserves at Kupiansk',
+             'Trump bets today on Xi call',
+             'You bet, says Vance on Greenland',
+             "Don't bet against the peso",
+             '#1 on the wanted list caught in Culiacan',
+             '#1: Aleppo. #2: Homs. #3: Hama',
+             'Play now, pay later: how Gulf cash buys Lagos',
+             'Free spin from Moscow on the Kharkiv story',
+             'Welcome bonus for recruits doubled in Samara',
+             'Jackpot for smugglers at the Rafah crossing',
+             'Casino towers dark in Macau',
+             'Bookies see Labour out by May',
+             'Register today to vote in Georgia runoff',
+             'Sign up now: civil defense drill in Taipei',
+             "Join today's vigil in Beirut at 7",
+             'Tehran says no KYC rules for grain barter',
+             'Poker face: Erdogan silent on S-400s',
+             '18+ dead in Goma @RFI',
+             'Children under 18 + women freed, @ICRC',
+             'Promo codes used to pay mules, Europol finds',
+             '50% off target: bread quota missed in Cairo',
+             'Advertisement pulled in Delhi after outcry',
+             'Paid partnership probe opens on influencer in Dubai',
+             'Sponsored militias enter Kidal',
+             'Code red',
+             'CODE RED',
+             'RED CODE in Dimona'):
+    check('kept: ' + line, without_ads(line) == line and without_ads(REPORT + '\n' + line) == REPORT + '\n' + line)
+for advert in ('\U0001f381 Welcome bonus up to $500 at SpinPalace casino',
+               'Rollbit crypto casino, bet now',
+               '\U0001f525 1win.com: free bets, instant payouts',
+               'Online slots, 200% bonus, play now',
+               '\U0001f4a5 Use code TELEGRAM for 30% off your first order',
+               '#ad Learn languages in 10 minutes a day',
+               'Paid promotion: earn with our trading bot',
+               '\U0001f3b0 #1 online casino, 21+ @luckyspin',
+               'Best sportsbook, no KYC @edgebet',
+               'Coupon code SAVE10 at checkout'):
+    check('advert: ' + advert, without_ads(REPORT + '\n\n' + advert) == REPORT)
+check('a source link after the advert stays', without_ads(NEWS + '\n' + AD + '\nhttps://www.reuters.com/x') == NEWS + '\n\nhttps://www.reuters.com/x' or without_ads(NEWS + '\n' + AD + '\nhttps://www.reuters.com/x') == NEWS + '\nhttps://www.reuters.com/x')
 
 # 3. A newsletter's list of links is no headline.
 import us_ripples as R

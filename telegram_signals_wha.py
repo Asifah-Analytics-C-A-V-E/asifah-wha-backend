@@ -467,6 +467,7 @@ async def _async_fetch_messages(channels, hours_back, theatre_label, done):
                     if msg.date and msg.date.replace(tzinfo=timezone.utc) > since and msg.message:
                         body = without_ads(msg.message)
                         if not body:            # nothing but an advert
+                            print(f"[Telegram WHA/{theatre_label}] @{channel}: advert only, skipped: {msg.message[:120]!r}")
                             continue
                         messages.append(_article(
                             body, f'https://t.me/{channel}/{msg.id}',
@@ -522,7 +523,8 @@ def _run_async(channels, hours_back, theatre_label):
         try:
             for m in fetch_public_channels(missing, hours_back=hours_back, label=f'WHA/{theatre_label}'):
                 body = without_ads(m['body'])
-                if not body:
+                if not body:            # nothing but an advert
+                    print(f"[Telegram WHA/{theatre_label}] @{m['channel']}: advert only, skipped: {m['body'][:120]!r}")
                     continue
                 messages.append(dict(_article(body, m['url'], m['published'], m['channel'],
                                               m['views'], m['forwards']), via=m['via']))
