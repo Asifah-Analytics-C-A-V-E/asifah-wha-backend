@@ -266,9 +266,22 @@ def _paper_abroad(article, text):
         home = any(n and len(n.group(1)) > 5 for n in names)
     else:
         home = _HOME.match(str(article.get('link') or ''))
-    return bool(home
-                and not (countries_in(text) or _us_spots(text) or _US_NAME.search(text)
-                         or _US_WHO.search(text) or _US_POLITICS.search(text) or _US_THING.search(text)))
+    return bool(home and not countries_in(text) and not _names_us(text))
+
+
+def _names_us(text):
+    return bool(_us_spots(text) or _US_NAME.search(text) or _US_WHO.search(text) or _US_POLITICS.search(text) or _US_THING.search(text))
+
+
+# A flag is two letters of its own alphabet: the country's code.
+_FLAG = re.compile('[\U0001F1E6-\U0001F1FF]{2}')
+_US_FLAGS = {'US', 'UM', 'PR', 'GU', 'VI', 'AS', 'MP'}
+
+
+def _flags_abroad(article, text):
+    """A post with the flags of other countries, and no US flag, place, name or body in it."""
+    flags = {''.join(chr(ord(c) - 0x1F1E6 + 65) for c in f) for f in _FLAG.findall(text)}
+    return bool(is_social(article) and flags and not flags & _US_FLAGS and not _names_us(text))
 
 
 def place_of(article, phrase=None):
@@ -289,6 +302,8 @@ def place_of(article, phrase=None):
     here = _read(text)
     if here == 'unknown' and _paper_abroad(article, '%s. %s' % (article.get('title') or '', article.get('description') or '')):
         return 'abroad'                         # "Rama comments on protests in Kavaje", from a paper in Albania
+    if here == 'unknown' and _flags_abroad(article, text):
+        return 'abroad'                         # "(flags of Russia and Ukraine) emergency power outages in kiev city"
     return here
 
 
