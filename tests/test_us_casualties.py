@@ -39,5 +39,10 @@ C.people_hurt = lambda a: 1 / 0
 check('if the rule fails, it counts as before', count(['False active shooter report']) == 1)
 C.people_hurt = rule
 
+# A newsletter's list of links still counts, but a report is shown before it (us_ripples.is_link_list).
+lead = U.score_civil_social([{'title': 'Top Links 12 Riots in Baltimore. Pricey London.'}, {'title': 'Riots in Baltimore spread'}], {})['category_data']['civil_unrest']
+check('the list still counts', lead['count'] == 2)
+check('the report is shown first', lead['sample_articles'][0]['title'] == 'Riots in Baltimore spread')
+
 print('FAILED: %s' % bad if bad else 'ok')
 sys.exit(1 if bad else 0)
