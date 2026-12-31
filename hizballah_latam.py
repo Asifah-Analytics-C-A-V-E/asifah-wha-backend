@@ -1,6 +1,6 @@
 """
 hizballah_latam.py -- Asifah Analytics -- WHA backend SHARED MODULE
-v1.1.0 -- Dec 6 2026  (v1.0.0 Nov 4 2026)
+v1.2.0 -- Dec 31 2026  (v1.1.0 Dec 6 2026, v1.0.0 Nov 4 2026)
 
 v1.1.0 THE HIZBALLAH WHEEL. Since spoke_wheel_reader 1.7.0 (Dec 5 2026)
 Hizballah is a real hub -- a SUB-HUB of Iran with its own rim. This module now
@@ -65,6 +65,7 @@ import json
 import time
 import threading
 import unicodedata
+import group_quote
 from datetime import datetime, timezone
 from urllib.parse import quote_plus
 
@@ -85,7 +86,7 @@ except ImportError:
     def drop_stale(a, max_age_days=10):
         return list(a), 0
 
-__version__ = '1.1.1'   # Dec 18 2026: spokes_written now reaches the cached summary. 1.1.0 Dec 6 2026: writes spoke:hizballah:<country> for the Hizballah wheel (spoke_wheel_reader 1.7.0). 1.0.0 Nov 4 2026
+__version__ = '1.2.0'   # Dec 31 2026: a lit line on the wheel shows a headline, its outlet and its link. 1.1.1 Dec 18 2026: spokes_written now reaches the cached summary. 1.1.0 Dec 6 2026: writes spoke:hizballah:<country> for the Hizballah wheel (spoke_wheel_reader 1.7.0). 1.0.0 Nov 4 2026
 
 UPSTASH_REDIS_URL = os.environ.get('UPSTASH_REDIS_URL') or os.environ.get('UPSTASH_REDIS_REST_URL')
 UPSTASH_REDIS_TOKEN = os.environ.get('UPSTASH_REDIS_TOKEN') or os.environ.get('UPSTASH_REDIS_REST_TOKEN')
@@ -263,6 +264,11 @@ def _event_of(text):
     return None, 1
 
 
+def _paper(a):
+    """The outlet as the reader sees it. outlet_of() gives the lower-case name that the count uses."""
+    return str(a.get('outlet') or '').strip() or outlet_of(a)
+
+
 def classify(articles):
     """Returns {country: {'events': {cls: {'reported': set, 'rumint': set, 'items': []}},
                            'mentions': int, 'items': []}}"""
@@ -281,8 +287,11 @@ def classify(articles):
         outlet = outlet_of(a)
         hedged = is_hedged(text) or a.get('feed_type') in ('reddit', 'bluesky', 'telegram', 'social')
         for c in countries:
-            rec = out.setdefault(c, {'events': {}, 'mentions': 0, 'items': []})
+            rec = out.setdefault(c, {'events': {}, 'mentions': 0, 'items': [], 'reports': []})
             rec['mentions'] += 1
+            if cls and not hedged:      # v1.2.0: the reports behind the event, for the wheel's line
+                rec['reports'].append({'title': a.get('title', ''), 'outlet': _paper(a), 'url': a.get('url', ''), 'description': a.get('description', ''),
+                                       'published': a.get('published', ''), 'event': cls})
             if len(rec['items']) < 6:
                 rec['items'].append({'title': a.get('title', ''), 'outlet': outlet, 'url': a.get('url', ''),
                                      'published': a.get('published', ''), 'event': cls or 'background',
@@ -316,9 +325,10 @@ def _country_read(country, rec, vz_node=None):
         level, lane = 1, 'background'
 
     # Venezuela: fold in the Margarita node the VZ tracker writes
+    from_node = False
     if country == 'venezuela' and isinstance(vz_node, dict) and vz_node.get('level', 0) > level:
         level = int(vz_node.get('level') or 0)
-        lane = vz_node.get('lane', lane)
+        lane, from_node = vz_node.get('lane', lane), True
 
     top = max(events, key=lambda e: e['level'], default=None)
     if level == 0:
@@ -341,13 +351,23 @@ def _country_read(country, rec, vz_node=None):
                          'not, on its own, a sign of local attack risk.')
         else:
             sentence += ' This is the rare kinetic case: read it with the 1992/1994 precedents and watch for arrests.'
+    first = sentence
     if country == 'venezuela' and isinstance(vz_node, dict) and vz_node.get('sentence'):
         sentence += ' Margarita node (Venezuela tracker): ' + vz_node['sentence']
     return {
         'country': country, 'display': name, 'level': level, 'lane': lane,
         'sentence': sentence, 'events': events, 'mentions': rec['mentions'],
         'items': rec['items'], 'standing': STANDING.get(country, ''),
+        '_reports': _reports_for(level, top, rec, vz_node if from_node else None),
+        '_says': (vz_node.get('sentence') if from_node else first) or first,
     }
+
+
+def _reports_for(level, top, rec, node):
+    """The reports that set this level: the Venezuela tracker's own when its node set it."""
+    if node:
+        return [i for i in node.get('items') or [] if isinstance(i, dict) and i.get('lane') == 'reported']
+    return [i for i in rec.get('reports') or [] if top and i['event'] == top['event']]
 
 
 def scan():
@@ -392,6 +412,9 @@ def scan():
         payload['spokes_written'] = _write_spokes(countries, payload['scanned_at'])
     except Exception as e:
         print(f'[Hizballah LatAm] spoke write failed: {str(e)[:120]}')
+    for r in countries.values():        # only the wheel's line needs them
+        r.pop('_reports', None)
+        r.pop('_says', None)
     _redis_set(SUMMARY_KEY, payload)
     for c, r in countries.items():
         _redis_set(READ_KEY % c, dict(r, scanned_at=payload['scanned_at'], source='hizballah_latam ' + __version__))
@@ -417,26 +440,34 @@ _LANE_CONF = {'corroborated': 'corroborated', 'single_source': 'single_source', 
               'background': 'reported', 'none': 'no_evidence'}
 
 
+def _spoke_line(c, r, why, rel, scanned_at):
+    """v1.2.0: a lit line shows a headline, its outlet and its link (group_quote.py). Without
+    one it is held at L1. The country's own read, and its level, stay as they are."""
+    line = {'ts': scanned_at, 'hub': 'hizballah', 'country': c, 'level': int(r.get('level') or 0),
+            'top_signal': r.get('sentence', ''), 'why': why, 'relationship': rel,
+            'items': len(r.get('items') or []), 'lane': r.get('lane'), 'source': 'hizballah_latam %s' % __version__}
+    name = r.get('display') or COUNTRY_DISPLAY.get(c, c.title())
+    says = re.sub(r'^%s:\s*' % re.escape(name), '', str(r.get('_says') or '')).replace(' -- ', ', ')
+    says = re.split(r'(?<=\.)\s', says)[0]
+    return group_quote.put(line, r.get('_reports') or [], 'hizballah', c, name, 'Hizballah', plain=says[:1].upper() + says[1:])
+
+
 def _write_spokes(countries, scanned_at):
     written = []
     for c, (rel, why) in SPOKE_COUNTRIES.items():
         r = countries.get(c)
         if not r:
             continue
-        lvl = int(r.get('level') or 0)
+        line = _spoke_line(c, r, why, rel, scanned_at)
+        lvl = line['level']
         prev = _redis_get(SPOKE_KEY % c) or {}
         try:
             p = int(prev.get('level'))
             direction = 'expanding' if lvl > p else ('contracting' if lvl < p else 'holding')
         except (TypeError, ValueError):
             direction = 'holding'
-        if _redis_set(SPOKE_KEY % c, {
-                'ts': scanned_at, 'hub': 'hizballah', 'country': c, 'level': lvl,
-                'top_signal': r.get('sentence', ''), 'why': why, 'relationship': rel,
-                'items': len(r.get('items') or []), 'lane': r.get('lane'),
-                'trajectory': {'direction': direction, 'level': lvl,
-                               'confidence': _LANE_CONF.get(r.get('lane'), 'reported')},
-                'source': 'hizballah_latam %s' % __version__}):
+        line['trajectory'] = {'direction': direction, 'level': lvl, 'confidence': _LANE_CONF.get(r.get('lane'), 'reported')}
+        if _redis_set(SPOKE_KEY % c, line):
             written.append(c)
     return written
 
