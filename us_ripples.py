@@ -85,7 +85,9 @@ _WORLD = {
     'Germany': 'German|Berlin|Munich', 'Ghana': 'Ghanaian|Accra', 'Greece': 'Greek|Athens', 'Guatemala': 'Guatemalan',
     'Guinea': 'Guinean|Conakry', 'Guyana': 'Guyanese|Georgetown, Guyana', 'Haiti': 'Haitian|Haitians|Port-au-Prince',
     'Honduras': 'Honduran|Tegucigalpa', 'Hungary': 'Hungarian|Budapest', 'Iceland': 'Icelandic|Reykjavik',
-    'India': 'Indian (?:army|police|government|troops|capital|court)|New Delhi|Delhi|Mumbai|Kashmir|Kolkata|Modi',
+    'India': 'Indian (?:army|police|government|troops|capital|court)|New Delhi|Delhi|Mumbai|Kashmir|Kolkata|Modi|'
+             'Bengaluru|Bangalore|Chennai|Hyderabad|Ahmedabad|Pune|Lucknow|Srinagar|Amritsar|Guwahati|Telangana|Andhra|Karnataka|Kerala|Tamil Nadu|Maharashtra|'
+             'Gujarat|Rajasthan|Punjab|Haryana|Uttar Pradesh|Madhya Pradesh|Bihar|West Bengal|Odisha|Assam|Manipur|Jharkhand|Chhattisgarh|Uttarakhand|Himachal|Lok Sabha|BJP',
     'Indonesia': 'Indonesian|Jakarta', 'Iran': 'Iranian|Iranians|Tehran|IRGC|Khamenei|Qeshm', 'Iraq': 'Iraqi|Iraqis|Baghdad|Erbil|Basra|Mosul',
     'Ireland': 'Irish|Dublin', 'Israel': 'Israeli|Israelis|Tel Aviv|Jerusalem|Haifa|Netanyahu|Eisenkot|IDF|Knesset',
     'Italy': 'Italian|Rome|Milan', 'Ivory Coast': 'Ivorian|Abidjan', 'Jamaica': 'Jamaican', 'Japan': 'Japanese|Tokyo|Okinawa',
@@ -474,9 +476,16 @@ _LINK_LIST = re.compile(r"^\W*(?:(?:top|best|daily|weekly|weekend|morning|evenin
                         r"(?:\s*(?:[:#\u2013\u2014|-]|\d|for\b|of the (?:day|week)\b|$))|^\W*(?:what (?:we're|we\u2019re|i'm|i\u2019m) reading|(?:daily|weekly|morning|evening) (?:round-?up|digest)\b)", re.I)
 
 
+# "On today's Lawfare Daily two experts discuss China": an outlet presents its own show. Nothing happened.
+_SHOW = re.compile(r"^\W*(?:[Oo]n|[Ii]n) (?:today's|tonight's|this week's|the (?:latest|newest)|our (?:latest|newest)|a new)\b.{0,60}?(?:\b(?:podcast|episode)\b|[A-Z]\w+ (?:Daily|Podcast|Show|Live|Hour)\b)"
+                   r"|^\W*(?:(?:[Nn]ew |NEW )?(?:[Pp]odcast|PODCAST|[Ee]pisode|EPISODE)|(?:[Ll]isten|LISTEN)(?: now| NOW)?|[Tt]une in|[Ww]atch live)\s*[:|\u2013\u2014-]"
+                   r"|^.{0,140}\b(?:joins?|joined) (?:us|me|the (?:show|podcast))\b(?! in (?:strikes?|attacks?|the war))", re.S)
+
+
 def is_link_list(article):
-    """True for a newsletter issue that lists links on many subjects."""
-    return bool(_LINK_LIST.search(str(article.get('title') or '')))
+    """True for a text that is no report: a list of links on many subjects, or an outlet that presents its own show."""
+    title = str(article.get('title') or '').replace('\u2019', "'")
+    return bool(_LINK_LIST.search(title) or _SHOW.search(title))
 
 
 def _event(article):

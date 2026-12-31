@@ -65,6 +65,16 @@ check('truce: no typed war', R.ripples([israel], truce)[0]['why'].endswith('US d
 whys = {w for kinds in R.LINKS.values() for w in kinds.values()} | {R._US_TOUCHED_WHY}
 for w in whys:
     check('reason: ' + w, w.endswith('.') and '%' not in w and all(len(x.split()) <= 20 for x in re.split(r'(?<=\.)\s', w)))
+# India's states, cities and courts. The first is live from Dec 31 2026, counted as a US protest.
+for head, phrase, where in (
+        ("Peaceful Dissent Isn't Indiscipline: Telangana High Court Modifies Osmania University's Blanket Ban On Protests Inside Campus", 'protests in', 'abroad'),
+        ('Farmers block highways in Punjab as protests spread', 'protests', 'abroad'), ('Karnataka High Court order on hijab ignored, students say', 'court order', 'abroad'),
+        ('Power outage hits Chennai after cyclone', 'power outage', 'abroad'), ('Manipur: 5 dead after shooting at market', 'shooting at', 'abroad'),
+        ('Protests in Columbia University as high court hears campus case', 'protests in', 'us'),
+        ('High court lets Trump end protections for migrants', 'high court', 'us'), ('Indianapolis: 5 dead after shooting at market', 'shooting at', 'us')):
+    got = R.place_of({'title': head, 'link': 'https://www.livelaw.in/x'}, phrase)
+    check('India: %s (%s)' % (head[:60], got), got == where)
+
 check('reasons are for places we can read', set(R.LINKS) <= set(R._WORLD))
 
 # 4. A whole scan, off and on.

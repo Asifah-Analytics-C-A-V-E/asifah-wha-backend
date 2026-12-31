@@ -161,6 +161,18 @@ for title, want in (
     check('link list: ' + title, R.is_link_list({'title': title}) == want)
 
 
+# An outlet that presents its own show is no headline either. The first is live from Dec 31 2026.
+for title, want in (
+        ("On today's Lawfare Daily Peter Harrel and Ryan Fedasiuk discuss the strategic dynamics of U.S.-China AI competition, export controls and more.", True),
+        ('In this week\u2019s episode we ask what China wants from Taiwan', True), ('New podcast: Iran, oil and the Fed', True), ('Listen now: the war in Cuba, explained', True),
+        ('A former US envoy joins us to talk about Iran', True),
+        ("On today's vote, Senate rejects China tariff bill", False), ('In a new strike, Israel hits Beirut', False), ('Canada joins US strikes on Houthis', False),
+        ('US joins Israel in strikes on Iran', False), ("In today's strikes on Iran, 12 people die, Red Crescent says", False), ("On the latest day of war, Iran fires missiles at US base", False),
+        ('Daily protests grow in Tel Aviv', False), ('Iran TV show host arrested', False), ('Sweden joined the alliance in 2024', False),
+        ("On today's Senate floor, a daily fight over China tariffs", False)):
+    check('own show: ' + title[:60], R.is_link_list({'title': title}) == want)
+
+
 def story(title, site):
     return {'title': title, 'link': 'https://%s/x' % site, 'source': 'GDELT/' + site}
 
