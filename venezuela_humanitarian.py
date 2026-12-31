@@ -390,10 +390,10 @@ def _background_refresh_loop():
     time.sleep(BOOT_DELAY_SECONDS)
     while True:
         try:
-            if _acquire_lock():
+            import scan_turn                 # Dec 31 2026: a taken lock no longer skips a cycle
+            def _scan():
                 run_venezuela_humanitarian(force=True)
-            else:
-                print('[VZ Humanitarian] Another worker owns this cycle -- skipping')
+            scan_turn.run('venezuela_humanitarian', _scan)
         except Exception as e:
             print(f'[VZ Humanitarian] Background refresh error: {str(e)[:150]}')
         time.sleep(REFRESH_HOURS * 3600)
