@@ -68,7 +68,12 @@ US threatens to strike Cuba
 US beats Cuba in World Cup qualifier
 Doctors strike in Cuba as US cuts aid
 Who are the Boinas Negras and what role would they play in a US intervention in Cuba
-US Coast Guard intercepts Cuban migrants off Florida""".splitlines()
+US Coast Guard intercepts Cuban migrants off Florida
+Трамп заявил, что США нанесут по Кубе еще более мощные удары в случае ответной атаки
+США нанесут удары по Кубе
+США намерены нанести удар по Кубе
+США не нанесли удар по Кубе
+США нанесли бы удар по Кубе""".splitlines()
 STRIKES = """US launches airstrikes on Cuba
 US strikes Cuba, hitting military sites near Havana
 U.S. bombs military bases in Cuba
@@ -81,6 +86,10 @@ United States carries out missile strikes on targets in Cuba
 EEUU bombardea Cuba
 Estados Unidos lanza ataques aéreos contra Cuba
 США нанесли удар по Кубе
+США нанесли ракетный удар по порту Гаваны
+США нанёс удар по Кубе
+По данным США, нанесены удары по Кубе
+США атаковали Кубу
 美军空袭古巴""".splitlines()
 LANDINGS = """US troops land in Cuba
 US Marines land near Havana
@@ -108,6 +117,7 @@ two = lambda rows: [(t, o) for t, o in zip(rows, ('Reuters', 'AP', 'BBC'))]
 check('ship, two outlets: L3', read(two(MOVES[:2]))['level'] == 3, read(two(MOVES[:2])))
 check('ship, one outlet twice: L2', read([(MOVES[8], 'El Nuevo Herald'), (MOVES[9], 'El Nuevo Herald')])['level'] == 2)
 check('strike, two outlets: L4', read(two(STRIKES[:2]))['level'] == 4)
+check('two Russian threat stories are not a strike', read(two(['США нанесут удары по Кубе', 'Трамп заявил, что США нанесут по Кубе новые удары']))['level'] == 0)
 check('strike, one outlet: L2', read(two(STRIKES[:1]))['level'] == 2)
 check('strike, one outlet, and forces near Cuba on two: L3', read(two(STRIKES[:1]) + two(MOVES[:2]))['level'] == 3)
 check('landing, two outlets: L4', read(two(LANDINGS[:2]))['say'].endswith('landed in Cuba.'))

@@ -67,7 +67,8 @@ _USA + r" (?:military )?(?:has |have )?hits? (?:(?:[\w'\u2019-]+ ){0,3}(?:target
     _USA + r" (?:military |precision )?(?:air ?strikes?|strikes?|bombing) (?:on|in|against|of) (?:the )?" + _CUBA + r"(?:['\u2019]s)? (?:[\w'\u2019-]+ ){0,3}(?:hits?|kill\w*|destroy\w*|leaves?|draws?|sparks?|damag\w*)\b",
     r"\b(?:explosion(?:es)?|bombas?|muertos|heridos)\b.*\bataques? (?:\w+ ){0,2}(?:de|del) (?:ee\.? ?uu\.?|eeuu|estados unidos)\b.*(?:cuba|la habana)",
     r"\b(?:explosion(?:es)?|bombas?|muertos|heridos)\b.*(?:cuba|la habana).*\bataques? (?:\w+ ){0,2}(?:de|del) (?:ee\.? ?uu\.?|eeuu|estados unidos)\b",
-    r"сша.{0,25}(?:нанес\w*|атаковал\w*|разбомбил\w*|бомбят).{0,30}(?:куб|гаван)",
+    # Dec 31 2026: past tense only. "США нанесут по Кубе удары" is a threat, and it counted as a strike.
+    r"сша.{0,25}(?<!не )(?:\bнанес(?:ли|ла|ло|ены?|ена|ено)?\b(?! бы\b)|атаковал\w*|разбомбил\w*|бомбят).{0,30}(?:куб|гаван)",
     r"(?:美国|美军|美國|美軍).{0,8}(?:空袭|轰炸|入侵|袭击|攻击)了?.{0,4}古巴")]
 _LAND = [re.compile(p) for p in (
     r"(?:" + _USA + r"(?: \w+)?|\bus) (?:troops|marines|forces|soldiers|paratroopers|special forces)(?: have| has)? (?:land|lands|landed|storm\w*|seiz\w*|captur\w*|enter|enters|entered|invad\w*)(?: [\w'\u2019-]+){0,4} " + _CUBA,
