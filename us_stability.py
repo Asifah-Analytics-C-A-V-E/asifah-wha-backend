@@ -1517,6 +1517,8 @@ def _score_keyword_dimension(dimension_id, keyword_set, articles, baseline_modif
     Returns: {score, band, top_signals, signals_detected, articles_scanned}
     """
     matches = _detect_signals(articles, keyword_set)
+    # Dec 30 2026: a newsletter's list of links still counts, but it is shown last (stable sort).
+    matches.sort(key=lambda m: _ripples.is_link_list(m['article']))
 
     # Aggregate by category
     category_data = {}
