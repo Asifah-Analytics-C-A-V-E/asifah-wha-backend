@@ -1,6 +1,7 @@
 """
 cuba_l4_acts.py -- Asifah Analytics -- the other events that put Cuba at L4, from this week's headlines
 v1.0.0 -- 27 December 2026
+v1.1.0 -- 31 December 2026 -- an attack by Cuba needs a foreign target; a security chief and a state of war are read
 
 THE RULE (two or more outlets, this week, for each)
   1. The US strikes Cuba, or US troops land there. cuba_us_acts.py reads this one.
@@ -33,7 +34,7 @@ with accents off (the tracker's _fold).
 
 import re
 
-__version__ = '1.0.0'
+__version__ = '1.1.0'
 
 _CUBA = r"(?:\bcub(?:a|an|ans|ano|anos|ana|anas)\b|\bhavana\b|\bla habana\b|\blourdes\b|\bmariel\b|\bcienfuegos\b|\bsantiago de cuba\b)"
 
@@ -164,6 +165,14 @@ def foreign_moves(text, hedged):
 
 
 # ── 4. Room for the unexpected ──────────────────────────────────────────
+# Dec 31 2026: "Airlines suspend flights to Cuba after strike" and "Security Council meets on Cuba strike" read as
+# an attack by Cuba, because "strike" is also a noun. Now Cuba must do it, and to a foreign ship, plane, base or coast.
+_FOREIGN_THING = (r"(?:(?:warships?|ships?|destroyers?|frigates?|cutters?|vessels?|boats?|tankers?|freighters?|jets?|fighters?|warplanes?|planes?|aircraft|airliners?|drones?|helicopters?|bases?|embass(?:y|ies)|sailors|marines|troops|soldiers|forces|"
+                  r"guantanamo|gtmo|florida|key west|miami|buques?|barcos?|lanchas?|petroleros?|avion(?:es)?|cazas?|helicopteros?|embajada|tropas|soldados))")
+_CUBA_ATTACKS = (r"(?<!in )(?<!en )(?<!on )(?<!to )(?<!for )(?<!over )(?<!off )(?<!near )(?<!of )(?<!us )(?<!u\.s\. )(?:cuba|cuban (?:forces|jets?|navy|military|drones?|missiles?|troops)|fuerzas cubanas|drones cubanos)(?: (?:has|have|also|now|ha|han))? "
+                 r"(?:shoots? down|shot down|downs|downed|attacks?|attacked|hits?|strikes?|struck|sinks?|sank|fires? (?:on|at)|fired (?:on|at)|seizes?|seized|captures?|captured|derrib\w+|atac\w+|hund\w+|dispar\w+|captur\w+)"
+                 r"(?: (?!(?:after|as|amid|by|in|on|with|over|tras|por|en|con|from|near|off|(?:rattle|jolt|alarm|worry|spark|draw|raise|unsettle|push|send|shake|scare)s?)\b)[\w'\u2019.-]+){0,5}? " + _FOREIGN_THING + r"|(?:shot down|downed|derribado) (?:\w+ ){0,2}(?:by|por|over|sobre) cuba")
+
 # What happened. The words are wide on purpose, because the test is the second half: other
 # countries already act on it. The label is what the page says.
 _HAPPENED = [(k, label, re.compile(r"\b(?:" + rx + r")\b")) for k, label, rx in (
@@ -171,11 +180,14 @@ _HAPPENED = [(k, label, re.compile(r"\b(?:" + rx + r")\b")) for k, label, rx in 
      r"coup|golpe de estado|(?:diaz-canel|(?:cuba's|cuban) (?:president|leader|government|regime)|raul castro|presidente cubano|gobierno cubano|regimen cubano|gobierno de cuba) (?:\w+ ){0,2}"
      r"(?:resigns?|resigned|ousted|toppled|overthrown|falls?(?! short| behind)|fell(?! short| behind)|collapses?|collapsed|killed|assassinated|dies|dead|flees|fled|removed|detained|renuncia|renuncio|cae|cayo|derrocado|asesinado|muere|murio|huye|huyo|detenido|colapsa)|"
      r"(?:cae|cayo|renuncia|muere|asesinan a|derrocan a|derrocado) (?:el )?(?:diaz-canel|raul castro|gobierno cubano|regimen cubano|gobierno de cuba|presidente cubano)|asesinato del? (?:presidente cubano|diaz-canel)|(?:fall|collapse|ouster|death|assassination) of (?:the )?(?:cuban (?:government|regime|president)|diaz-canel)"),
+    ('chief', 'the death or the capture of a Cuban security chief or minister',
+     r"(?:lopez miera|alvarez casas|legra sotolongo|marrero|valdes mesa|perez-oliva|(?:cuban|cuba's) (?:defen[cs]e|interior|prime|foreign) minister|ministro (?:de defensa|del interior|de las far) (?:cubano|de cuba))(?: [\w'\u2019-]+){0,3}? "
+     r"(?:killed|dies|dead|captured|assassinated|muere|murio|asesinado|abatido|capturado)|(?:muere|murio|matan a|capturan a) (?:\w+ ){0,8}(?:lopez miera|alvarez casas|legra sotolongo|marrero|valdes mesa|perez-oliva)"),
+    ('war', 'a declaration of war or martial law by Cuba',
+     r"(?:cuba|havana|diaz-canel|cuban government) (?:declares?|declared|proclaims?) (?:a )?(?:state of )?(?:war|martial law)|(?:cuba|la habana|diaz-canel) (?:declara|declaro|decreta|decreto) (?:el |la )?(?:estado de guerra|guerra|ley marcial)"),
     ('uprising', 'an armed uprising in Cuba',
      r"uprising|mutin\w*|rebels?|rebellion|insurrection|gunmen|massacre|sublevacion|motin|rebelion|rebeldes|insurreccion|masacre|alzamiento|civil war|guerra civil"),
-    ('attack', 'a Cuban attack on a foreign ship, plane or base',
-     r"(?<!in )(?<!en )(?:cuba|cuban (?:forces|jets?|navy|military|drones?|missiles?|troops)|fuerzas cubanas|drones cubanos) (?:\w+ ){0,1}(?:shoots? down|shot down|downs|downed|attacks?|attacked|hits?|strikes?|struck|(?:sinks?|sank)(?! deeper| into| further)|fires? (?:on|at)|fired (?:on|at)|seizes?|seized|captures?|captured|"
-     r"derriba\w*|ataca\w*|ataco|hunde\w*|hundio|dispara\w*|captura\w*)|(?:shot down|downed|derribado) (?:\w+ ){0,2}(?:by|por|over|sobre) cuba"),
+    ('attack', 'a Cuban attack on a foreign ship, plane or base', _CUBA_ATTACKS),
     ('accident', 'a major accident or explosion in Cuba',
      r"explosions?|explodes?|exploded|blasts?|(?:toxic|chemical|radioactive|gas) (?:cloud|leak|spill)|oil spill|radiation|radiactiv\w*|spill|derrame|fuga|nube toxica|explosion(?:es)?|estall\w*|crash\w*|sinking|sinks(?! deeper| into| further)|sank(?! deeper| into| further)|hundimiento|inferno|incendio|fire"),
     ('nature', 'a natural disaster in Cuba', r"hurricane|earthquake|quake|tsunami|flood\w*|huracan|terremoto|sismo|maremoto|inundacion\w*"),

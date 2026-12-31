@@ -45,6 +45,7 @@ try:
     import cuba_us_ties
 except ImportError:
     cuba_us_ties = None
+import cuba_hold
 try:
     from evidence_gate import TripwireLedger, is_hedged, outlet_of
 except ImportError:  # degrade: count outlets crudely, no hedge filter
@@ -152,7 +153,7 @@ RED_LINES = [
      'phrases': ['cuba migration surge', 'balsero crisis', 'cuba mass exodus', 'coast guard overwhelmed cuba',
                  'cuban rafters surge', 'mass cuban arrivals florida', 'exodo masivo cuba', 'crisis de balseros']},
     {'id': 'regime_succession', 'label': 'Leadership removed or replaced',
-     'detail': 'Diaz-Canel removed, resigns or dies; an emergency transfer of power.',
+     'detail': 'The president leaves office, or the president or Ra\u00fal Castro dies, is killed or is captured.',
      'plain': ('If the president leaves, the vice president acts and the National Assembly elects a new president '
                '(constitution, Article 131). The Communist Party picks its own leader. This path is untested under '
                'pressure, so the first days show whether the army and the party stay together.'),
@@ -278,6 +279,12 @@ def check_red_lines(articles, actor_results, struck=False, events=None, strike_o
         out = [r for r in out if r['id'] != rl['id']]
         out.append({**{k: v for k, v in rl.items() if k != 'phrases'}, 'status': 'BREACHED', 'outlets': list(strike_outlets), 'rumint_outlets': [],
                     'evidence': 'Confirmed by ' + ', '.join(list(strike_outlets)[:4]), 'source': rl['plain']})
+    led = [e for k, e in (events or {}).items() if (k == 'leader' or e.get('kind') == 'fallen') and e.get('grade') == 'corroborated' and e.get('kind') != 'claim']
+    if led:                            # Dec 31 2026: the phrases above name only the president (cuba_hold.py reads the leaders)
+        rl = next(r for r in RED_LINES if r['id'] == 'regime_succession')
+        out = [r for r in out if r['id'] != rl['id']]
+        out.append({**{k: v for k, v in rl.items() if k != 'phrases'}, 'status': 'BREACHED', 'outlets': led[0]['outlets'], 'rumint_outlets': [],
+                    'evidence': 'Confirmed by ' + ', '.join(led[0]['outlets'][:4]), 'source': rl['plain']})
     for rid in ('mass_migration_event', 'lourdes_reactivation'):      # the event, with no matching phrase
         ev = _event_for(rid, events)
         if ev and not any(r['id'] == rid for r in out):
@@ -496,8 +503,9 @@ def build_top_signals(result):
     for who, ev in events.items():
         if ev.get('level', 0) >= 3:
             disaster = who == 'disaster' or ev.get('kind') in ('nature', 'disease', 'accident')
+            home = ev.get('kind') in ('died', 'resigned', 'army', 'fallen')
             sigs.append(_sig('cuba_event_' + who, ev['level'], 'Cuba: ' + ev['say'].split('. ')[0].rstrip('.') + '.', ev['say'],
-                             'humanitarian' if disaster else 'kinetic', extra={'evidence': 'corroborated', 'meaning': ' '.join(ev['ripple'].values())}))
+                             'humanitarian' if disaster else 'governance' if home else 'kinetic', extra={'evidence': 'corroborated', 'meaning': ' '.join(ev['ripple'].values())}))
     if civ >= 2:
         lvl = min(3, civ)
         sigs.append(_sig('humanitarian_civilian_pressure', lvl,
@@ -563,10 +571,15 @@ def build_top_indicator(result):
     rls = result.get('red_lines') or []
     breached = [r for r in rls if r.get('status') == 'BREACHED']
     approaching = [r for r in rls if r.get('status') == 'APPROACHING']
-    big = next((e for e in (result.get('l4_events') or {}).values() if e.get('level') == 4), None)
+    big = max((e for e in (result.get('l4_events') or {}).values() if e.get('level', 0) >= 4), key=lambda e: e['level'], default=None)
     forces = result.get('us_forces_near_cuba') or {}
+    led = next((e for k, e in (result.get('l4_events') or {}).items() if k == 'leader' and e.get('grade') == 'corroborated'), None)
     if forces.get('level') == 4 or big:           # Dec 27 2026: the event that makes L4 comes first
-        main = forces['say'] if forces.get('level') == 4 else big['say']
+        main = big['say'] if big and (big['level'] == 5 or forces.get('level') != 4) else forces['say']
+    elif (result.get('l4_clock') or {}).get('floor') == 4:         # Dec 31 2026: no fresh report, and the clock of the last act still counts
+        main = cuba_hold.say(result['l4_clock'])
+    elif led:
+        main = led['say']
     elif breached:
         main = 'Red line crossed, confirmed by more than one outlet: ' + breached[0]['label'] + '. ' + breached[0].get('plain', '')
     elif civ >= 3 and us_p >= 2:
