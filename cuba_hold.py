@@ -5,7 +5,8 @@ v1.0.0 -- 31 December 2026
 THE FIVE RULES (chosen on December 31, 2026). Each one needs two or more outlets.
   1. Ra\u00fal Castro or the president dies of natural causes, or the president resigns: L3 by itself.
   2. The US kills or captures Ra\u00fal Castro or the president: L4. When only Cuba says so, the
-     claim shows, and it is L3 at most by itself.
+     claim shows, and it is L3 at most by itself. "Killed in a strike on Havana" names no striker:
+     it is a death (L3), and it is L4 in a week when two or more outlets name a US strike or landing.
   3. Army units refuse orders or fight each other: L4.
   4. L5, for any one of these:
        ground    US troops stay or fight in Cuba for more than one day after a landing
@@ -101,8 +102,48 @@ def _us_took(who):
             _c(who + _ASIDE + r",? (?:is |now )?in (?:" + _USA + r"|american) custody\b")]
 
 
+# "Cuban president Diaz-Canel killed in strike on Havana": a death at least, and nobody is named as the striker.
+_BARE = r"(?!['\u2019]s)(?! (?:aides?|ally|allies|advis[eo]rs?|bodyguards?|loyalists?|supporters?|critics?|relatives?|regime|government|family|residence|compound|house|statue|hopes|deal|plan))"
+_SLAIN = r"(?:(?:killed|assassinated|slain|murdered)(?=\W*$|\s*[,:;\u2013\u2014-]| (?:in|by|after|during|as|when|at|on|near|inside|while|along|with|following|overnight|today|and)\b)|asesinado|abatido)"
+_HIT = (r"(?:(?<!hunger )(?<!general )(?<!labor )(?<!lightning )(?:air ?)?strikes?(?! deal)|bombings?|bombardments?|raids?|missiles?|drones?|(?<!heart )(?<!asthma )(?<!panic )attacks?|commandos?|"
+        r"ataques?(?! (?:al corazon|cardiaco|de (?:asma|panico)))|bombardeos?|bombas?|misil(?:es)?|incursion|redada)")
+
+
+_AMONG = r"(?:is |was |are |were |esta |figura )?(?:among (?:the |those )?(?:\w+ )?(?:dead|killed|victims)|entre (?:los |las )?(?:\w+ )?(?:muertos|victimas|fallecidos))\b"
+
+
+def _owned(who):
+    """The same names with 's: "Diaz-Canel's death"."""
+    return re.sub(r"\(\?!\['\\u2019\]s\?? ?\)", '', who) + r"['\u2019]s"
+
+
+def _slain(who):
+    return [_c(who + _ASIDE + r",? (?:and [\w-]+ )?" + _BE + r"(?:confirmed |confirmado )?" + _SLAIN),
+            _c(r"\b" + _KILL + r" " + _TITLE + who + _BARE),
+            _c(r"\b(?:asesinado|abatido) " + _TITLE + who),
+            _c(who + _ASIDE + r",? " + _AMONG),
+            _c(who + _ASIDE + r",? " + _BE + r"confirmed (?:dead|killed)\b"),
+            _c(_owned(who) + r" (?:killing|assassination)\b|" + _owned(who) + r" death in\b.*\b" + _HIT + r"\b")]
+
+
+def _in_strike(who):
+    gone = r"(?:" + _SLAIN + r"|captured|seized|arrested|detained|abducted|capturado|detenido|arrestado|secuestrado|dead\b|dies\b|died\b|muerto\b|muere\b|murio\b|fallece\b|fallecio\b|" + _AMONG + r")"
+    return [_c(who + _ASIDE + r",? (?:and [\w-]+ )?" + _BE + r"(?:confirmed |confirmado )?" + gone + r".*?\b(?:in|by|after|en|por|tras|del)(?: [\w'\u2019-]+){0,4}? " + _HIT + r"\b"),
+            _c(who + _ASIDE + r",? (?:and [\w-]+ )?" + _BE + r"(?:confirmed )?" + _SLAIN + r".*?\b(?:during|following|as|when|while|durante|mientras)(?: [\w'\u2019-]+){0,4}? " + _HIT + r"\b"),
+            _c(_owned(who) + r" (?:death|killing|assassination)\b (?:in|by|after|during)(?: [\w'\u2019-]+){0,4}? " + _HIT + r"\b"),
+            _c(r"\b" + _HIT + r"(?: (?!and\b|y\b|as\b|kills?\b|killed\b|mata\b|mato\b)[\w'\u2019-]+){0,5}? (?:" + _KILL + r"|" + _TAKE + r") " + _TITLE + who + _BARE),
+            _c(r"\b(?:muere|murio|muerto|fallece|fallecio|matan|asesinan|asesinado|capturan|capturado|detenido|abatido) (?:a )?" + _TITLE + who + r".*?\b(?:en|por|tras|durante)(?: \w+){0,3}? " + _HIT + r"\b")]
+
+
+_OTHER_HAND = _c(r"\b(?:israel\w*|russia\w*|rusia|rus[oa]s?|iran\w*|chin(?:a|ese)|venezuela\w*|ukrain\w*|haiti\w*|coup|golpe|mutin\w*|rebels?|rebeldes|rival|gunm[ae]n|cuban (?:army|forces|military|troops|soldiers|officers|generals|jets?)|militares cubanos|generales)\b")
+# A death that the strike did not cause, or that nobody ties to it.
+_OWN_CAUSE = _c(r"\b(?:natural causes|causas naturales|(?:long |short )?illness|enfermedad|cancer|pneumonia|neumonia|stroke|infarto|heart attack|ataque (?:al corazon|cardiaco)|peacefully|"
+                r"(?:hours?|days?|weeks?|a day|a week) (?:after|before|since)|(?:horas?|dias?|semanas?) (?:despues|antes|tras))\b")
+_VIOLENT = _c(r"\b(?:" + _KILL + r"|" + _GONE + r"|killing|assassinating|murdering|matar|asesinar)\b")
+
+
 _CUBA_SAYS = _c(r"^\W*(?:cuba|havana|la habana|cuban (?:government|state (?:tv|media|television)|foreign minist\w+|officials?|army|military)|cuba['\u2019]s \w+(?: \w+)?|gobierno cubano|cancilleria cubana|minrex|granma|(?:bruno )?rodriguez|diaz-canel|regimen cubano)(?: \w+)? ?"
-                r"(?::|says?|said|accus\w+|claims?|claimed|blames?|announces?|confirms?|denounces?|dice|dijo|acusa\w*|afirma\w*|asegura\w*|anuncia\w*|confirma\w*|denuncia\w*|culpa\w*)|"
+                r"(?::|says?|said|accus\w+|claims?|claimed|blames?|announces?|confirms?(?!ed)|denounces?|dice|dijo|acusa\w*|afirma\w*|asegura\w*|anuncia\w*|confirma\w*|denuncia\w*|culpa\w*)|"
                 r"\b(?:cuba|havana|la habana|cuban (?:state (?:tv|media|television)|government|officials?|foreign minist\w+)|cuba['\u2019]s government|gobierno cubano|cancilleria cubana|regimen cubano) (?:says?|said|claims?|dice|dijo|afirma|asegura|denuncia|acusa)\W*$|,? (?:segun|according to) (?:cuba|havana|la habana|el gobierno cubano)\b")
 _US_SAYS = _c(r"\b(?:trump|pentagon|hegseth|rubio|white house|southcom|us officials?|u\.s\. officials?|washington|casa blanca|pentagono) (?:says?|said|announces?|announced|confirms?|confirmed|dice|dijo|anuncia\w*|confirma\w*)\b")
 
@@ -173,13 +214,17 @@ def read(text, hedged):
         return out
     kin = _KIN.search(t)
     for who, rx in _WHO if not kin else ():
-        took = any(p.search(t) for p in _us_took(rx))
+        own = _OWN_CAUSE.search(t) and not _VIOLENT.search(t)         # "Raul Castro dies at 95, three days after US strike"
+        took = not own and any(p.search(t) for p in _us_took(rx))
         if took:
             out.add(('claim' if _CUBA_SAYS.search(t) and not _US_SAYS.search(t) else 'taken', who))
             if re.search(r"\b(?:" + _KILL + r"|dead|dies|died|muert[oe]|muere|murio|asesinado|abatido|killing|assassinating|murdering|matar|asesinar)\b", t):
                 out.add(('died', who))
-        elif any(p.search(t) for p in _died(rx)):
-            out.add(('died', who))
+        else:
+            if any(p.search(t) for p in _died(rx) + _slain(rx)):
+                out.add(('died', who))
+            if not own and any(p.search(t) for p in _in_strike(rx)) and not _OTHER_HAND.search(t) and (_US_SAYS.search(t) or not _CUBA_SAYS.search(t)):
+                out.add(('struck', who))
     if re.search(_CUBA + r"|diaz-canel", t):
         if any(p.search(t) for p in _ARMY) and not _NOT_ARMY.search(t):
             out.add(('army', ''))
@@ -208,7 +253,7 @@ def read(text, hedged):
 # ── What each event means: the ripple test ─────────────────────────────
 PERSON = {'raul': 'Ra\u00fal Castro', 'president': 'Cuba\u2019s president'}
 ACT = {
-    'died': 'death of %s', 'taken': 'US forces kill or capture %s', 'claim': 'Cuba says that the US killed or captured %s', 'resigned': 'Cuba\u2019s president leaves office',
+    'died': 'death of %s', 'taken': 'US forces kill or capture %s', 'struck': 'a strike or a raid kills or captures %s, in the week of a US strike or landing', 'claim': 'Cuba says that the US killed or captured %s', 'resigned': 'Cuba\u2019s president leaves office',
     'army': 'Cuban army units refuse orders or fight each other', 'ground': 'US troops in Cuba for more than one day', 'fallen': 'fall of Cuba\u2019s government',
     'exchange': 'the US and Cuba both fire, on more than one day', 'dead': 'a Cuban attack kills people on US soil, on a US ship or at Guant\u00e1namo',
     'strike': 'US strike on Cuba', 'landing': 'US landing in Cuba', 'fires': 'Cuban attack on US forces or US soil',
@@ -216,6 +261,7 @@ ACT = {
 SAY = {
     'died': 'Two or more outlets report that %s died.',
     'taken': 'Two or more outlets report that US forces killed or captured %s.',
+    'struck': 'Two or more outlets report that %s was killed or captured in a strike or a raid. They do not all name who did it. In the same week, two or more outlets report a US strike or landing in Cuba.',
     'claim': 'Two or more outlets report that Cuba says the US killed or captured %s. We have no confirmation from the US or from two outlets of their own.',
     'resigned': 'Two or more outlets report that Cuba\u2019s president left office.',
     'army': 'Two or more outlets report that Cuban army units refuse orders or fight each other.',
@@ -247,13 +293,13 @@ RIPPLE = {
                'region': 'In the region, a gap in power can start a departure by sea toward Florida.',
                'world': 'In the world, Washington, Moscow and Beijing each have a stake in who rules next.'},
 }
-LEVEL = {'died': 3, 'resigned': 3, 'claim': 3, 'taken': 4, 'army': 4}
+LEVEL = {'died': 3, 'resigned': 3, 'claim': 3, 'taken': 4, 'struck': 4, 'army': 4}
 FIVE = ('fallen', 'dead', 'exchange', 'ground')
-FORCE = ('strike', 'landing', 'fires', 'both', 'taken', 'army') + FIVE           # an act that starts the L4 clock
+FORCE = ('strike', 'landing', 'fires', 'both', 'taken', 'struck', 'army') + FIVE           # an act that starts the L4 clock
 
 
 def _ripple(kind, who):
-    return RIPPLE['raul_died' if (kind, who) == ('died', 'raul') else 'president_out' if kind in ('died', 'resigned') else kind if kind in RIPPLE else 'war']
+    return RIPPLE['raul_died' if (kind, who) == ('died', 'raul') else 'president_out' if kind in ('died', 'resigned') else 'taken' if kind == 'struck' else kind if kind in RIPPLE else 'war']
 
 
 def _fill(s, who):
@@ -350,9 +396,16 @@ def update(rows, saved=None, now=None, first_strike=None):
         return {'outlets': sorted(near)[:8], 'item': {'title': str(it[3].get('title') or '')[:300], 'url': it[3].get('url') or it[3].get('link') or '', 'outlet': it[3].get('name') or it[1], 'publishedAt': it[0].isoformat()}}
 
     events = {}
+    named_us = {r[1] for k in ('strike', 'landing') for r in seen.get((k, '')) or []}
     # Rules 1 and 2: the leaders. The highest one leads.
     for who in ('raul', 'president'):
-        for kind in ('taken', 'claim', 'died', 'resigned'):
+        # No striker is named: the death counts for rule 2 only while two or more outlets name a US strike or landing.
+        us, bare, taken = named_us, seen.pop(('struck', who), []), seen.get(('taken', who)) or []
+        if bare and len(us | {r[1] for r in taken}) >= 2 and len({r[1] for r in taken}) < 2:
+            seen[('taken' if 'taken:' + who in acts else 'struck', who)] = taken + bare
+            if 'taken:' + who not in acts and len({r[1] for r in taken + bare}) >= 2:
+                note('struck', who)
+        for kind in ('taken', 'struck', 'claim', 'died', 'resigned'):
             rs = seen.get((kind, who))
             if not rs:
                 continue
@@ -360,6 +413,8 @@ def update(rows, saved=None, now=None, first_strike=None):
             if 'leader' not in events or ev['level'] > events['leader']['level']:
                 events['leader'] = ev
         if len({r[1] for r in seen.get(('taken', who)) or []}) >= 2:
+            if 'struck:' + who in acts:                                          # the same act, now with the name of the striker
+                acts['taken:' + who] = acts.pop('struck:' + who)
             note('taken', who)
     if seen.get(('army', '')):                                                   # rule 3
         events['army'] = _event('army', '', seen[('army', '')])

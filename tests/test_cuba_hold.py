@@ -201,7 +201,45 @@ ground|US troops fight on in Cuba, day three of invasion
 -|New York mayor takes swipe at Díaz-Canel
 -|US charges man with trying to assassinate Trump; Díaz-Canel comments
 -|Cuba y Estados Unidos anuncian acuerdo sobre vuelos de deportación
--|Cuban soldiers clash with rival gangs in Haiti'''.splitlines():
+-|Cuban soldiers clash with rival gangs in Haiti
+died:president struck:president|Cuban president Diaz-Canel killed in strike on Havana
+died:president struck:president|Díaz-Canel killed in an airstrike
+died:raul struck:raul|Raúl Castro, 95, killed in airstrike on Havana
+died:raul struck:raul|Raúl Castro dead after strike on Havana
+died:president struck:president|Cuba's president dead after strike on Havana
+died:president struck:president|Strike on Havana kills President Díaz-Canel
+died:president struck:president|Díaz-Canel confirmed dead in Havana strike
+died:raul struck:raul|Raúl Castro among dead in strike on Havana
+died:raul struck:raul|Raúl Castro's death in Havana strike confirmed
+died:president struck:president|Muere Díaz-Canel en un ataque a La Habana
+died:raul struck:raul|Raúl Castro muere en un bombardeo en La Habana
+died:raul struck:raul|Matan a Raúl Castro en un ataque en La Habana
+died:raul struck:raul|Muerto Raúl Castro tras el ataque a La Habana
+died:president struck:president|El presidente cubano, muerto tras el bombardeo de La Habana
+died:president struck:president|Un ataque aéreo mata a Díaz-Canel en La Habana
+struck:raul|Raúl Castro captured in raid on Havana
+struck:president|Capturan a Díaz-Canel en una redada en La Habana
+died:president|Díaz-Canel assassinated in Havana
+died:president|Asesinan a Díaz-Canel
+died:president|Cuba says Díaz-Canel killed in strike on Havana
+died:president|Díaz-Canel killed in coup
+died:raul|Raúl Castro killed in Israeli strike
+died:raul|Raúl Castro dies at 95, three days after US strike
+died:raul|Raúl Castro dies of natural causes days after strike on Havana
+died:raul|Raúl Castro muere a los 95 años, días después del ataque
+died:raul|Muere Raúl Castro de un ataque al corazón
+died:raul|Raúl Castro dies as strikes hit Havana
+-|Díaz-Canel mourns 12 killed in strike on Havana
+-|Díaz-Canel: 12 killed in strike on Havana
+-|Raúl Castro's grandson killed in strike on Havana
+-|Nieto de Raúl Castro muere en un ataque a La Habana
+-|Strike kills Raúl Castro aide
+-|Díaz-Canel aide killed in strike on Havana
+-|Strike on Havana killed 12, Díaz-Canel says
+-|Díaz-Canel killed talks after strike on Havana
+-|Díaz-Canel survives strike on Havana
+-|Raúl Castro calls for unity after deadly strike on Havana
+-|Was Díaz-Canel killed in the strike?'''.splitlines():
     want, t = line.split('|', 1)
     got = ' '.join(sorted(':'.join(x).rstrip(':') for x in H.read(C._fold(t), C.is_hedged))) or '-'
     check(t[:110], got == want, got)
@@ -335,6 +373,16 @@ check('one outlet is not enough', s[13]['floor'] == 4, s[13]['until'])
 s, _ = play(strike + deal + [(8.0, 'ap', 'US strikes Cuba again'), (8.1, 'bbc', 'Second US strike on Cuba hits Havana')], 30)
 check('a strike after the deal starts the 30 days', s[20]['floor'] == 4 and s[20]['until'][:10] == '2027-02-04', s[20]['until'])
 
+print('A leader is killed in a strike, and nobody names the striker')
+hit = [(10.0, 'ap', 'Cuban president Díaz-Canel killed in strike on Havana'), (10.1, 'efe', 'Muere Díaz-Canel en un ataque a La Habana')]
+named = [(10.0, 'reuters', 'US strikes Cuba again'), (10.1, 'cnn', 'US launches new airstrikes on Cuba')]
+s, ev = play(hit, 45)
+check('no US strike that week: L3, and no clock', ev[11]['leader']['kind'] == 'died' and ev[11]['leader']['level'] == 3 and s[11]['floor'] == 0, (ev[11].get('leader'), s[11]['floor']))
+s, ev = play(hit + named, 45)
+check('two outlets name the US strike: rule 2, and the clock starts that day', ev[11]['leader']['level'] == 4 and 'struck:president' in s[11]['acts'] and s[39]['floor'] == 4 and s[41]['floor'] == 3, (ev[11]['leader'], s[11]['acts'].keys(), s[39]['floor'], s[41]['floor']))
+s, ev = play(hit + named + [(12.0, 'ap', 'US airstrike kills Cuban president Díaz-Canel'), (12.1, 'bbc', 'Díaz-Canel killed in US strike')], 45)
+check('later reports name the US: the same act, and the clock does not start again', 'struck:president' not in s[13]['acts'] and s[13]['acts']['taken:president']['last'][:10] == '2027-01-07' and s[41]['floor'] == 3, s[13]['acts'])
+
 print('L5: each of the four events, and what is not enough')
 B = lambda d, a, b: [(d, 'ap', a), (d + .1, 'bbc', b)]
 land = B(3.0, 'US troops land in Cuba', 'US Marines land in Havana')
@@ -390,6 +438,9 @@ print('The whole scan: Cuba\u2019s level, its line to the US, and whether the le
 for name, ev, want in (
     ('no event', (), (3, 3, False)),
     ('Ra\u00fal Castro dies', two('Raúl Castro dead at 95', 'Muere Raúl Castro a los 95 años'), (3, 3, True)),
+    ('the president is killed in a strike, and nobody names the striker', two('Cuban president Díaz-Canel killed in strike on Havana', 'Muere Díaz-Canel en un ataque a La Habana'), (3, 3, True)),
+    ('the same, in a week when two outlets name the US strike', two('Cuban president Díaz-Canel killed in strike on Havana', 'Muere Díaz-Canel en un ataque a La Habana') + two('US launches airstrikes on Cuba', 'EEUU bombardea Cuba'), (4, 4, True)),
+    ('only one outlet names the US strike', two('Raúl Castro killed in strike on Havana', 'Raúl Castro muere en un bombardeo en La Habana') + (('US launches airstrikes on Cuba', 'Reuters'),), (3, 3, True)),
     ('one outlet says that he died', (('Raúl Castro dead at 95', 'Reuters'),), (3, 3, False)),
     ('US forces capture him', two('US forces capture Raúl Castro in Havana', 'EE.UU. captura a Raúl Castro en La Habana'), (4, 4, True)),
     ('Cuba says that the US killed him', two('Cuba says US forces killed Raúl Castro', 'Cuba acusa a Estados Unidos de matar a Raúl Castro'), (3, 3, False)),
@@ -420,6 +471,9 @@ check('a natural death leads the top line', r['top_indicator'].startswith('Two o
 r = scan(*two('Cuban government falls as army takes power', 'Cae el gobierno cubano'))
 check('L5 passes the regional cap', r['l5_gate']['any'] and r['l5_gate']['kinetic'], r['l5_gate'])
 check('the top line says what happened', r['top_indicator'].startswith('Two or more outlets report that Cuba\u2019s government fell'), r['top_indicator'][:200])
+r = scan(*two('Cuban president Díaz-Canel killed in strike on Havana', 'Muere Díaz-Canel en un ataque a La Habana'), *two('US launches airstrikes on Cuba', 'EEUU bombardea Cuba'))
+ev = r['l4_events']['leader']
+check('the text does not say that every outlet names the US', ev['kind'] == 'struck' and 'They do not all name who did it.' in ev['say'] and ev['level'] == 4, ev)
 C.cuba_hold.update, was = (lambda *a, **k: 1 / 0), C.cuba_hold.update
 r = scan(*two('US launches airstrikes on Cuba', 'EEUU bombardea Cuba'))
 check('an error in the clock leaves the old reading', r['theatre_level'] == 4, r['theatre_level'])
