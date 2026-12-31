@@ -75,6 +75,19 @@ for head, phrase, where in (
     got = R.place_of({'title': head, 'link': 'https://www.livelaw.in/x'}, phrase)
     check('India: %s (%s)' % (head[:60], got), got == where)
 
+# The flags in a post say where. The first is live from Dec 31 2026, counted as a US power failure.
+RU, UA, US, IL, MX = ('\U0001F1F7\U0001F1FA', '\U0001F1FA\U0001F1E6', '\U0001F1FA\U0001F1F8', '\U0001F1EE\U0001F1F1', '\U0001F1F2\U0001F1FD')
+for head, phrase, where, post in (
+        (RU + UA + '\u26A1\uFE0F \u2014 emergency power outages in kiev city and the kiev region are active again. @IntelSlava', 'power outages', 'abroad', True),
+        (IL + ' Shooting at a synagogue, several wounded', 'shooting at', 'abroad', True),
+        (US + ' Shooting at a mall, several wounded', 'shooting at', 'unknown', True), (US + IL + ' Protests in several cities tonight', 'protests in', 'unknown', True),
+        (RU + US + ' Power outages spread after cyberattack', 'power outages', 'unknown', True),
+        (IL + ' Shooting at a synagogue in Pittsburgh, several wounded', 'shooting at', 'us', True), (MX + ' FBI: shooting at a mall was cartel work', 'shooting at', 'us', True),
+        ('Emergency power outages are active again', 'power outages', 'unknown', True), (IL + ' Shooting at a synagogue, several wounded', 'shooting at', 'unknown', False)):
+    story = dict({'title': head, 'link': 'https://t.me/x/1' if post else 'https://example.com/x', 'source': 'Telegram @x' if post else 'GDELT/example.com'}, **({'source_type': 'telegram'} if post else {}))
+    got = R.place_of(story, phrase)
+    check('flags: %s (%s)' % (head[:60], got), got == where)
+
 check('reasons are for places we can read', set(R.LINKS) <= set(R._WORLD))
 
 # 4. A whole scan, off and on.
