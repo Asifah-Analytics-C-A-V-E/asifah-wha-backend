@@ -39,6 +39,8 @@ import re
 import unicodedata
 from datetime import datetime, timezone
 
+import cuba_exile_offer
+
 try:
     import cuba_us_ties
 except ImportError:
@@ -1023,6 +1025,10 @@ def build_venezuela_pattern(articles, struck=False, ties=None):
                 if step['id'] in ('force_massing', 'deployment_orders') and _says_no_forces(a, text, step['terms']):
                     continue
                 if step['id'] == 'embassy_drawdown' and _havana_did_it(a):
+                    continue
+                # Dec 31 2026: "Fidel Castro's daughter ... from exile in Miami" counted as an exile offer.
+                if (step['id'] == 'ultimatum' and not _vz_term_hit(text, [t for t in step['terms'] if t[0] not in ('exile', 'exilio')])
+                        and not cuba_exile_offer.is_offer(a)):
                     continue
                 led.add(step['id'], a, text)
     steps = []
