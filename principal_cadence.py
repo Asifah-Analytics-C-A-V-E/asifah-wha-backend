@@ -1,5 +1,8 @@
 """
 Asifah Analytics -- Principal Appearance Cadence Engine
+v1.0.1 -- Dec 31 2026  |  says what it counts: news reports that NAME a leader, not public
+          appearances. Raul Castro read "0 days since last appearance" on Dec 31 2026, though the
+          press noted that he was absent on Dec 28. GAESA's late head (died 2022) is off the list.
 v1.0.0 -- July 23 2026  |  portable primitive, Cuba profile first
 
 ═══════════════════════════════════════════════════════════════════════
@@ -57,7 +60,7 @@ from datetime import datetime, timezone, timedelta
 
 import requests
 
-__version__ = '1.0.0'
+__version__ = '1.0.1'
 
 # ============================================================
 # CONFIG
@@ -110,9 +113,10 @@ CUBA_PROFILE = {
             'sensitivity': 0.9,
         },
         'lopez_callejas': {
-            'name':  'Luis Alberto Rodriguez Lopez-Callejas',
-            'role':  'GAESA -- military economic apparatus',
-            'terms': ['lopez-callejas', 'lopez callejas', 'gaesa'],
+            # The key keeps its old name, so that the saved daily record stays readable.
+            'name':  'Ania Guillermina Lastres',
+            'role':  'Head of GAESA, the military business group',
+            'terms': ['ania lastres', 'ania guillermina lastres', 'lastres morera', 'gaesa'],
             # Rarely visible by design; presence is more informative than absence.
             'sensitivity': 0.8,
         },
@@ -307,23 +311,23 @@ def _band_absence(c, corpus_ok):
     days = c['days_since_last_seen']
     if typical is None:
         if c['appearances_in_window'] == 0:
-            return 'never_seen', ('No appearance recorded in the observed window; no norm '
+            return 'never_seen', ('No news report named this leader in the observed window; no norm '
                                   'has been established, so no deviation can be claimed.')
-        return 'normal', 'Appearing without an established gap pattern.'
+        return 'normal', 'Named in the news, without an established gap pattern.'
 
     baseline = max(typical, 1.0) / max(c['sensitivity'], 0.1)
     ratio = days / baseline if baseline else 0
 
     if ratio >= 3.0:
-        return 'acute', ('%d days since last appearance against a learned norm of about '
+        return 'acute', ('%d days since the news last named this leader, against a learned norm of about '
                          '%.0f -- roughly %.1fx the observed gap.' % (days, typical, ratio))
     if ratio >= 2.0:
-        return 'anomalous', ('%d days since last appearance against a norm of about %.0f '
+        return 'anomalous', ('%d days since the news last named this leader, against a norm of about %.0f '
                              '(%.1fx).' % (days, typical, ratio))
     if ratio >= 1.5:
-        return 'notable', ('%d days since last appearance; norm is about %.0f (%.1fx).'
+        return 'notable', ('%d days since the news last named this leader; norm is about %.0f (%.1fx).'
                            % (days, typical, ratio))
-    return 'normal', ('%d days since last appearance, within the observed norm of about '
+    return 'normal', ('%d days since the news last named this leader, within the observed norm of about '
                       '%.0f.' % (days, typical))
 
 
@@ -383,8 +387,9 @@ def compute_cadence(country='cuba'):
         'principals': results,
         'prose': _prose(profile, results, flagged, health, corpus_ok),
         'disclaimer': ('This is a CONVERGENCE indicator, NOT a probability of action. '
-                       'A cadence break states that a principal has not appeared against '
-                       'a learned norm. It does not assert why, nor what follows.'),
+                       'It counts news reports that name a leader. It does not show that '
+                       'the leader was seen in public. A break states that the reports '
+                       'stopped against a learned norm, not why, nor what follows.'),
         'methodology': ('Per-principal learned baselines over a %d-day rolling window; a '
                         'fixed threshold would be meaningless across principals whose '
                         'normal visibility differs by an order of magnitude. Absence calls '
@@ -401,8 +406,8 @@ def _prose(profile, results, flagged, health, corpus_ok):
                 'feed, and the honest reading is that we cannot tell.'
                 % (disp, health.get('note', 'corpus health below floor')))
     if not flagged:
-        return ('%s principal-cadence: all tracked principals appearing within their own '
-                'observed norms. Baselines are per-principal -- long gaps are normal for '
+        return ('%s principal-cadence: news reports name all tracked leaders as often as usual. '
+                'This does not show that they were seen in public. Baselines are per-principal -- long gaps are normal for '
                 'semi-retired figures and would be loud for the sitting president.' % disp)
 
     lead = flagged[0]
@@ -416,7 +421,7 @@ def _prose(profile, results, flagged, health, corpus_ok):
                      'cadence is the pattern that has historically preceded announced '
                      'transitions rather than followed them -- in Cuba 2006 the absence '
                      'came first and the announcement afterwards. Convergence, not '
-                     'prediction: this states that the appearance record has broken, '
+                     'prediction: this states that the news reports have stopped, '
                      'not why.')
     return ' '.join(parts)
 
