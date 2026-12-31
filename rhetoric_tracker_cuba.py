@@ -198,6 +198,7 @@ import json
 import threading
 import unicodedata
 import time
+import cuba_hold
 import cuba_l4_acts
 import cuba_strike_meaning
 import cuba_us_ties
@@ -2260,6 +2261,28 @@ def _big_events(pool, now=None):
     return out
 
 
+def _leaders_and_clock(pool, forces, events, now=None):
+    """Dec 31 2026: Cuba's leaders, the L5 events, and how long L4 stays (cuba_hold.py).
+    Returns (forces, events, state). On any error the three stay as they were."""
+    try:
+        now = now or datetime.now(timezone.utc)
+        rows = [(article_date(a), o, t, dict(a, name=_outlet_name(a, o)), cuba_us_acts.attack(t, is_hedged)) for a, o, t in _this_week(pool, now)]
+        last = _redis_get(RHETORIC_CACHE_KEY) or {}
+        found, state = cuba_hold.update(rows, _redis_get(cuba_hold.KEY), now, (last.get('us_cuba_state') or {}).get('first'))
+        _redis_set(cuba_hold.KEY, state, ttl=cuba_hold.KEEP_SECONDS)
+        events = dict(events)
+        if any(e['level'] >= 4 for e in found.values()):       # a named event, so the door for the unexpected closes on the same story
+            if (events.get('unlisted') or {}).get('kind') in ('power', 'uprising', 'attack', 'chief'):
+                events.pop('unlisted')
+        events.update(found)
+        if cuba_hold.ended(state) and forces.get('level') == 4:        # the clock ran out: these are old stories
+            forces = dict(forces, level=3, say=state['line'])
+        return forces, events, state
+    except Exception as e:
+        print('[Cuba Rhetoric] Leaders and clock skipped: %s: %s' % (type(e).__name__, str(e)[:120]))
+        return forces, events, {}
+
+
 def _apply_events(actor_results, events):
     """A military move by Russia, Iran or China lifts that country's own row, and so its line."""
     for who, ev in (events or {}).items():
@@ -2332,17 +2355,23 @@ def _apply_signs(actor_results, signs):
     return actor_results
 
 
-def _level_act(forces, events, meaning=None, signs=None):
-    """The act behind the level: the highest one, and a US strike first."""
-    rows = [forces] + [events[k] for k in ('disaster', 'russia', 'iran', 'unlisted', 'china') if k in (events or {})] + \
+def _level_act(forces, events, meaning=None, signs=None, hold=None):
+    """The act behind the level: the highest one, and a US strike first. hold: the clock of the last act (cuba_hold.py)."""
+    rows = [forces] + [events[k] for k in ('five', 'leader', 'army', 'disaster', 'russia', 'iran', 'unlisted', 'china') if k in (events or {})] + \
            [s for s in ((signs or {}).get('signs') or {}).values() if s['level']]
     rows = [r for r in rows if r.get('items')]
+    hold = hold or {}
+    if hold.get('act') and hold.get('floor', 0) >= 3 and max([r['level'] for r in rows] or [0]) < hold['floor']:
+        a = hold['act']                # no fresh report, and the clock still counts from the day of the act
+        return {'at': hold['floor'], 'say': cuba_hold.say(hold), 'item': a['item']}
     if not rows:
         return None
     top = max(rows, key=lambda r: r['level'])
     say = top['say']
     if top is forces and forces['level'] == 4:
         say += ' ' + (meaning['ripple'] if meaning else cuba_l4_acts.ripple_line(cuba_l4_acts.RIPPLE['strike']))
+    if top['level'] == 4 and hold.get('floor') == 4:
+        say += ' ' + hold['line']
     out = {'at': top['level'], 'say': say, 'item': top['items'][0]}
     if meaning and top is forces and forces['level'] == 4:
         out['effects'] = meaning['effects']       # what followed the strike: news of this week, for the regional text
@@ -2356,6 +2385,26 @@ def _l4_reason(forces, events):
         return 'two or more outlets report a US strike or landing'
     ev = next((e for e in (events or {}).values() if e['level'] == 4), None)
     return 'two or more outlets report this event: %s' % ev['act'] if ev else ''
+
+
+def _floor(forces, events, signs, hold):
+    """(level, reason) that stands on its own evidence, or (None, '')."""
+    events, hold = events or {}, hold or {}
+    five, why = events.get('five'), _l4_reason(forces, events)
+    if five:
+        return 5, 'two or more outlets report this event: %s' % five['act']
+    if why:
+        return 4, why
+    if hold.get('floor') == 4:
+        return 4, hold['reason']
+    if (signs or {}).get('level') == 3:
+        return 3, 'two or more outlets report signs that the US prepares a strike'
+    led = events.get('leader') or {}
+    if led.get('level') == 3:
+        return 3, 'two or more outlets report this event: %s' % led['act']
+    if hold.get('floor') == 3:
+        return 3, hold['reason']
+    return None, ''
 
 
 def _apply_forces(actor_results, forces, key='us_military_posture', act=''):
@@ -2778,7 +2827,7 @@ def _write_cuba_spokes(actor_results, result, articles=None):
     # Dec 27 2026: a mass departure by sea, or a Russian or Iranian military move in Cuba, is a
     # US matter at once. The US line follows it to L4. No country's own level moves with it.
     big = next((e for k, e in (result.get('l4_events') or {}).items()
-                if e.get('level') == 4 and (k != 'disaster' or e.get('kind') == 'departure')), None)
+                if e.get('level', 0) >= 4 and k != 'army' and e.get('kind') != 'fallen' and (k != 'disaster' or e.get('kind') == 'departure')), None)
     # Dec 28 2026: a US strike or a landing comes first, so an older ship headline cannot stand in for it.
     forces = result.get('us_forces_near_cuba') or {}
     if forces.get('level') == 4:
@@ -2917,9 +2966,9 @@ def run_cuba_rhetoric_scan(force=False):
         # Dec 24 2026: US forces moving near Cuba, from the articles above and the
         # scenario feeds. An act, so two outlets are needed for L3.
         _us_forces = _us_forces_near_cuba(articles + _scn_scored)
+        _us_forces, _events, _hold = _leaders_and_clock(articles + _scn_scored, _us_forces, _big_events(articles + _scn_scored))
         actor_results = _apply_forces(actor_results, _us_forces)
         print("[Cuba Rhetoric] US forces near Cuba: %s (%s)" % (_us_forces['grade'], ', '.join(_us_forces['outlets'])))
-        _events = _big_events(articles + _scn_scored)
         actor_results = _apply_events(actor_results, _events)
         for _who, _ev in _events.items():
             print("[Cuba Rhetoric] Event: %s, L%d (%s)" % (_ev['act'], _ev['level'], ', '.join(_ev['outlets'])))
@@ -3024,6 +3073,7 @@ def run_cuba_rhetoric_scan(force=False):
             vectors.get('adversary_access', 0),
             (_events.get('disaster') or {}).get('level', 0),      # Dec 27 2026: a disaster that spreads past Cuba
             (_events.get('unlisted') or {}).get('level', 0),      # ... or an event that no rule names (cuba_l4_acts.py)
+            *[(_events.get(k) or {}).get('level', 0) for k in ('leader', 'army', 'five') if (_events.get(k) or {}).get('grade') == 'corroborated'],      # Dec 31 2026: cuba_hold.py
         )
 
         # ── L5 RESERVATION CONTRACT (v1.0.0 May 21 2026) ──
@@ -3037,6 +3087,8 @@ def run_cuba_rhetoric_scan(force=False):
             civ_press_lvl_for_gate, migration_out_lvl_for_gate, global_signals,
         )
 
+        if _events.get('five'):                       # Dec 31 2026: the L5 events that the rules name (cuba_hold.py)
+            l5_gate.update(kinetic=True, any=True, reason='Two or more outlets report this event: %s' % _events['five']['act'])
         # Cap at L4 if raw >= 5 but gate didn't fire on any axis
         if raw_theatre_level >= 5 and not l5_gate['any']:
             theatre_level = 4
@@ -3160,7 +3212,8 @@ def run_cuba_rhetoric_scan(force=False):
             # The act behind the level, when US forces near Cuba set it (level_reasons.py)
             'us_forces_near_cuba':   {k: _us_forces[k] for k in ('grade', 'level', 'outlets', 'say')},
             'l4_events':             {k: {x: v[x] for x in ('grade', 'level', 'kind', 'act', 'outlets', 'say', 'ripple')} for k, v in _events.items()},
-            'level_act':             _level_act(_us_forces, _events, _meaning, _signs),
+            'level_act':             _level_act(_us_forces, _events, _meaning, _signs, _hold),
+            'l4_clock':              cuba_hold.public(_hold),
             'strike_meaning':        _meaning,
             'us_ties':               _ties,          # Dec 28 2026: the US page reads it too
 
@@ -3294,10 +3347,9 @@ def run_cuba_rhetoric_scan(force=False):
         try:
             import level_gate
             # A US strike or landing, or another L4 event, that two outlets report is its own evidence for L4.
-            _why4 = _l4_reason(_us_forces, _events)
-            _why3 = 'two or more outlets report signs that the US prepares a strike' if _signs['level'] == 3 else ''
-            result = level_gate.apply(result, 'cuba', ladder=ESCALATION_LEVELS, floor=4 if _why4 else 3 if _why3 else None,
-                                      floor_reason=_why4 or _why3, articles=articles)
+            # Dec 31 2026: so are an L5 event, a leader's exit, and the clock of the last act (cuba_hold.py).
+            _least, _why = _floor(_us_forces, _events, _signs, _hold)
+            result = level_gate.apply(result, 'cuba', ladder=ESCALATION_LEVELS, floor=_least, floor_reason=_why, articles=articles)
             # Threats aimed at the country (SCORING_NOTES.md): a flag first, and L3 at most from a pattern.
             import threat_pairs
             result = threat_pairs.apply(result, 'cuba', articles + _scn_scored, ladder=ESCALATION_LEVELS)
