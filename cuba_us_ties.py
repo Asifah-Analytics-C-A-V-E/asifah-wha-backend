@@ -23,7 +23,7 @@ No fetch, no AI call, no date and no quote typed in.
 import re
 from datetime import datetime, timedelta, timezone
 
-__version__ = '1.1.0'
+__version__ = '1.1.1'
 
 KEY = 'cuba:us_ties'                     # the saved state: it must outlive the headlines
 KEEP_SECONDS = 90 * 24 * 3600
@@ -304,10 +304,10 @@ def words(s, now=None):
               'In the region, no country is confirmed yet as the one that speaks for the US in Cuba or for Cuba in the US.')
     flight = ('Two or more outlets report that Cuba stopped the flights that return Cuban migrants from the US. We judge that this gives Cuba a way to press Washington on migration, and Florida feels it first.'
               if s.get('flights_stop') else '')
-    world = ('In the world, a break in ties is not a declaration of war. We judge that a mistake between the two sides is now harder to correct, because they lose their direct channel.')
+    world = ('In the world, a break in ties is not a declaration of war. We judge that a mistake between the two sides is now harder to correct, because the embassies no longer carry messages. Calls between officials can go on.')
     line = ' '.join(x for x in ('Diplomatic ties: ' + fact, in_cuba, region, world) if x)
     return {'phase': 'full', 'fact': fact, 'cuba': in_cuba, 'region': region, 'world': world, 'flights': flight, 'line': line, 'short': short,
-            'page': ' '.join(x for x in (fact, 'We judge that a mistake between the two sides is now harder to correct, because they lose their direct channel.', flight) if x),
+            'page': ' '.join(x for x in (fact, 'We judge that a mistake between the two sides is now harder to correct, because the embassies no longer carry messages. Calls between officials can go on.', flight) if x),
             'effects': [act + '.'] + (['Cuba stopped the flights that return Cuban migrants from the US.'] if s.get('flights_stop') else [])}
 
 

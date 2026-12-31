@@ -25,7 +25,7 @@ v1.2.0 (Nov 4 2026)
     crossing it would MEAN. Signals carry `what_it_means`.
   * Context (Dec 19 2026, re-verify ~Feb 2 2027): US fuel blockade since
     Jan 2026; grid covers ~38% of evening demand; 24-30+ hour outages;
-    talks confirmed Mar 2026 but stalled (Havana, Dec 16: "no dialogue");
+    talks confirmed Mar 2026; US and Cuba in phone contact after the Dec 28 strike;
     2,000+ prisoners released from Apr, 709 pardons announced Dec 15;
     Raul Castro indicted (May 2026); US says regime change is the goal.
 
@@ -87,8 +87,9 @@ MEANINGS = {
     },
     'us_pressure': {
         'plain':    ('Washington has blocked oil shipments to Cuba since January 2026, says regime '
-                     'change is its goal, and has indicted Raul Castro; talks held earlier in 2026 '
-                     'have stalled (Havana said on Dec 16 there is no dialogue).'),
+                     'change is its goal, and has indicted Raúl Castro. After the US strike of December 28, '
+                     'Secretary Rubio phoned Raúl Castro\'s grandson (CBS News, December 30, 2026). Havana says '
+                     'that there is no formal negotiation.'),
         'regional': ('Mexico stopped oil shipments under US tariff threat; other Caribbean and Latin '
                      'governments are being pushed to pick a side.'),
         'global':   ('It is a test of whether economic siege alone can force a political transition '
@@ -128,8 +129,8 @@ def _meaning_sentence(key):
 RED_LINES = [
     {'id': 'us_direct_military_action', 'label': 'US military action against Cuba',
      'detail': 'Blockade enforced by force, a strike, or troops inside Cuban waters or airspace.',
-     'plain': ('The first US military action against Cuba since 1962; Russia and China would have '
-               'to decide how to respond.'),
+     'plain': ('The US strike of December 28, 2026 was the most significant known US military action against Cuba since '
+               'the Bay of Pigs in 1961 (AP). Russia and China can each choose between protest, aid and force.'),
      'severity': 3, 'color': '#dc2626', 'icon': '⚓', 'category': 'us_escalation',
      'phrases': ['us naval blockade cuba', 'us strike cuba', 'us strikes cuba', 'us forces enter cuba',
                  'us military action cuba', 'us airstrike cuba', 'us invasion cuba', 'us invades cuba',
@@ -150,8 +151,9 @@ RED_LINES = [
                  'cuban rafters surge', 'mass cuban arrivals florida', 'exodo masivo cuba', 'crisis de balseros']},
     {'id': 'regime_succession', 'label': 'Leadership removed or replaced',
      'detail': 'Diaz-Canel removed, resigns or dies; an emergency transfer of power.',
-     'plain': ('Cuba has no tested path for a leader leaving under pressure; the first days would '
-               'decide whether the system holds.'),
+     'plain': ('If the president leaves, the vice president acts and the National Assembly elects a new president '
+               '(constitution, Article 131). The Communist Party picks its own leader. This path is untested under '
+               'pressure, so the first days show whether the army and the party stay together.'),
      'severity': 3, 'color': '#dc2626', 'icon': '👑', 'category': 'regime_fracture',
      'phrases': ['diaz-canel resigns', 'diaz-canel removed', 'diaz-canel steps down', 'diaz-canel renuncia',
                  'diaz-canel destituido', 'cuba martial law', 'ley marcial en cuba']},
@@ -1089,7 +1091,7 @@ def build_venezuela_pattern(articles, struck=False, ties=None):
         'if_it_happens': VZ_IF_IT_HAPPENS,
         'not_implied': ('A checklist against one precedent, not a forecast. Cuba is 90 miles from '
                         'Florida, so an operation might need less visible build-up than Venezuela did; '
-                        'equally, talks held earlier in 2026 have stalled (Havana, Dec 16: no dialogue) and US forces are committed to '
+                        'equally, the two governments still speak by phone (CBS News, Dec 30 2026), though Havana calls it no formal negotiation, and US forces are committed to '
                         'the Iran theatre. The final steps are the ones that would change this read.'),
     }
 
