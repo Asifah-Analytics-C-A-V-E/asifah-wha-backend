@@ -161,6 +161,29 @@ for title, want in (
     check('link list: ' + title, R.is_link_list({'title': title}) == want)
 
 
+# An outlet that presents its own show is no headline either. The first is live from Dec 31 2026.
+for title, want in (
+        ("On today's Lawfare Daily Peter Harrel and Ryan Fedasiuk discuss the strategic dynamics of U.S.-China AI competition, export controls and more.", True),
+        ('In this week\u2019s episode we ask what China wants from Taiwan', True), ('New podcast: Iran, oil and the Fed', True), ('Listen now: the war in Cuba, explained', True),
+        ('A former US envoy joins us to talk about Iran', True),
+        ("On today's vote, Senate rejects China tariff bill", False), ('In a new strike, Israel hits Beirut', False), ('Canada joins US strikes on Houthis', False),
+        ('US joins Israel in strikes on Iran', False), ("In today's strikes on Iran, 12 people die, Red Crescent says", False), ("On the latest day of war, Iran fires missiles at US base", False),
+        ('Daily protests grow in Tel Aviv', False), ('Iran TV show host arrested', False), ('Sweden joined the alliance in 2024', False),
+        ("On today's Senate floor, a daily fight over China tariffs", False),
+        # From the review: the first version took these for shows. More of the same kind follow.
+        ('US joins the show of force near Taiwan', False), ('Trump: NATO joined us against Iran', False), ('In the latest strike US kills Houthi leader, Fox News Live reports', False),
+        ('In a new report, Wall Street Journal Daily says Iran hit US base', False), ('In a new escalation, Russia hits Kyiv Hour before talks', False),
+        ('In the latest episode of the trade war, China bans rare earths', False), ('In a new episode of violence, clashes spread in Port-au-Prince', False),
+        ('In a new podcast, Trump says he will ban Chinese cars', False), ('On today\u2019s call, Trump and Xi discuss Taiwan', False), ('In the latest round, US and Iran discuss a ceasefire', False),
+        ('Listen: Xi warns US over Taiwan', False), ('Podcast: Iran fires missiles at US base', False), ('Israel joins us in this war, Rubio tells Fox', False),
+        ('In a new China Daily editorial, Beijing threatens export curbs', False), ('In the latest China Daily, Xi sets out plan for Taiwan', False),
+        ("Hosts of Iran's top show join strike", False), ('Watch live: US jets over Caracas', False), ('Tune in: Congress votes on Cuba war', False),
+        ('On tonight\u2019s NewsHour we discuss Cuba', False),
+        ('On this week\u2019s Foreign Policy Live we talk about Iran', True),
+        ('In our latest episode, Jane Doe explains the oil market', True), ("In today's Global News Podcast we look at China and Taiwan", True)):
+    check('own show: ' + title[:60], R.is_link_list({'title': title}) == want)
+
+
 def story(title, site):
     return {'title': title, 'link': 'https://%s/x' % site, 'source': 'GDELT/' + site}
 

@@ -85,7 +85,9 @@ _WORLD = {
     'Germany': 'German|Berlin|Munich', 'Ghana': 'Ghanaian|Accra', 'Greece': 'Greek|Athens', 'Guatemala': 'Guatemalan',
     'Guinea': 'Guinean|Conakry', 'Guyana': 'Guyanese|Georgetown, Guyana', 'Haiti': 'Haitian|Haitians|Port-au-Prince',
     'Honduras': 'Honduran|Tegucigalpa', 'Hungary': 'Hungarian|Budapest', 'Iceland': 'Icelandic|Reykjavik',
-    'India': 'Indian (?:army|police|government|troops|capital|court)|New Delhi|Delhi|Mumbai|Kashmir|Kolkata|Modi',
+    'India': 'Indian (?:army|police|government|troops|capital|court)|New Delhi|Delhi|Mumbai|Kashmir|Kolkata|Modi|'
+             'Bengaluru|Bangalore|Chennai|Hyderabad|Ahmedabad|Pune|Lucknow|Srinagar|Amritsar|Guwahati|Telangana|Andhra|Karnataka|Kerala|Tamil Nadu|Maharashtra|'
+             'Gujarat|Rajasthan|Punjab|Haryana|Uttar Pradesh|Madhya Pradesh|Bihar|West Bengal|Odisha|Assam|Manipur|Jharkhand|Chhattisgarh|Uttarakhand|Himachal|Lok Sabha|BJP',
     'Indonesia': 'Indonesian|Jakarta', 'Iran': 'Iranian|Iranians|Tehran|IRGC|Khamenei|Qeshm', 'Iraq': 'Iraqi|Iraqis|Baghdad|Erbil|Basra|Mosul',
     'Ireland': 'Irish|Dublin', 'Israel': 'Israeli|Israelis|Tel Aviv|Jerusalem|Haifa|Netanyahu|Eisenkot|IDF|Knesset',
     'Italy': 'Italian|Rome|Milan', 'Ivory Coast': 'Ivorian|Abidjan', 'Jamaica': 'Jamaican', 'Japan': 'Japanese|Tokyo|Okinawa',
@@ -474,9 +476,23 @@ _LINK_LIST = re.compile(r"^\W*(?:(?:top|best|daily|weekly|weekend|morning|evenin
                         r"(?:\s*(?:[:#\u2013\u2014|-]|\d|for\b|of the (?:day|week)\b|$))|^\W*(?:what (?:we're|we\u2019re|i'm|i\u2019m) reading|(?:daily|weekly|morning|evening) (?:round-?up|digest)\b)", re.I)
 
 
+# "On today's Lawfare Daily two experts discuss China": an outlet presents its own show. Nothing happened.
+# Narrow on purpose: a report that is lost is worse than a notice that shows. It needs the name of a show or
+# the word podcast or episode, AND a word of talk, or a label ("New podcast:"). A title with an act or a
+# statement in it always stays a report.
+_TALK = r"\b(?:discuss(?:es)?|talks? (?:about|to|with)|we (?:ask|talk|look|discuss|explain)|explains?|explained|unpacks?|joins? (?:us|me))\b"
+_SHOW = re.compile(r"^\W*(?:[Oo]n|[Ii]n) (?:today's|tonight's|this week's|the (?:latest|newest)|our (?:latest|newest)|a new) (?:(?:[A-Z][\w'-]* ){1,3}(?:Daily|Podcast|Show|Live|Hour)|(?:[\w'-]+ )?(?:podcast|episode))\b.*?" + _TALK +
+                   r"|^\W*(?:(?:[Nn]ew |NEW )?(?:[Pp]odcast|PODCAST|[Ee]pisode|EPISODE)\s*[:|]|(?:[Ll]isten|LISTEN)(?: now| NOW)?\s*:.*(?:\bexplained\b|\b(?:podcast|episode)\b))"
+                   r"|\bjoins (?:us|me) to (?:discuss|talk about|explain)\b", re.S)
+_ACT = re.compile(r"\b(?:hits?|strikes?|struck|kill\w*|fir(?:e|es|ed|ing)|attack\w*|bomb\w*|raid\w*|shell(?:s|ed|ing)|shoot\w*|shot|sinks?|sank|seiz\w+|invad\w+|launch\w*|down(?:s|ed)|explo\w+|blasts?|clash\w*|dead|die[sd]?|deaths?|wound\w*|injur\w+|"
+                  r"arrest\w*|bans?|banned|blocks?|blocked|impos\w+|halts?|halted|cuts?|closes?|closed|deploy\w*|sends?|sent|moves?|cross(?:es|ed)|resign\w*|sign(?:s|ed)|agree[sd]?|reject\w*|"
+                  r"says?|said|warn\w*|threaten\w*|vow\w*|order(?:s|ed)|announce\w*|declare\w*|demand\w*|confirm\w*|report(?:s|ed)|breaking|urgent)\b", re.I)
+
+
 def is_link_list(article):
-    """True for a newsletter issue that lists links on many subjects."""
-    return bool(_LINK_LIST.search(str(article.get('title') or '')))
+    """True for a text that is no report: a list of links on many subjects, or an outlet that presents its own show."""
+    title = str(article.get('title') or '').replace('\u2019', "'")
+    return bool(_LINK_LIST.search(title) or (_SHOW.search(title) and not _ACT.search(title)))
 
 
 def _event(article):
