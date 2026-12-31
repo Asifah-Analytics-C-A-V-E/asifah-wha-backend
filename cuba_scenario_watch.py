@@ -55,6 +55,8 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 
+import cuba_exile_offer
+
 try:
     import requests
 except ImportError:                                   # pragma: no cover
@@ -615,6 +617,8 @@ def _grade_signals(articles, signals):
         for s in signals:
             if not _combo_hit(t, s['combos']) or (_any(t, s.get('not') or ()) and not _OFFER.search(_REFUSED.sub(' ', t))):
                 continue
+            if s['id'] == 'exile_offer' and not _combo_hit(t, s['combos'][1:]) and not cuba_exile_offer.is_offer(a):
+                continue                                  # Dec 31 2026: a story about a person in exile is not an offer
             if s.get('statement'):
                 rec = said.setdefault(s['id'], {'o': set(), 'soc': set(), 'items': []})
                 (rec['soc'] if str(a.get('feed_type') or '').lower() in SOCIAL_FEED_TYPES else rec['o']).add(outlet_of(a))
