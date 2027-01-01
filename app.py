@@ -42,6 +42,7 @@ COUNTRIES:
 CONFLICT % BASE SCORES (higher = worse):
   haiti      85  -- gangs hold about half the capital; foreign forces in the fight
   el_salvador 24 -- low homicide on police figures, emergency powers, army fighting in Haiti
+  nicaragua  42  -- one-family rule, an open succession, US pressure, no war at home
   venezuela  70  -- post-Maduro transition, armed factions, US involvement
   cuba       45  -- declining regime, blackouts, protest suppression
   peru       42  -- presidential instability, mining-region violence, VRAEM
@@ -272,7 +273,7 @@ CORS(app, resources={r"/*": {"origins": "*"}})
 # CONFIGURATION
 # ========================================
 
-VERSION = '1.10.0'   # Dec 26 2026 (c): Brazil -- rhetoric tracker, its own English and Portuguese news searches, hazard row, landing card brought up to date | 1.9.0 Dec 26 2026 (b): Colombia -- rhetoric tracker, hazard and migration rows, landing card brought up to date | 1.8.0 Dec 26 2026: El Salvador landing card; Haiti and El Salvador rhetoric trackers; Haiti's searches and text brought up to date | 1.7.7 Dec 24 2026 (c): adult and spam posts dropped before scoring | 1.7.6 Dec 24 2026 (b): public headline lists show news outlets only (saved reads too) | 1.7.5 Dec 24 2026: threat reads carry 'articles', the plain article list the stability pages print (no extra requests, never scored) | 1.7.4 Dec 23 2026: landing cards -- refresh twice a day per country (skip-if-fresh + Redis lock, no rescan per deploy), page views never scan a stale read, force gate per window, 24h/48h/30d scans stored apart from the 7-day read | 1.7.3 Dec 21 2026 (c): shared hazard watch (USGS quakes, GDACS alerts, ReliefWeb v2 when an appname is set) for the Bolivia and Honduras stability pages | 1.7.2 Dec 21 2026 (b): Honduras rhetoric tracker + shared migration watch | 1.7.1 Dec 21 2026: Bolivia rhetoric tracker (shared engine) | 1.7.0 Dec 6 2026 (b): Honduras + Bolivia landing cards (threat scan, travel advisory, military pressure) | 1.6.9 Dec 6 2026: Panama -- rhetoric tracker (shared engine) + canal watch (Gatun Lake, draft limits, PortWatch ship counts) | 1.6.8 Nov 6 2026: card scores kept 36h, page loads never scan, no made-up % for unscanned cards, /api/wha/cache-status | 1.6.7 Nov 4 2026 (late night): polar gateways | 1.6.6 Canada + Paraguay rhetoric trackers | 1.6.5 Nov 4 2026 (eve): Mexico + Argentina rhetoric trackers (shared engine) | 1.6.4 Nov 4 2026 (late): Hizballah LatAm module | 1.6.3 Nov 4 2026: regional sweep drops stale items (>10d) and counts real outlets behind Google News (evidence_gate) | 1.6.2 Nov 3 2026: WHA market quotes (6 pulses) | advisories from the State Dept JSON feed (matches ME) | Argentina/Paraguay/Canada, NOTAM route, military key, advisories | Nov 1 2026: Flight Watch (first flight sensor) | Oct 3 2026 -- one derived User-Agent (was hardcoded 1.0)
+VERSION = '1.11.0'   # Jan 1 2027: Nicaragua -- landing card, rhetoric tracker with the succession watch and the words of Managua and Washington, hazard and migration rows | 1.10.0 Dec 26 2026 (c): Brazil -- rhetoric tracker, its own English and Portuguese news searches, hazard row, landing card brought up to date | 1.9.0 Dec 26 2026 (b): Colombia -- rhetoric tracker, hazard and migration rows, landing card brought up to date | 1.8.0 Dec 26 2026: El Salvador landing card; Haiti and El Salvador rhetoric trackers; Haiti's searches and text brought up to date | 1.7.7 Dec 24 2026 (c): adult and spam posts dropped before scoring | 1.7.6 Dec 24 2026 (b): public headline lists show news outlets only (saved reads too) | 1.7.5 Dec 24 2026: threat reads carry 'articles', the plain article list the stability pages print (no extra requests, never scored) | 1.7.4 Dec 23 2026: landing cards -- refresh twice a day per country (skip-if-fresh + Redis lock, no rescan per deploy), page views never scan a stale read, force gate per window, 24h/48h/30d scans stored apart from the 7-day read | 1.7.3 Dec 21 2026 (c): shared hazard watch (USGS quakes, GDACS alerts, ReliefWeb v2 when an appname is set) for the Bolivia and Honduras stability pages | 1.7.2 Dec 21 2026 (b): Honduras rhetoric tracker + shared migration watch | 1.7.1 Dec 21 2026: Bolivia rhetoric tracker (shared engine) | 1.7.0 Dec 6 2026 (b): Honduras + Bolivia landing cards (threat scan, travel advisory, military pressure) | 1.6.9 Dec 6 2026: Panama -- rhetoric tracker (shared engine) + canal watch (Gatun Lake, draft limits, PortWatch ship counts) | 1.6.8 Nov 6 2026: card scores kept 36h, page loads never scan, no made-up % for unscanned cards, /api/wha/cache-status | 1.6.7 Nov 4 2026 (late night): polar gateways | 1.6.6 Canada + Paraguay rhetoric trackers | 1.6.5 Nov 4 2026 (eve): Mexico + Argentina rhetoric trackers (shared engine) | 1.6.4 Nov 4 2026 (late): Hizballah LatAm module | 1.6.3 Nov 4 2026: regional sweep drops stale items (>10d) and counts real outlets behind Google News (evidence_gate) | 1.6.2 Nov 3 2026: WHA market quotes (6 pulses) | advisories from the State Dept JSON feed (matches ME) | Argentina/Paraguay/Canada, NOTAM route, military key, advisories | Nov 1 2026: Flight Watch (first flight sensor) | Oct 3 2026 -- one derived User-Agent (was hardcoded 1.0)
 
 # v1.3.1 (Oct 3 2026) -- the UA now derives from VERSION above.
 # WHA was already the cleanest backend on the platform: two call sites, both
@@ -336,6 +337,7 @@ WHA_COUNTRIES = [
     'chile', 'peru',  # v1.2.0 (May 2026) -- copper convergence anchors
     'argentina', 'paraguay', 'canada',  # v1.6.0 (Nov 2026) -- China/BRI, Tri-Border, US-Canada rupture
     'el_salvador',                      # v1.8.0 (Dec 26 2026) -- Bukele, the vote, the army in Haiti
+    'nicaragua',                        # v1.11.0 (Jan 1 2027) -- the succession, US pressure, migration
     'honduras', 'bolivia',              # v1.7.0 (Dec 2026) -- Taiwan/China review + gangs; lithium, fuel and dollars
 ]
 
@@ -396,6 +398,8 @@ WHA_PRESSURE_SOURCES = {
     'bolivia':   {'external': None,     'internal': 'bolivia'},   # 2024 failed coup; army in fuel/protest crises
     # v1.8.0: El Salvador's army is busy abroad (Haiti), which is not pressure on or inside El Salvador.
     'el_salvador': {'external': None,   'internal': None},
+    # v1.11.0: US forces near Nicaragua are pressure, as with Cuba. Its own army is not in the streets.
+    'nicaragua': {'external': 'us',     'internal': None},
     # haiti: handled separately via gang-control signals (future work)
 }
 
@@ -603,6 +607,7 @@ _PI_EXTRA_TERMS = {
     'cuba': ('cuban', 'havana', 'diaz-canel', 'guantanamo'),
     'haiti': ('haitian', 'port-au-prince', 'viv ansanm'),
     'el_salvador': ('salvadoran', 'san salvador', 'bukele'),
+    'nicaragua': ('nicaraguan', 'managua', 'daniel ortega', 'rosario murillo'),
     'panama': ('panamanian', 'panama canal', 'mulino'),
     'colombia': ('colombian', 'bogota', 'de la espriella', 'farc', 'eln', 'clan del golfo', 'catatumbo'),
     'mexico': ('mexican', 'mexico city', 'sheinbaum', 'cartel', 'sinaloa', 'cjng'),
@@ -1462,6 +1467,52 @@ COUNTRY_CONFIG = {
         'score_modifiers': {},
     },
 
+    # ── v1.11.0 (Jan 1 2027): NICARAGUA ────────────────────────────────
+    'nicaragua': {
+        'name': 'Nicaragua',
+        'flag': '🇳🇮',
+        'base_conflict_pct': 42,
+        'context': ('Daniel Ortega, 81, was last seen in public on November 9, 2026. The law names his wife and co-president, Rosario '
+                    'Murillo, and the army decides whether that holds. Washington keeps an emergency, tariffs and sanctions on the '
+                    'country, and it struck Managua\'s friend Cuba on December 28, 2026. At least 838,363 people have left since 2018.'),
+        'labels': {'low': 'Stable', 'medium': 'Stressed', 'high': 'Unstable', 'surge': 'Crisis'},
+        'gdelt_queries_en': [
+            'nicaragua ortega murillo',
+            'nicaragua army succession',
+            'nicaragua united states sanctions',
+            'nicaragua political prisoners',
+            'nicaragua costa rica exiles',
+            'nicaragua china russia',
+        ],
+        'gdelt_queries_es': [
+            'nicaragua ortega murillo',
+            'nicaragua ejercito sucesion',
+            'nicaragua estados unidos sanciones',
+            'nicaragua presos politicos',
+        ],
+        'newsapi_queries': [
+            'Nicaragua Ortega Murillo',
+            'Nicaragua Trump',
+        ],
+        'rss_feeds': [
+            'https://news.google.com/rss/search?q=nicaragua+OR+managua&hl=en&gl=US&ceid=US:en',
+            'https://news.google.com/rss/search?q=nicaragua+OR+managua&hl=es-419&gl=US&ceid=US:es-419',
+            'https://news.google.com/rss/search?q=site:confidencial.digital+OR+site:laprensani.com+OR+site:divergentes.com&hl=es-419&gl=US&ceid=US:es-419',
+        ],
+        'keywords_escalation': [
+            'strike on nicaragua', 'strikes on nicaragua', 'ataque a nicaragua', 'ataque contra nicaragua', 'military action against nicaragua', 'accion militar contra nicaragua',
+            'nicaragua coup', 'golpe de estado en nicaragua', 'nicaragua mutiny', 'ejercito de nicaragua desconoce', 'generals arrested', 'generales detenidos',
+            'nicaragua protests', 'protestas en nicaragua', 'nicaragua crackdown', 'represion en nicaragua', 'ortega dies', 'muere daniel ortega',
+            'nicaragua sanctions', 'sanciones a nicaragua', 'nicaragua closes border', 'nicaragua cierra frontera', 'political prisoner dies', 'muere preso politico',
+            'russian warships nicaragua', 'buques rusos nicaragua', 'exile shot', 'asesinan exiliado',
+        ],
+        'keywords_stability': [
+            'nicaragua frees prisoners', 'nicaragua libera presos', 'nicaragua talks with', 'dialogo en nicaragua', 'sanctions lifted', 'levanta sanciones',
+            'nicaragua elections announced', 'nicaragua restores relations', 'restablece relaciones',
+        ],
+        'score_modifiers': {},
+    },
+
     # ── v1.7.0 (Dec 6 2026): HONDURAS ──────────────────────────────────
     'honduras': {
         'name': 'Honduras',
@@ -2046,6 +2097,7 @@ SOCIAL_KEYWORDS = {
     'paraguay':  ['Paraguay', 'Asuncion', 'Paraguayan'],
     'honduras':  ['Honduras', 'Tegucigalpa', 'Honduran'],
     'el_salvador': ['El Salvador', 'Bukele', 'Salvadoran'],
+    'nicaragua': ['Nicaragua', 'Managua', 'Nicaraguan'],
     'bolivia':   ['Bolivia', 'La Paz', 'Bolivian'],
     'canada':    ['Canada', 'Ottawa', 'Canadian'],
 }
@@ -2736,6 +2788,13 @@ try:
     register_brazil_rhetoric_endpoints(app, force_gate=_public_force_allowed)
 except Exception as _brr_err:
     print(f'[WHA Backend] WARNING: Brazil rhetoric tracker unavailable ({_brr_err})')
+# v1.11.0 (Jan 1 2027): Nicaragua on the shared engine. It rests at L2 (nicaragua_hold.py).
+# One scan every 12 hours, the first about 16 minutes after a start.
+try:
+    from rhetoric_tracker_nicaragua import register_nicaragua_rhetoric_endpoints
+    register_nicaragua_rhetoric_endpoints(app, force_gate=_public_force_allowed)
+except Exception as _nir_err:
+    print(f'[WHA Backend] WARNING: Nicaragua rhetoric tracker unavailable ({_nir_err})')
 # v1.7.3 (Dec 21 2026): shared hazard watch for WHA stability pages (stats only): USGS
 # earthquakes by bounding box, GDACS alerts naming the country, ReliefWeb v2 reports once
 # RELIEFWEB_APPNAME is set. One cycle every 12 hours, skipped when the stored read is fresh.
@@ -3161,7 +3220,7 @@ print('[WHA Backend] ✅ Military tracker proxy endpoints registered (v1.1.0 wit
 # level is typed in here. To add a country, add its key to this list.
 TRAVEL_ADVISORY_TARGETS = [
     'venezuela', 'cuba', 'haiti', 'panama', 'colombia', 'mexico', 'brazil', 'chile',
-    'peru', 'argentina', 'paraguay', 'canada', 'honduras', 'bolivia', 'el_salvador',
+    'peru', 'argentina', 'paraguay', 'canada', 'honduras', 'bolivia', 'el_salvador', 'nicaragua',
 ]
 
 try:

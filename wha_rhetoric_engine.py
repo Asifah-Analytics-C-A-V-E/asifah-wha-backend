@@ -63,7 +63,7 @@ try:
 except Exception:
     direct_feeds = None
 
-__version__ = '1.5.0'   # Dec 26 2026 (f): Portuguese GDELT searches, and a hold can also set the highest level of the week (config 'hold' returns 'cap', Brazil: brazil_hold.py) | 1.4.2 Dec 26 2026 (e): a red line can wait for the hold's own trigger (Haiti: a force that leaves is not a vacuum) | 1.4.1 Dec 26 2026 (d): a country with a held level (Haiti, Colombia) no longer reads "not a crisis" in a week with no new event | 1.4.0 Dec 26 2026 (c): a country's options for a line can be a function of the week's articles (Colombia: a US strike with Bogota's approval is support), and Colombia's armed groups use hub_spokes.py | 1.3.1 Dec 26 2026 (b): an actor can ask that a story names the country itself (requires_home) | 1.3.0 Dec 26 2026: a country can carry a held level (config 'hold', Haiti: haiti_hold.py), a tripwire can be a pattern as well as a phrase, French GDELT searches, and three more hubs use hub_spokes.py | Dec 23 2026: a spoke's evidence must name BOTH sides (hub and home country); with none, the spoke reports no evidence and the wheel shows it quiet | 1.1.2 Dec 21 2026: spoke lines name the reporting behind them (headline + outlet, or tripwire + outlets) and carry up to 3 evidence items | 1.1.1 Dec 6 2026 (b): optional 4th item on a Google query = edition code (Chinese-language search for Panama) | 1.1.0 Dec 6 2026: voice-of lane, historical-year guard, ripple chains, unasked question (wha_discipline) | v1.0.2 Nov 11 2026: the theatre read names what happened instead of 'X reads level N this cycle' | v1.0.1 Nov 4 2026 night: no duplicate So What when an event bullet already covers its vector
+__version__ = '1.6.0'   # Jan 1 2027: a light line can stay dark until an event of its own (actor option 'dark_until_event', Nicaragua: Honduras and Venezuela) | 1.5.0 Dec 26 2026 (f): Portuguese GDELT searches, and a hold can also set the highest level of the week (config 'hold' returns 'cap', Brazil: brazil_hold.py) | 1.4.2 Dec 26 2026 (e): a red line can wait for the hold's own trigger (Haiti: a force that leaves is not a vacuum) | 1.4.1 Dec 26 2026 (d): a country with a held level (Haiti, Colombia) no longer reads "not a crisis" in a week with no new event | 1.4.0 Dec 26 2026 (c): a country's options for a line can be a function of the week's articles (Colombia: a US strike with Bogota's approval is support), and Colombia's armed groups use hub_spokes.py | 1.3.1 Dec 26 2026 (b): an actor can ask that a story names the country itself (requires_home) | 1.3.0 Dec 26 2026: a country can carry a held level (config 'hold', Haiti: haiti_hold.py), a tripwire can be a pattern as well as a phrase, French GDELT searches, and three more hubs use hub_spokes.py | Dec 23 2026: a spoke's evidence must name BOTH sides (hub and home country); with none, the spoke reports no evidence and the wheel shows it quiet | 1.1.2 Dec 21 2026: spoke lines name the reporting behind them (headline + outlet, or tripwire + outlets) and carry up to 3 evidence items | 1.1.1 Dec 6 2026 (b): optional 4th item on a Google query = edition code (Chinese-language search for Panama) | 1.1.0 Dec 6 2026: voice-of lane, historical-year guard, ripple chains, unasked question (wha_discipline) | v1.0.2 Nov 11 2026: the theatre read names what happened instead of 'X reads level N this cycle' | v1.0.1 Nov 4 2026 night: no duplicate So What when an event bullet already covers its vector
 
 try:
     import feedparser
@@ -243,6 +243,7 @@ HOME_WORDS = {
     'colombia':  ('colombia', 'colombian', 'colombians', 'colombiano', 'colombiana', 'colombianos', 'colombianas', 'bogota'),
     'el_salvador': ('el salvador', 'salvadoran', 'salvadorans', 'salvadoreno', 'salvadorena', 'salvadorenos', 'bukele', 'san salvador'),
     'haiti':     ('haiti', 'haitian', 'haitians', 'haitiano', 'haitiana', 'haitianos', 'haitien', 'haitienne', 'haitiens', 'port-au-prince', 'puerto principe'),
+    'nicaragua': ('nicaragua', 'nicaraguense', 'nicaraguenses', 'nicaraguan', 'nicaraguans', 'managua', 'daniel ortega', 'rosario murillo', 'ortega-murillo', 'ortega y murillo'),
     'honduras':  ('honduras', 'hondureno', 'hondurena', 'hondurenos', 'hondurenas', 'honduran', 'tegucigalpa'),
     'mexico':    ('mexico', 'mexican', 'mexicans', 'mexicano', 'mexicana', 'mexicanos', 'cdmx'),
     'panama':    ('panama', 'panameno', 'panamena', 'panamenos', 'panamanian'),
@@ -594,6 +595,11 @@ class CountryRhetoricTracker:
         if not want:
             return status
         info = (held or {}).get('info') or {}
+        if isinstance(want, (tuple, list, set)):       # v1.6.0: one line can wait for several of the hold's events
+            e = next((x for x in info.get('events') or [] if x.get('id') in want), None)
+            if e:
+                return dict(status, status='BREACHED', outlets=e.get('outlets') or [], items=[{'title': e.get('title'), 'url': e.get('url'), 'source': e.get('source')}])
+            return dict(status, status='APPROACHING') if status['status'] == 'BREACHED' else status
         if info.get('trigger') == want:
             it = info.get('item') or {}
             return dict(status, status='BREACHED', outlets=info.get('outlets') or [],
@@ -824,6 +830,10 @@ class CountryRhetoricTracker:
             sc = self.score(arts)
             vol = volume_level(sc, cfg['baseline'])
             level = LEVEL_NAMES[min(LEVEL_INT[vol], 2)]
+            # v1.6.0: a light line stays dark until an event of its own. Busy news alone never lights it.
+            dark = bool(cfg.get('dark_until_event'))
+            if dark:
+                level = 'low'
             mine = [t for t in tripwires_global if t['actor'] == aid]
             for tw in mine:
                 if tw['id'] in green_ids:
@@ -850,6 +860,9 @@ class CountryRhetoricTracker:
                 'pair_count': len(pair),
                 'pair_articles': [{k: v for k, v in a.items() if k != '_text'} for a in pair_top],
                 'tripwires': mine}
+            if dark:
+                lit = LEVEL_INT[level] >= 2
+                summaries[aid].update(dark_until_event=True, lit=lit, quiet_line='' if lit else cfg.get('quiet_line', ''))
 
         vector_scores, vector_levels = {}, {}
         for vid, v in self.vectors.items():
@@ -1004,7 +1017,8 @@ class CountryRhetoricTracker:
                 rest = level_gate.explain(self.slug, held['floor'], name=self.name, floor_note=held.get('reason', ''))
                 if held.get('act'):
                     says = rest['sentence'].replace(' It stays at L%d or above because ' % held['floor'], " It's at L%d because " % held['floor'])
-                    result['level_explainer'] = dict(result.get('level_explainer') or {}, sentence=says)
+                    item = held['act'].get('item') or {}                # the headline beside the sentence is the act's own
+                    result['level_explainer'] = dict(result.get('level_explainer') or {}, sentence=says, **({'headline': item['title'], 'outlet': item.get('outlet', '')} if item.get('title') else {}))
                 else:
                     result['level_explainer'] = dict(result.get('level_explainer') or {}, sentence=rest['sentence'], headline='', outlet='')
             # Threats aimed at the country (SCORING_NOTES.md): a flag first, and L3 at most from a pattern.

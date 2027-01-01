@@ -63,6 +63,7 @@ _C = {
     'haiti': ('Haiti', r"hait\w*|port-au-prince|puerto principe|fils-aime|viv ansanm|martissant|carrefour|artibonite|varreux"),
     'honduras': ('Honduras', r"hondur\w*|tegucigalpa|asfura|san pedro sula|xiomara"),
     'mexico': ('Mexico', r"mexic\w*|sheinbaum|sinaloa|jalisco|cjng|michoacan|tamaulipas|chiapas"),
+    'nicaragua': ('Nicaragua', r"nicaragu\w*|managua|ortega|murillo|bluefields|punta huete|sandinist\w*"),
     'panama': ('Panama', r"panam\w*|mulino|darien"),
     'paraguay': ('Paraguay', r"paragua\w*|asuncion|santiago pena|ciudad del este|guarani"),
     'peru': ('Peru', r"\bperu\w*|\blima\b|boluarte|fujimori|jeri\b"),
@@ -353,6 +354,8 @@ _AT = {
     'colombia': [(r"catatumbo|el tarra|\btibu\b|abrego|ocana", 'Catatumbo, near Venezuela'), (r"cucuta", 'C\u00facuta, on the Venezuelan border'), (r"arauca\b|saravena", 'Arauca, near Venezuela'),
                  (r"valle del cauca|\bcali\b|jamundi|yumbo", 'the Cali area'), (r"\bcauca\b|popayan|padilla|\binza\b", 'Cauca in the south-west'), (r"narino\b|\bpasto\b|tumaco", 'Nari\u00f1o, near Ecuador'),
                  (r"antioquia", 'Antioquia'), (r"choco\b", 'Choc\u00f3 on the Pacific coast'), (r"putumayo", 'Putumayo, near Ecuador'), (r"guaviare", 'Guaviare'), (r"bogota", 'Bogot\u00e1')],
+    'nicaragua': [(r"managua", 'Managua'), (r"corinto", 'the port of Corinto'), (r"punta huete", 'the Punta Huete air base'), (r"masaya", 'Masaya'), (r"bluefields|bilwi|puerto cabezas|caribe norte", 'the Caribbean coast'),
+                  (r"crucitas|san juan river|rio san juan", 'the border with Costa Rica')],
     'cuba': [(r"havana|habana", 'Havana')], 'peru': [(r"\blima\b", 'Lima')], 'bolivia': [(r"la paz", 'La Paz'), (r"santa cruz", 'Santa Cruz')],
 }
 _AT = {k: [(re.compile(('%s' if '\\u06' in rx and not re.search(r"[a-z]{4}", rx) else r"(?<!\w)(?:%s)") % rx), say) for rx, say in v] for k, v in _AT.items()}
@@ -361,6 +364,7 @@ _LEADER = {'niger': (r"tiani", 'President Tiani'), 'mali': (r"goita", 'President
            'argentina': (r"milei", 'President Milei'), 'cuba': (r"diaz-?canel", 'President D\u00edaz-Canel'), 'venezuela': (r"delcy|rodriguez", 'President Delcy Rodr\u00edguez'),
            'mexico': (r"sheinbaum", 'President Sheinbaum'), 'canada': (r"carney|ottawa", 'The Canadian government'), 'ghana': (r"mahama", 'President Mahama'),
            'brazil': (r"\blula\b|planalto", 'President Lula'), 'colombia': (r"espriella", 'President De la Espriella'),
+           'nicaragua': (r"ortega|murillo|managua", 'The Ortega and Murillo government'),
            'el_salvador': (r"bukele", 'President Bukele'), 'haiti': (r"fils-aime", 'Prime Minister Fils-Aim\u00e9')}
 _LEADER = {k: (re.compile(rx), n) for k, (rx, n) in _LEADER.items()}
 _LANDS = [(re.compile(r"(?<!\w)(?:%s)(?!\w)" % rx), n) for rx, n in (
