@@ -898,6 +898,8 @@ check('a busy week of migration news alone stays at L2', r['theatre_level'] == 2
 
 print('THE LANDING CARD AND THE ALERT LINK')
 for t, n, want in (('Arancel del 10% de EE UU: la primera amenaza de 2027 para Nicaragua', 'nicaragua', False), ('US tariffs are a threat to Nicaraguan factories', 'nicaragua', False),
+                   ('China, Russia and Iran Deepen Their Foothold in Nicaragua Ahead of New U.S. Tariffs, Analysis Warns', 'nicaragua', False), ('New US tariffs will hurt Nicaragua, economists warn', 'nicaragua', False),
+                   ('Trump warns Canada of new tariffs', 'canada', True), ('White House official warns of higher tariffs on Canada', 'canada', True), ('US tariff threats hang over Canada', 'canada', True),
                    ('Trump threatens new tariffs on Nicaragua', 'nicaragua', True), ('Trump amenaza con nuevos aranceles a Nicaragua', 'nicaragua', True), ('Nueva amenaza de aranceles de Trump a Canad\xe1', 'canada', True),
                    ('Trump threatens new tariffs on Canada', 'canada', True)):
     got = (level_reasons._find(n, {'top_articles': [{'title': t, 'source': 'X', 'url': 'https://x.example/', 'published': rows([(t, 'X')])[0]['published']}]}, 2) or {}).get('say') or ''
