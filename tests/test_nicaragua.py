@@ -886,5 +886,15 @@ import spoke_wheel_reader as SW
 check('China\'s wheel has Nicaragua, because the tracker writes that line', SW.HUB_REGISTRY['china']['node_classes'].get('nicaragua') == 'resource_client')
 check('Cuba and Nicaragua stand under allies, not under rivals', [p['kind'] for p in M.PAIRS if {'cuba', 'nicaragua'} <= set(p['id'].replace('<>', '>').split('>'))] == ['patron'])
 
+STORE.clear()
+moving = [('Costa Rica ejecut\xf3 45 deportaciones esta semana, principalmente hacia Nicaragua', 'Infobae'), ('Llega a Managua un vuelo con 120 nicarag\xfcenses deportados de Estados Unidos', 'Confidencial'), ('Nicaragua: las remesas familiares crecen', 'La Prensa'),
+          ('Nicaraguans deported from US arrive in Managua', 'AP'), ('Nicaraguan migrants turn back at the Costa Rican border', 'Reuters'), ('M\xe1s nicarag\xfcenses pidieron refugio en Costa Rica', 'CRHoy')]
+still = [('Dictadura Ortega Murillo se solidariza con Cuba', 'La Prensa'), ('La liga deportiva de Nicaragua arranca', 'El 19 Digital'), ('Nicaragua exports more gold to the US', 'Reuters')]
+r = scan(rows(moving + still))
+check('people who move and money sent home count as migration, and nothing else does', r['actor_summaries']['migration']['article_count'] == len(moving), r['actor_summaries']['migration'])
+STORE.clear()
+r = scan(spread([(t + ' (%d)' % i, o) for i in range(6) for t, o in moving]))
+check('a busy week of migration news alone stays at L2', r['theatre_level'] == 2, r['theatre_level'])
+
 print('ALL PASS' if not bad else '%d FAILED' % bad)
 sys.exit(1 if bad else 0)
