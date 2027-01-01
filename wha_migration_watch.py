@@ -62,7 +62,7 @@ from datetime import datetime, timezone
 
 import requests
 
-__version__ = '1.2.1'   # Jan 1 2027: dated facts for Nicaragua | 1.2.0 Dec 22 2026: US job-market read next to the migration numbers (new jobless claims, 4-week average, and JOLTS layoffs, both via FRED, two calls a week, no new key) | 1.1.0 Dec 21 2026 (b): economy read for the US hub So What: US food prices (BLS CPI via FRED, key already on Render) and remittances as % of GDP (World Bank), refreshed weekly; dated farm-labour facts (USDA ERS)
+__version__ = '1.2.2'   # Jan 1 2027 (b): the migration line counts whole words, not stems | 1.2.1 Jan 1 2027: dated facts for Nicaragua | 1.2.0 Dec 22 2026: US job-market read next to the migration numbers (new jobless claims, 4-week average, and JOLTS layoffs, both via FRED, two calls a week, no new key) | 1.1.0 Dec 21 2026 (b): economy read for the US hub So What: US food prices (BLS CPI via FRED, key already on Render) and remittances as % of GDP (World Bank), refreshed weekly; dated farm-labour facts (USDA ERS)
 
 UPSTASH_REDIS_URL = os.environ.get('UPSTASH_REDIS_URL') or os.environ.get('UPSTASH_REDIS_REST_URL')
 UPSTASH_REDIS_TOKEN = os.environ.get('UPSTASH_REDIS_TOKEN') or os.environ.get('UPSTASH_REDIS_REST_TOKEN')
@@ -493,6 +493,15 @@ def country_view(slug, payload=None):
 
 
 # ── for rhetoric trackers ─────────────────────────────────────────────────
+# The words that say people or their money move. The engine matches whole words, so a stem ('deport', 'migra') misses
+# 'deportados' and 'migrantes'. Each form is spelled out. Jan 1 2027: every country that uses migration_actor reads this list.
+MOVING = ['migracion', 'migraciones', 'migratorio', 'migratoria', 'migratorios', 'migratorias', 'migrante', 'migrantes', 'emigrar', 'emigracion', 'emigrantes', 'inmigracion', 'inmigrante', 'inmigrantes',
+          'migration', 'migrant', 'migrants', 'immigration', 'immigrant', 'immigrants', 'deportado', 'deportada', 'deportados', 'deportadas', 'deportacion', 'deportaciones', 'deportar', 'deporta', 'deportan',
+          'deport', 'deports', 'deported', 'deporting', 'deportation', 'deportations', 'deportee', 'deportees', 'repatriados', 'repatriacion', 'repatriated', 'retornado', 'retornados', 'returnee', 'returnees',
+          'remesa', 'remesas', 'remittance', 'remittances', 'tps', 'estatus de proteccion temporal', 'temporary protected status', 'parole', 'parole humanitario', 'humanitarian parole', 'asilo', 'asylum', 'solicitantes de asilo', 'refugio',
+          'refugiado', 'refugiados', 'refugee', 'refugees', 'caravana', 'caravan', 'frontera', 'border']
+
+
 def migration_actor(slug, name, flag='🧳', demonyms=(), extra_keywords=(), baseline=5):
     """A standard migration actor for any WHA tracker: deportations, returnees, remittances, TPS, the border."""
     kw = ['migracion', 'migración', 'migrantes', 'migrants', 'migration', 'deportados', 'deportaciones', 'deportation',
@@ -506,8 +515,7 @@ def migration_actor(slug, name, flag='🧳', demonyms=(), extra_keywords=(), bas
                  'remittances that keep households and the economy going'),
         'baseline': baseline,
         'keywords': kw,
-        'requires_any': ['migra', 'deport', 'retornad', 'returnee', 'remesa', 'remittance', 'tps', 'protected status',
-                         'caravan', 'caravana', 'asylum', 'asilo', 'border', 'frontera'],
+        'requires_any': MOVING,
         'tripwires': [
             ('mass_deportation_step', 3, ['deportaciones masivas', 'mass deportations', 'record de deportados',
                                           'récord de deportados', 'record deportations', 'deportation flights surge',
