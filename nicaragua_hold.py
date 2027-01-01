@@ -57,7 +57,7 @@ from datetime import datetime, timedelta, timezone
 import armed_groups as G
 from haiti_hold import _day, _headline, _ts, fold
 
-__version__ = '1.0.0'
+__version__ = '1.1.0'   # Jan 1 2027 (b): reads a headline clause by clause, so a reaction ("Ortega vows retaliation") does not hide the act; what Managua alone claims sets no level
 
 KEY = 'nicaragua:hold_state'
 RESTING_LEVEL = 2
@@ -90,18 +90,18 @@ _ELSE = (r"(?:\bcub(?:a|an|ans|ano|anos|ana|anas)\b|\bhavana\b|\bhabana\b|\bvene
 # Not an event: a plan, a doubt, a question, a wish, a look back.
 _HEDGE = _c(
     r"\?|(?:^|: )(?:how|why|como|cuando|when)\b|\b(?:could|may(?! \d)|might|would|if|unless|plans?|planned|planning|propos\w*|consider\w*|weigh\w*|mull\w*|threat\w*|warn\w*|fear\w*|risk\w*|seek\w*|wants?|urg(?:e|es|ed|ing)|calls? (?:for|on)|demands?|"
-    r"ready to|set to|prepar\w*|poised|avoid\w*|prevent\w*|postpon\w*|rumou?r\w*|reported(?:ly)?|unconfirmed|alleged(?:ly)?|scenarios?|what(?! we know)|when will|vow(?:s|ed)?|promis\w*|promet\w*|to (?:end|lift|strike|attack|invade)|"
+    r"ready to|set to|prepar\w*|poised|avoid\w*|prevent\w*|postpon\w*|rumou?r\w*|reported(?:ly)?|unconfirmed|alleged(?:ly)?|scenarios?|what(?! we know)|when will|vow(?:s|ed|ing)?|promis\w*|promet\w*|to (?:end|lift|strike|attack|invade)|(?:will|shall|going to|about to)(?! not)|talk of|prospect\w*|possib\w*|likely|imminent|loom\w*|expected|hints?|debates?|suggests?|war games?|"
     r"podria\w*|puede\w*|habria\w*|si|propone\w*|propuesta\w*|evalua\w*|estudia\w*|amenaz\w*|advierte\w*|alerta\w*|riesgo\w*|teme\w*|temor\w*|quiere\w*|busca\w*|pide\w*|piden|exige\w*|exigen|llama a|planea\w*|"
-    r"evita\w*|rumor\w*|supuest\w*|presunt\w*|escenarios?|que pasaria|por que|sin confirmar|posible\w*|"
+    r"evita\w*|rumor\w*|supuest\w*|presunt\w*|escenarios?|que pasaria|por que|sin confirmar|posible\w*|inminente\w*|probable\w*|sera[n]?|va a|van a|"
     r"anniversar\w*|aniversario|years? (?:ago|after|since|on|later)|hace \w+ anos|a \w+ anos de|\w+ anos despues|remember\w*|recuerd\w*|conmemor\w*|histor\w*|"
     r"film\w*|pelicula|documental|documentary|book|libro|opinion|analysis|analisis|podcast|encuesta|poll|1[89]\d\d|20[01]\d|202[0-5])\b")
-_DENY = _c(r"\b(?:den(?:y|ies|ied)|(?<!se )nieg\w+|(?<!se )nego|(?<!se )negaron|desmient\w+|desmintio|descart\w+|rules? out|ruled out|fake|hoax|bulo|false|falsa|falso|no (?:hay|hubo)|not|never|nunca|without evidence|sin evidencia)\b")
+_DENY = _c(r"\b(?:den(?:y|ies|ied)|(?<!se )nieg\w+|(?<!se )nego|(?<!se )negaron|desmient\w+|desmintio|descart\w+|rules? out|ruled out|fake|hoax|bulo|false|falsa|falso|no (?:hay|hubo|us|u\.s\.|american|strikes?|attacks?|troops|ataco|bombardeo|es cierto)|not|never|nunca|without evidence|sin evidencia)\b")
 
 # ── a US strike, raid or seizure on Nicaraguan soil ─────────────────────
 _GAP = r"(?:[\s,:'\"-]+(?!" + _ELSE[3:-1] + r")[\w'.-]+){0,%d}?[\s,:'\"-]+"
 _FAR = r"(?:[\s,:'\"-]+(?!" + _ELSE[3:-1] + r"|(?:and|y|as|while|mientras|after|tras|amid|but|pero)\b)[\w'.-]+){0,%d}?[\s,:'\"-]+"     # the same, and the sentence does not turn
 _HITS = (r"(?:(?:air ?|drone |missile |military )?(?:strikes?|struck)(?! (?:a |an |the |new |trade |mineral ){0,3}(?:deals?|accords?|agreements?|pacts?|balance|tone|chord)\b)(?! down)|airstrikes?|bomb(?:s|ed|ing|ings|ards?|arded)?|raid(?:s|ed)?|attack(?:s|ed)?|invade[sd]?|"
-         r"ataca(?:n|ron|do)?|ataco|ataques?|bombardea(?:n|ron|do)?|bombardeo[s]?|bombardeo|invade[n]?|invadio|invadieron|incursion(?:es)?|redada)")
+         r"ataca(?:n|ron|do)?|ataco|ataques?|bombardea(?:n|ron|do)?|bombardeo[s]?|bombardeo|invade[n]?|invadio|invadieron|bombardear[ao]n?|atacar[ao]n?|invadier[ao]n?|incursion(?:es)?|redada)")
 _SEIZE = r"(?:seiz(?:e|es|ed)|board(?:s|ed)|impound(?:s|ed)|storm(?:s|ed)|incauta(?:n|ron|do)?|incauto|confisca(?:n|ron)?|aborda(?:n|ron)?|toma(?:n|ron)?|tomo)"
 _ON = r"(?:on|in|at|against|near|inside|into|en|contra|a|al|sobre|de)"
 _US_HIT = [
@@ -115,6 +115,14 @@ _NOT_HIT = _c(
     r"exile\w*|exiliad\w*|in costa rica|en costa rica|lightning|earthquake|terremoto|sismo|storm\b|hurricane|huracan|tormenta|speech|discurso|rhetoric|tweet\w*|post)\b|\b(?:trump|rubio|hegseth|white house|washington|casa blanca) (?:attack(?:s|ed)|ataca|ataco)\b")
 _OTHER_SPEAKS = _c(  # "Nicaragua condemns the US strike on ..." is a comment
     r"\b(?:nicaragua|managua|ortega|murillo|regimen|dictadura|gobierno de nicaragua|sandinist\w*)\b[^,;]{0,40}\b(?:condemn\w*|reject\w*|denounc\w*|slam\w*|silen\w+|reacts?|react(?:ion|ed)\w*|respond\w*|condena\w*|rechaza\w*|repudia\w*|denuncia\w*|calla\w*|reaccion\w*|responde\w*|guarda silencio|solidari\w*)\b")
+_MANAGUA = r"(?:\bnicaragua\b|\bmanagua\b|\b(?:daniel )?ortega\b|\b(?:rosario )?murillo\b|\bnicaraguan (?:government|army|officials?|police|regime)\b|\b(?:gobierno|ejercito|regimen) de nicaragua\b)"
+_ITS_CLAIM = _c(  # "Nicaragua says the US bombed a base": one side's claim, and a claim sets no level
+    r"^" + _MANAGUA + r" (?:says?|said|claims?|alleges?|accuses?|dice|dijo|asegura|afirma|acusa a|denuncia)\b(?: that| que)?(?: the| a| un| una| los| las)?" + _GAP % 2 + r"?(?:" + _USA + r"|" + _HITS + r")")
+_ITS_TOLL = _c(   # "Nicaragua says US strikes killed five": the strikes are stated, and the count is its claim
+    r"^" + _MANAGUA + r" (?:says?|said|dice|dijo|asegura|afirma|informa)\b(?: that| que)?(?: the| los| las)? ?(?:" + _USA + r"(?: (?:air|drone|military|missile))? ?(?:air ?)?(?:strikes?|raids?|attacks?|bombing)|(?:ataques?|bombardeos?) (?:de )?(?:los )?" + _USA + r")"
+    r" (?:have |has |han |ha )?(?:kill\w*|wound\w*|left|leaves?|destroy\w*|mat\w+|dej\w+|destruy\w+|hir\w+)\b")
+_ITS_ANSWER = _c(  # "Ortega condemns US strikes on Managua": the strikes are stated
+    r"\b(?:condemn\w*|slam\w*|respond\w* to|reacts? to|condena\w*|repudia\w*|responde\w* a|reacciona\w* a|rechaza\w*)\b(?: the| los| las| el)?" + _GAP % 1 + r"?(?:" + _USA + _GAP % 2 + _HITS + r"|" + _HITS + _GAP % 2 + _USA + r")" + _GAP % 2 + r"\b" + _ON + r"\b" + _GAP % 2 + _SOIL)
 _AGAIN = _c(r"\b(?:again|second|third|another|more|new|fresh|further|continu\w*|renew\w*|otra vez|de nuevo|nuev[oa]s?|segund[oa]|tercer[oa]?|otr[oa]s?|continua\w*|mas ataques)\b")
 
 # ── a US threat of force, by name ───────────────────────────────────────
@@ -131,9 +139,10 @@ _US_THREAT = [
     _c(r"(?:\btrump\b|\bhegseth\b|\brubio\b|\bwhite house\b|\bcasa blanca\b)[^;]{0,60}?" + _NI + r"[^;,]{0,20}?\b(?:is |could be |may be |will be |es |sera |podria ser )?(?:next|el siguiente|la siguiente|el proximo|la proxima)\b"),
     _c(_OFFICIAL + r".{0,60}?\b" + _FORCE + r"\b" + _GAP % 4 + _NI + r".{0,40}\b(?:on the table|an option|possible|sobre la mesa|una opcion|posible)\b"),
     _c(_OFFICIAL + r".{0,60}?\b(?:not|no|refuses? to|se niega a|sin) (?:rul(?:e|es|ing) out|descarta\w*)\b.{0,50}?\b" + _FORCE + r"\b" + _GAP % 4 + _NI)]
+_YOU_NEXT = _c(_OFFICIAL + r"[^;]{0,40}?\b(?:warns?|warned|tells?|told|says? to|threatens?|advierte|advirtio|dice|dijo|amenaza)\b(?: a)? (?:\w+ ){0,2}?(?:ortega|murillo|nicaragua|managua)\b[^;]{0,12}?\b(?:you're|you are|you will be|you'll be|he's|he is|eres|sos|seras|es|sera)\b(?: the| el| la)? (?:next|siguiente|proxim[oa])\b")
 _NO_THREAT = _c(
     r"\b(?:senator\w*|senador\w*|sen\.|rep\.|lawmakers?|congress\w*|congresist\w*|legislador\w*|republican\w*|scott|salazar|gimenez|cruz|graham|former|ex ?-?(?:embajador|ambassador|funcionario|presidente)|expert\w*|analyst\w*|analista\w*|expertos?|"
-    r"opposition|oposicion|opositor\w*|exile\w*|exiliad\w*|no plans?|no military|sin planes|rul(?:es|ed|ing) out|off the table|tariffs?|arancel\w*|sanctions?|sanciones|visas?|trade|"
+    r"opposition|oposicion|opositor\w*|exile\w*|exiliad\w*|no plans?|no military|no (?:air ?|drone |more )?(?:strikes?|attacks?|invasion|force|ataques?)|sin planes|rul(?:es|ed|ing) out|off the table|tariffs?|arancel\w*|sanctions?|sanciones|visas?|trade|"
     r"task force|air force one|police force|fuerza laboral|workforce|what|how|why|could trump|que pasaria|por que|como)\b|\?|\b(?:anniversar\w*|1[89]\d\d|20[01]\d|202[0-5])\b")
 _ALL_OPTIONS = _US_THREAT[2]
 
@@ -152,7 +161,7 @@ _RANK = r"(?:army (?:chief|commander|general|officers?)|(?:top|senior) (?:genera
 _ARRESTS = [_c(r"\b" + _HELD + r"\b.{0,40}?\b" + _RANK + r"\b"), _c(r"\b" + _RANK + r"\b.{0,40}?\b" + _HELD + r"\b")]
 _NOT_COMMANDER = _c(r"'s (?:son|daughter|wife|brother|aide)\b|\b(?:hij[oa] de|son of|esposa de|retir\w+|ex-? ?(?:general\w*|militar\w*|jefe|comandante|coronel)|former|police|policia\w*|comandantes? de la revolucion|narco\w*|drug\w*|attorney general|general (?:strike|election|assembly|secretary)|secretario general|fiscal general|procurador\w* general|director general|en general|asamblea general|costa ric\w*|hondur\w*|costarric\w*)\b")
 
-_SHOTS = r"(?:exchang\w+ (?:of )?(?:gun)?fire|exchang\w+ shots|open(?:s|ed)? fire|shoot-?outs?|gun ?(?:battles?|fights?|fire)|firefights?|clash(?:es|ed)?|fight(?:s|ing)?|fought|mutin\w+|tiroteos?|balacera|enfrentamientos? armados?|se enfrentan|combates?|intercambi\w+ (?:de )?(?:disparos|fuego)|disparos|se sublev\w+|sublevacion|motin militar|se amotin\w+|rebelion militar)"
+_SHOTS = r"(?:exchang\w+ (?:of )?(?:gun)?fire|exchang\w+ shots|open(?:s|ed)? fire|shoot-?outs?|gun ?(?:battles?|fights?|fire)|firefights?|clash(?:es|ed)?|fight(?:s|ing)?|fought|mutin\w+|tiroteos?|balacera|enfrentamientos?|se enfrentan|combates?|intercambi\w+ (?:de )?(?:disparos|fuego)|disparos|se sublev\w+|sublevacion|motin militar|se amotin\w+|rebelion militar)"
 _UNITS = [
     _c(_ARMY + r".{0,50}?\b" + _SHOTS + r"\b.{0,40}?(?:" + _POLICE + r"|\bpresidential compound\b|\bel carmen\b|\brival\b|\beach other\b|\bentre si\b|\bloyal\w*|\bleales\b)"),
     _c(_POLICE + r".{0,50}?\b" + _SHOTS + r"\b.{0,40}?" + _ARMY), _c(r"\b" + _SHOTS + r"\b.{0,40}?\b(?:between|entre)\b.{0,30}?(?:" + _ARMY + r".{0,30}?" + _POLICE + r"|" + _POLICE + r".{0,30}?" + _ARMY + r"|\brival\b|\bfacciones\b|\bunidades\b)"),
@@ -180,6 +189,7 @@ _GROUND = [
 _CRUSH = _c(r"\b(?:police|paramilitar\w*|security forces|troops|army|soldiers|crackdown|repression|protest\w*|demonstrat\w*|policia\w*|antimotines|ejercito|soldados|represion|manifesta\w*|masacre|massacre|matanza)\b")
 _VIOLENCE = _c(r"\b(?:violence|crackdown|massacre|clash\w*|fighting|shooting|attack\w*|protest\w*|unrest|violencia|represion|masacre|matanza|combates|enfrentamientos?|protestas?|ataques?|disturbios)\b")
 _NOT_TOLL = _c(r"\b(?:accident\w*|crash\w*|bus\b|road|transito|viales?|earthquake|sismo|terremoto|hurricane|huracan|storm|tormenta|flood\w*|inundacion\w*|volcan\w*|epidemi\w*|dengue|covid\w*|since|desde|total|en lo que va|so far this year|each year|al ano|anual\w*|femicid\w*|mine\b|mina\b)\b")
+_LONG = _c(r"\b(?:since|desde|en lo que va|so far this year|each year|al ano|anual\w*|reports? (?:finds?|says?|details?)|informes?|truth commission|comision de la verdad|(?:investigation|inquiry|study) (?:finds|shows|says)|(?:investigacion|estudio) (?:revela|documenta|halla|dice))\b")
 _MUERTOS = re.compile(r"\b(?:al menos |unos |mas de )?(\d{1,3}(?:[.,]\d{3})?|\d+) (?:personas? |civiles |manifestantes |estudiantes )?(?:muert[oa]s|fallecid[oa]s|asesinad[oa]s)\b|\b(?:mata\w*|matan|mato|mataron|asesina\w*|deja\w*|dejo)\b(?: a)?(?: al menos| unos| mas de)? (\d{1,4}) (?:muert[oa]s|personas|civiles|manifestantes|estudiantes)\b")
 _NEIGHBOR = r"(?:\bcosta ric\w*|\bcostarric\w*|\btic[oa]s?\b|\bhondur\w*|\bhondure\w*|\bcolombia\w*)"
 _NI_FORCE = r"(?:\bnicaragu\w*(?:'s)? (?:army|troops|soldiers?|navy|patrol\w*|military|police|forces|coast guard|gunboat)\b|\b(?:ejercito|militares|soldados?|fuerza naval|patrulla\w*|tropas|policias?|fuerzas) (?:de nicaragua|nicaraguens\w*|sandinista\w*)\b)"
@@ -188,12 +198,12 @@ _DEADLY = _c(r"\b(?:kill(?:s|ed|ing)?|dead|deadly|die[sd]?|deaths?|mat(?:a|an|o|
 _NUMBER = re.compile(r"(?<![\d.,])(\d{1,3}(?:[.,]\d{3})+|\d{4,6})(?![\d.,]*%)|(\d{1,3}) (?:mil|thousand)\b|\b(tens of thousands|decenas de miles)\b")
 _FLEE = _c(r"\b(?:flee(?:s|ing)?|fled|cross(?:es|ed|ing)?|pour(?:s|ed|ing)?|stream(?:s|ed|ing)?|escape[sd]?|huy\w+|cruza\w*|cruzaron|escapa\w*|exodo|exodus|refugees? (?:arrive|reach|enter)|entran|entraron|llegan|llegaron)\b")
 _FAST = _c(r"\b(?:(?:in|en|within|over) (?:(?:the )?(?:past|last) |los ultimos |las ultimas |la ultima |el ultimo |una |un |a |one |two |three |four |five |dos |tres |cuatro |cinco )?(?:\d+ )?(?:days?|week|hours|dias?|semana|horas)|this week|esta semana|overnight|since (?:the )?(?:coup|fighting|strike\w*|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|desde (?:el )?(?:golpe|lunes|martes|miercoles|jueves|viernes|sabado|domingo)|tras (?:el golpe|los combates|el ataque))\b")
-_ACROSS = _c(_NEIGHBOR + r"|\bborder\b|\bfrontera\b|\bneighbou?r\w*|\bpais(?:es)? vecinos?\b")
+_ACROSS = _c(_NEIGHBOR + r"|\b(?:flee(?:s|ing)?|fled|escaped?|huy\w+ de|escapan? de) nicaragua\b|\bborder\b|\bfrontera\b|\bneighbou?r\w*|\bpais(?:es)? vecinos?\b")
 _NOT_FLIGHT = _c(r"\b(?:tourist\w*|turist\w*|a year|per year|al ano|annual\w*|anual\w*|this year|en 20\d\d|in 20\d\d|since 20\d\d|desde 20\d\d|months?|mes(?:es)?|holiday\w*|vacacion\w*|navidad|christmas|fin de ano|year-end|workers|trabajadores|coffee|cafe|binational|dollars?|dolares|visitantes|visitors|viajeros)\b")
 
 # ── street, exiles, trade, bases ────────────────────────────────────────
 _STREET = _c(r"\b(?:protests?|demonstrations?|uprising|roadblocks?|barricades?|marches|protestas?|manifestaciones|levantamiento|tranques|barricadas|marchas)\b")
-_NOT_STREET = _c(r"\b(?:exile\w*|exiliad\w*|exilio|abroad|diaspora|miami|costa rica|madrid|washington|san jose|sandinista march|marchas? sandinistas?|oficialistas?|caminatas?|procesion\w*|dies|muere|abril|april|accused of|acusad\w+ de|por participar|for joining|for taking part)\b")
+_NOT_STREET = _c(r"\bnicaragua protests (?:the |a |against )?(?:us|u\.s\.|american|colombia\w*|costa|strikes?|sanctions?|tariffs?)\b|\b(?:exile\w*|exiliad\w*|exilio|abroad|diaspora|miami|costa rica|madrid|washington|san jose|sandinista march|marchas? sandinistas?|oficialistas?|caminatas?|procesion\w*|dies|muere|abril|april|accused of|acusad\w+ de|por participar|for joining|for taking part)\b")
 _COURT = r"(?:\bcourts?\b|\bjudges?\b|\bprosecutors?\b|\bpolice\b|\bindict\w*|\bconvict\w*|\boij\b|\bjuez\w*|\bjueces\b|\bjuicio\b|\bfiscal\w*|\btribunal\w*|\bpolicia\w*|\bjusticia\b|\bcondena\w*|\bsentencia\w*)"
 _TIES = r"(?:\blinks?\b|\blinked\b|\bties\b|\btied\b|\bblames?\b|\bcharges?\b|\bcharged\b|\bordered\b|\bordeno\b|\bfinds?\b|\bimplicat\w+|\bvincul\w+|\batribuy\w+|\bacusa\w*|\bculpa\w*|\bsenala\w*|\bordenad\w+ (?:por|desde)\b|\bresponsabiliza\w*|\bimplica\w*)"
 _HARM = r"(?:\battacks?\b|\bmurders?\b|\bkilling\b|\bshooting\b|\bassassination\w*|\bhit ?m[ae]n\b|\basesinat\w*|\bataques?\b|\batentados?\b|\bcrimen\b|\bsicari\w*)"
@@ -236,22 +246,131 @@ def _clean(title):
     return re.sub(r"[\"\u201c\u201d\u00ab\u00bb]", '', t)
 
 
+# ── an act and its reaction in one headline ─────────────────────────────
+# "US strikes Nicaragua; Ortega vows retaliation". The hedge belongs to the reaction, not to the act. So a headline
+# is read as a whole first, and then clause by clause. These words still count for the whole headline: they say
+# that it is a question, a look back, an opinion, a rumor or a game.
+_WHOLE = _c(
+    r"\?|^(?:how|why|what|when|como|por que|que|cuando|cuanto)\b|\b(?:what if|que pasaria|rumou?r\w*|unconfirmed|sin confirmar|alleged(?:ly)?|reported(?:ly)?|supuest\w*|presunt\w*|fake|hoax|bulo|scenarios?|escenarios?|war games?|simulat\w*|simulacro\w*|"
+    r"anniversar\w*|aniversario|(?:years?|decades?) (?:ago|after|since|on|later)|hace \w+ anos|a \w+ anos de|\w+ anos despues|remember\w*|recuerd\w*|conmemor\w*|histori(?:a|as|an|ans|cal|co|ca)|history|"
+    r"film\w*|movie|novel\w*|pelicula|documental|documentary|book|libro|opinion|editorial|analysis|analisis|podcast|encuesta|poll|1[89]\d\d|20[01]\d|202[0-5]|contra war|iran-contra|somoza|"
+    r"baseball|beisbol|softball|boxe[or]\w*|boxing|futbol|football|soccer|volleyball|voleibol|basketball|world cup|mundial|innings?|goals?|goles)\b")
+_CUT = re.compile(r";|\s[-\u2013\u2014|]\s")
+_RECORD = re.compile(r"\b(?:deadliest|worst|bloodiest|first|largest|biggest|heaviest)\b[^;,]{0,40}?\b(?:since|in) (?:\d{4}|\w+ (?:years|decades))\b|\b(?:peor|primer[oa]?|mayor|mas (?:mortal|sangrient[oa]|grave|violent[oa]))\b[^;,]{0,40}?\b(?:desde|en) (?:\d{4}|\w+ (?:anos|decadas))\b")
+_TURN = re.compile(
+    r"(?P<hard>\s*;\s*|\s+[-\u2013\u2014|]\s+|\s*[\u2013\u2014]\s*|(?<!uu)(?<!u\.s)(?<!ee)(?<!gen)(?<!sen)(?<!rep)\.\s+(?=\w{2})|!\s+|,\s+)|(?P<colon>:\s+)|"
+    r"(?P<sub>\s+(?:(?:just |only )?(?:(?:an?|one|two|three|four|five|six|several|\d+) (?:hours?|days?|minutes?)|hours|days|minutes) after|(?:horas|dias) despues de(?: que)?|(?<!day )after|following|tras|despues de(?: que)?|luego de(?: que)?|in response to|en respuesta a|over(?= (?:us|u\.s\.|american)\b)|"
+    r"(?<!seen )(?<!viewed )(?<!sworn in )as(?= (?!an? |the )\S+ \S)|while|amid|mientras(?: que)?|en medio de|but|pero|even as|despite|pese a)\s+)|"
+    r"(?P<react>\s+(?=(?:raises?|raising|raised|sparks?|sparking|sparked|stok(?:es?|ing|ed)|fuel(?:s|ing|ed)?|trigger(?:s|ing|ed)?|prompt(?:s|ing|ed)?|draws?|drew|risks?|risking|desata\w*|provoca\w*|genera[n]?|eleva[n]?|aumenta[n]?)\b)|"
+    r"\s+(?:and|y|e)\s+(?=(?:\S+ ){0,3}?(?:warn|vow|threat|urg|fear|demand|call|adviert|amenaz|pid|tem|exig|llam|promet)\w*))")
+# "..., exiles say": the speaker owns what stands before it, so the two stay together.
+_SAYS = _c(r"^(?:(?:according to|per|segun|de acuerdo con)\b|(?:[\w.'-]+ ){0,6}?(?:says?|said|claims?|claimed|argues?|dicen?|dijo|dijeron|afirman?|aseguran?|sostienen?|denuncian?)\b(?!.{14}))")
+_GUESSES = _c(r"^(?:[\w.'-]+ ){1,3}(?:warns?|predicts?|fears?|believes?|thinks?|suggests?|advierten?|predicen?|temen?|creen?)$")     # "US could strike next, analysts warn"
+_OPENS = re.compile(r"^(?:(?:just |only )?(?:\w+ )?(?:hours?|days?) after|(?:horas|dias) despues de(?: que)?|after|following|tras|despues de(?: que)?|luego de(?: que)?|amid|as|while|mientras)\s+")
+_IMAGINED = _c(r"\b(?:would|if|unless|in case|habria\w*|si|en caso)\b")
+_MAYBE = lambda x: bool(_HEDGE.search(x) or _DENY.search(x))
+
+
+def _clauses(t):
+    """[(clause, governed)] of a folded headline. governed: what stands before it makes it a wish, a threat or a condition."""
+    t, parts, at, kind = t.strip(' .'), [], 0, ''
+    for m in _TURN.finditer(t):
+        if m.start() <= at:
+            continue
+        parts.append([kind, t[at:m.start()]])
+        at, kind = m.end(), m.lastgroup
+    parts.append([kind, t[at:]])
+    out = []
+    for kind, text in parts:
+        text = text.strip(' ,;:')
+        if out and text and kind == 'hard' and (_SAYS.search(text) or _GUESSES.search(text) and _MAYBE(out[-1][1])):
+            out[-1][1] += ', ' + text
+            continue
+        if text:
+            out.append([kind, text])
+    rows, owner = [], ''
+    for i, (kind, text) in enumerate(out):
+        before = out[i - 1][1] if i else ''
+        if kind == 'colon' and _MAYBE(before):
+            owner = before                                       # "Trump warns: US strikes ..." owns all that follows
+        opened = _OPENS.match(text)
+        after = out[i + 1][1] if opened and i + 1 < len(out) else ''
+        if kind == 'colon' and not owner:
+            text = before + ': ' + text                          # "Coup in Nicaragua: the army takes power" is one act
+        rows.append((_OPENS.sub('', text), bool(owner) or kind == 'sub' and bool(_IMAGINED.search(before)) or bool(_IMAGINED.search(after))))
+    return rows
+
+
+def _by_clause(fn, joined=False):
+    """Read the whole headline first, then each clause that holds the act. joined: the act and its effect may stand
+    in two clauses, so the clauses without a hedge are read together too."""
+    def read_it(title):
+        t = _RECORD.sub(' ', _clean(title))
+        cut = bool(_CUT.search(t))                     # "...; ..." is two stories: one clause must hold the act and the place
+        if (joined or not cut) and fn(t):
+            return True
+        if _WHOLE.search(t):
+            return False
+        rows = [c for c, governed in _clauses(t) if not governed]
+        if (len(rows) > 1 or cut) and any(fn(c) for c in rows):
+            return True
+        return joined and fn('; '.join(c for c in rows if not _MAYBE(c)))
+    read_it.__doc__, read_it.__name__, read_it.raw = fn.__doc__, fn.__name__, fn
+    return read_it
+
+
+def _joined(fn):
+    return _by_clause(fn, joined=True)
+
+
+def _toll(fn):
+    """A count over months or years is not an event, wherever the headline says so."""
+    def read_it(title):
+        return not _LONG.search(_RECORD.sub(' ', _clean(title))) and fn(title)
+    read_it.__doc__, read_it.__name__ = fn.__doc__, fn.__name__
+    return read_it
+
+
+def _elsewhere():
+    import confirmed_act
+    names = [n for k, v in confirmed_act._P.items() if k not in ('nicaragua', 'us') for n in (v[0], v[2])]
+    return _c(r"\b(?:in|en|of|de|across|inside) (?:the |el |la )?(?:" + '|'.join(fold(n) for n in names) + r"|miami|madrid|washington)\b")
+
+
+def _at_home(t):
+    """An event inside Nicaragua: no other country stands as its place."""
+    global _AWAY
+    _AWAY = _AWAY or _elsewhere()
+    return not _AWAY.search(t)
+
+
+_AWAY = None
+
+
 def _event(t):
     """True when the headline reports something in Nicaragua as a fact."""
     return bool(_HERE.search(t)) and not (_HEDGE.search(t) or _DENY.search(t))
 
 
+@_by_clause
 def us_strike(title):
     """A US strike, raid or seizure on Nicaraguan soil or in its ports."""
     t = _clean(title)
-    if not re.search(_SOIL, t) or _HEDGE.search(t) or _DENY.search(t) or _NOT_HIT.search(t) or _OTHER_SPEAKS.search(t):
+    if not re.search(_SOIL, t) or _HEDGE.search(t) or _DENY.search(t) or _NOT_HIT.search(t):
+        return False
+    if _ITS_TOLL.search(t) or _ITS_ANSWER.search(t):
+        return True
+    if _OTHER_SPEAKS.search(t) or _ITS_CLAIM.search(t):
         return False
     return any(rx.search(t) for rx in _US_HIT)
 
 
+@_by_clause
 def force(title):
     """A US official threatens force in Nicaragua, by name."""
-    t = _clean(title)
+    t = _clean(title).replace('\u2019', "'")
+    if _YOU_NEXT.search(t) and not _NO_THREAT.search(t):
+        return True
     if not _HERE.search(t) or _OTHER_SPEAKS.search(t):
         return False
     asked = _NO_THREAT.search(t)
@@ -262,31 +381,40 @@ def force(title):
     return any(rx.search(t) for i, rx in enumerate(_US_THREAT) if i != 2)
 
 
+@_by_clause
 def contested(title):
     t = _clean(title)
-    return _event(t) and any(rx.search(t) for rx in _REFUSES) and not _NOT_CONTEST.search(t)
+    return _at_home(t) and _event(t) and any(rx.search(t) for rx in _REFUSES) and not _NOT_CONTEST.search(t)
 
 
+@_by_clause
 def arrests(title):
     t = _clean(title)
-    return _event(t) and any(rx.search(t) for rx in _ARRESTS) and not _NOT_COMMANDER.search(t)
+    return _at_home(t) and _event(t) and any(rx.search(t) for rx in _ARRESTS) and not _NOT_COMMANDER.search(t)
 
 
+@_by_clause
 def shooting(title):
     """Armed units shoot at each other over power, or a coup fails."""
     t = _clean(title)
-    return _event(t) and any(rx.search(t) for rx in _UNITS) and not _NOT_UNITS.search(t)
+    return _at_home(t) and _event(t) and any(rx.search(t) for rx in _UNITS) and not _NOT_UNITS.search(t)
 
 
+@_by_clause
 def civil(title):
-    return shooting(title) and bool(_MANY.search(_clean(title)))
+    """The same fight in several places."""
+    t = _clean(title)
+    return shooting.raw(t) and bool(_MANY.search(t))
 
 
+@_by_clause
 def fallen(title):
     t = _clean(title)
-    return _event(t) and any(rx.search(t) for rx in _FALLEN) and not (_NOT_FALLEN.search(t) or _NOT_ORTEGA.search(t))
+    here = _event(t) or bool(re.search(r"(?<!\w )\b(?:rosario )?murillo\b.{0,40}\b(?:coup|golpe|army|military|ejercito|militares|power|poder|regime|regimen)\b|\bortega\b.{0,40}\b(?:coup|golpe|army|ejercito)\b", t)) and not (_HEDGE.search(t) or _DENY.search(t))
+    return here and _at_home(t) and any(rx.search(t) for rx in _FALLEN) and not (_NOT_FALLEN.search(t) or _NOT_ORTEGA.search(t))
 
 
+@_by_clause
 def ground(title):
     t = _clean(title)
     return _event(t) and any(rx.search(t) for rx in _GROUND) and not (_NOT_HIT.search(t) or re.search(r"\bcosta rica\b|\bhonduras\b", t))
@@ -299,16 +427,21 @@ def killed(title):
     return max(nums + [G.people(title, 'killed')])
 
 
+@_toll
+@_by_clause
 def crackdown(title):
     t = _clean(title)
-    return _event(t) and bool(_CRUSH.search(t)) and not _NOT_TOLL.search(t) and killed(title) >= MASS_CRACKDOWN
+    return _at_home(t) and _event(t) and bool(_CRUSH.search(t)) and not _NOT_TOLL.search(t) and killed(title) >= MASS_CRACKDOWN
 
 
+@_toll
+@_by_clause
 def dead(title):
     t = _clean(title)
-    return _event(t) and bool(_VIOLENCE.search(t) or _CRUSH.search(t)) and not _NOT_TOLL.search(t) and killed(title) >= MASS_VIOLENCE
+    return _at_home(t) and _event(t) and bool(_VIOLENCE.search(t) or _CRUSH.search(t)) and not _NOT_TOLL.search(t) and killed(title) >= MASS_VIOLENCE
 
 
+@_joined
 def border(title):
     """A deadly clash between Nicaraguan forces and a neighbor's."""
     t = _clean(title)
@@ -324,16 +457,19 @@ def _big_number(t):
     return best
 
 
+@_by_clause
 def flight(title):
     t = _clean(title)
     return _event(t) and bool(_FLEE.search(t) and _ACROSS.search(t) and _FAST.search(t)) and not _NOT_FLIGHT.search(t) and _big_number(t) >= MASS_FLIGHT
 
 
+@_by_clause
 def street(title):
     t = _clean(title)
     return _event(t) and bool(_STREET.search(t) and _MANY.search(t)) and not _NOT_STREET.search(t)
 
 
+@_joined
 def exile(title):
     """A court or a police force ties an attack on exiles to Managua."""
     t = _clean(title)
@@ -342,16 +478,19 @@ def exile(title):
     return all(re.search(rx, t) for rx in (_COURT, _TIES, _HARM, _EXILED, _STATE)) and not re.search(r"\b(?:human rights watch|hrw|ngo|ong|report says|informe de)\b", t)
 
 
+@_by_clause
 def trade(title):
     t = _clean(title)
-    return _event(t) and bool(re.search(_USA, t) and re.search(_ENDS + r".{0,60}?" + _TRADE + r"|" + _TRADE + r".{0,40}?" + _ENDS, t)) and not re.search(r"\b(?:tariff|arancel)\w*\b.{0,20}\bends?\b", t)
+    return _event(t) and bool(re.search(_USA, t) and re.search(_ENDS + r"[^;]{0,60}?" + _TRADE + r"|" + _TRADE + r"[^;]{0,40}?" + _ENDS, t)) and not re.search(r"\b(?:tariff|arancel)\w*\b.{0,20}\bends?\b", t)
 
 
+@_by_clause
 def bases(title):
     t = _clean(title)
     return _event(t) and all(re.search(rx, t) for rx in (_POWERS, _SENDS, _WARGEAR)) and not _NOT_BASE.search(t)
 
 
+@_joined
 def unlisted(title):
     """A large event that no rule names, when the headline says that another country acts on it."""
     t = _clean(title)
@@ -368,10 +507,21 @@ def freed(title):
     return _event(t) and any(rx.search(t) for rx in _FREE) and bool(_FREED.search(t))
 
 
+def _act_of_exit(title):
+    """The clause that says he died or left, or the whole headline."""
+    t = _clean(title)
+    if _WHOLE.search(t):
+        return t
+    for c, governed in _clauses(t):
+        if not governed and _HERE.search(c) and any(rx.search(c) for rx in _DIED + _LEFT):
+            return c
+    return t
+
+
 def handover(title):
     """'died', 'out' or None. What the headline says, before any check of who says it."""
     t = _clean(title)
-    if not _HERE.search(t) or _NOT_ORTEGA.search(t) or _DENY.search(t) or re.search(r"\b(?:202[0-5]|20[01]\d|19\d\d|anniversar\w*|aniversario)\b", t):
+    if not _HERE.search(t) or _NOT_ORTEGA.search(t) or _DENY.search(_act_of_exit(title)) or re.search(r"\b(?:202[0-5]|20[01]\d|19\d\d|anniversar\w*|aniversario)\b", t):
         return None
     return 'died' if any(rx.search(t) for rx in _DIED) else 'out' if any(rx.search(t) for rx in _LEFT) else None
 
@@ -389,7 +539,7 @@ def sure_handover(items, now):
         if not kind:
             continue
         who = fold('%s %s %s' % (a.get('source') or '', a.get('outlet') or '', str(a.get('title') or '')))
-        if _RUMOR.search(_clean(t)):
+        if _RUMOR.search(_act_of_exit(t)):
             rumor.append(a)
             continue
         found.setdefault(kind, []).append(a)
