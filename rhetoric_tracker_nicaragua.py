@@ -370,7 +370,7 @@ MEANINGS = {
         'not_implied': 'A post that moves from one general to another is a move inside the circle. It is not a coup.',
     },
     'us': {
-        'plain': ('Washington renewed its national emergency on Nicaragua in November 2026. Goods outside the trade agreement pay extra tariffs, and another 10% is due from January 1, 2027. Gold and coffee are exempt.'),
+        'plain': ('Washington renewed its national emergency on Nicaragua in November 2026. Goods outside the trade agreement pay extra tariffs, and another 10% started on January 1, 2027. Gold and coffee are exempt.'),
         'global': 'US forces took Venezuela\'s leader in January 2026 and struck Cuba in December 2026. Nicaragua is the third government of that group.',
         'not_implied': 'A demand to free prisoners is not a threat of force. Officials who speak of "options" are one step closer.',
     },
