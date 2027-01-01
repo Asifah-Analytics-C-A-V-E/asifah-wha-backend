@@ -262,7 +262,7 @@ _TURN = re.compile(
     r"(?P<sub>\s+(?:(?:just |only )?(?:(?:an?|one|two|three|four|five|six|several|\d+) (?:hours?|days?|minutes?)|hours|days|minutes) after|(?:horas|dias) despues de(?: que)?|(?<!day )after|following|tras|despues de(?: que)?|luego de(?: que)?|in response to|en respuesta a|over(?= (?:us|u\.s\.|american)\b)|"
     r"(?<!seen )(?<!viewed )(?<!sworn in )as(?= (?!an? |the )\S+ \S)|while|amid|mientras(?: que)?|en medio de|but|pero|even as|despite|pese a)\s+)|"
     r"(?P<react>\s+(?=(?:raises?|raising|raised|sparks?|sparking|sparked|stok(?:es?|ing|ed)|fuel(?:s|ing|ed)?|trigger(?:s|ing|ed)?|prompt(?:s|ing|ed)?|draws?|drew|risks?|risking|desata\w*|provoca\w*|genera[n]?|eleva[n]?|aumenta[n]?)\b)|"
-    r"\s+(?:and|y|e)\s+(?=(?:\S+ ){0,3}?(?:warn|vow|threat|urg|fear|demand|call|adviert|amenaz|pid|tem|exig|llam|promet)\w*))")
+    r"\s+(?:and|y|e)\s+(?=(?:[^\s;,:]+ ){0,3}?(?:warn|vow|threat|urg|fear|demand|call|adviert|amenaz|pid|tem|exig|llam|promet)\w*))")
 # "..., exiles say": the speaker owns what stands before it, so the two stay together.
 _SAYS = _c(r"^(?:(?:according to|per|segun|de acuerdo con)\b|(?:[\w.'-]+ ){0,6}?(?:says?|said|claims?|claimed|argues?|dicen?|dijo|dijeron|afirman?|aseguran?|sostienen?|denuncian?)\b(?!.{14}))")
 _GUESSES = _c(r"^(?:[\w.'-]+ ){1,3}(?:warns?|predicts?|fears?|believes?|thinks?|suggests?|advierten?|predicen?|temen?|creen?)$")     # "US could strike next, analysts warn"
