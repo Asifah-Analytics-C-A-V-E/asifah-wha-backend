@@ -52,7 +52,7 @@ from datetime import datetime, timezone, timedelta
 
 import requests
 
-__version__ = '1.0.5'   # Dec 26 2026 (c): Brazil's map box also holds the Andes, so its card counts only earthquakes that USGS places in Brazil, and a saved read from an older version is read again | 1.0.4 Dec 26 2026 (b): Brazil | 1.0.3 Dec 26 2026: a saved read that lacks a country on the list counts as old, so a new country does not stay unread until the save expires | 1.0.2 Dec 21 2026 (c): the cycle lock now uses Upstash's path form (SET key 1 EX n NX); the query-string form never acquired, so no cycle ever ran. New lock key so nothing stale blocks it. | 1.0.1 Dec 21 2026 (b): a worker that finds the lock held retries in 20 minutes instead of 12 hours (a redeploy mid-cycle left the first read waiting half a day)
+__version__ = '1.0.6'   # Jan 1 2027: Nicaragua | 1.0.5 Dec 26 2026 (c): Brazil's map box also holds the Andes, so its card counts only earthquakes that USGS places in Brazil, and a saved read from an older version is read again | 1.0.4 Dec 26 2026 (b): Brazil | 1.0.3 Dec 26 2026: a saved read that lacks a country on the list counts as old, so a new country does not stay unread until the save expires | 1.0.2 Dec 21 2026 (c): the cycle lock now uses Upstash's path form (SET key 1 EX n NX); the query-string form never acquired, so no cycle ever ran. New lock key so nothing stale blocks it. | 1.0.1 Dec 21 2026 (b): a worker that finds the lock held retries in 20 minutes instead of 12 hours (a redeploy mid-cycle left the first read waiting half a day)
 
 UPSTASH_REDIS_URL = os.environ.get('UPSTASH_REDIS_URL') or os.environ.get('UPSTASH_REDIS_REST_URL')
 UPSTASH_REDIS_TOKEN = os.environ.get('UPSTASH_REDIS_TOKEN') or os.environ.get('UPSTASH_REDIS_REST_TOKEN')
@@ -132,6 +132,18 @@ COUNTRIES = {
             'Dry season in the Amazon and the centre, with drought and fires: about June to October.',
         ],
         'reliefweb_country_url': 'https://reliefweb.int/country/bra',
+    },
+    'nicaragua': {
+        'name': 'Nicaragua', 'iso3': 'nic',
+        'bbox': {'minlatitude': 10.6, 'maxlatitude': 15.1,
+                 'minlongitude': -88.2, 'maxlongitude': -82.5},
+        'aliases': ['nicaragua', 'managua', 'bluefields', 'puerto cabezas', 'bilwi', 'le\u00f3n, nicaragua', 'masaya'],
+        'seasons': [
+            'Atlantic hurricane season: June 1 to November 30. The north-east coast is hit first.',
+            'Dry season, with drought in the Dry Corridor of the north and west: about November to April.',
+            'Volcanoes: Masaya, Telica, San Crist\u00f3bal and Momotombo can send ash over towns at any time of the year.',
+        ],
+        'reliefweb_country_url': 'https://reliefweb.int/country/nic',
     },
     'honduras': {
         'name': 'Honduras', 'iso3': 'hnd',

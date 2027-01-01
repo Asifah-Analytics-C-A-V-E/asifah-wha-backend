@@ -62,7 +62,7 @@ from datetime import datetime, timezone
 
 import requests
 
-__version__ = '1.2.0'   # Dec 22 2026: US job-market read next to the migration numbers (new jobless claims, 4-week average, and JOLTS layoffs, both via FRED, two calls a week, no new key) | 1.1.0 Dec 21 2026 (b): economy read for the US hub So What: US food prices (BLS CPI via FRED, key already on Render) and remittances as % of GDP (World Bank), refreshed weekly; dated farm-labour facts (USDA ERS)
+__version__ = '1.2.1'   # Jan 1 2027: dated facts for Nicaragua | 1.2.0 Dec 22 2026: US job-market read next to the migration numbers (new jobless claims, 4-week average, and JOLTS layoffs, both via FRED, two calls a week, no new key) | 1.1.0 Dec 21 2026 (b): economy read for the US hub So What: US food prices (BLS CPI via FRED, key already on Render) and remittances as % of GDP (World Bank), refreshed weekly; dated farm-labour facts (USDA ERS)
 
 UPSTASH_REDIS_URL = os.environ.get('UPSTASH_REDIS_URL') or os.environ.get('UPSTASH_REDIS_REST_URL')
 UPSTASH_REDIS_TOKEN = os.environ.get('UPSTASH_REDIS_TOKEN') or os.environ.get('UPSTASH_REDIS_REST_TOKEN')
@@ -273,6 +273,17 @@ FACTS = {
             ('About 2.84 million Venezuelans live in Colombia, more than in any other country.', 'La Opini\u00f3n (C\u00facuta), Sep 2026'),
             ('From January to November 2026, 36,200 people were driven from home in mass events inside Colombia.', 'OCHA, Dec 23 2026'),
             ('US border data does not break Colombians out: CBP counts them under "Other".', 'CBP encounters data'),
+        ],
+    },
+    'nicaragua': {
+        'as_of': '2027-01-01',
+        'lines': [
+            ('At least 838,363 people left Nicaragua from April 2018 to December 2024, about 13% of the population. This is an estimate by a rights group.', 'Colectivo Nicaragua Nunca M\u00e1s, as reported by Infobae, Jun 21 2026'),
+            ('Costa Rica received 23,044 new asylum requests from Nicaraguans in 2025 and recognized 902 as refugees.', 'La Prensa (Nicaragua), Oct 22 2026'),
+            ('Families abroad sent home about US$6.8 billion in 2026, or 34% of the economy. This is an estimate: the central bank stopped publishing the number in April 2025.', 'La Prensa (Nicaragua), Oct 9 2026'),
+            ('US deportation flights carried 10,311 people to Nicaragua from January to November 2026, on 95 flights.', 'Confidencial, as reported by Centroam\u00e9rica360, Dec 19 2026'),
+            ('About 1.14 million people of all nationalities entered Honduras from Nicaragua without papers in 2022 to 2025. In 2026 it was 7,266 by mid-September, after Nicaragua asked 128 nationalities for visas again in February.', 'La Prensa (Nicaragua), Sep 23 2026'),
+            ('US border data does not break Nicaraguans out: CBP counts them under "Other".', 'CBP encounters data'),
         ],
     },
     'bolivia': {

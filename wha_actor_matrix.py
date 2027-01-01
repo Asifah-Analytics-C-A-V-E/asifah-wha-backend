@@ -68,7 +68,7 @@ from datetime import datetime, timezone
 
 import requests
 
-MATRIX_VERSION = '1.3.0'   # Dec 26 2026 (b): Brazil, also as a US front | 1.2.0 Dec 26 2026: Haiti, El Salvador and Colombia
+MATRIX_VERSION = '1.4.0'   # Jan 1 2027: Nicaragua, also as a US front | 1.3.0 Dec 26 2026 (b): Brazil, also as a US front | 1.2.0 Dec 26 2026: Haiti, El Salvador and Colombia
 CACHE_KEY = 'actor_matrix:wha:latest'
 PREV_KEY = 'actor_matrix:wha:previous_levels'
 CACHE_SEC = 15 * 60
@@ -92,7 +92,7 @@ DEFAULT_TRACKER_KEYS = {
     'cuba': 'rhetoric:cuba:latest', 'honduras': 'rhetoric:honduras:latest',
     'mexico': 'rhetoric:mexico:latest', 'panama': 'rhetoric:panama:latest',
     'paraguay': 'rhetoric:paraguay:latest', 'peru': 'rhetoric:peru:latest',
-    'venezuela': 'rhetoric:venezuela:latest',
+    'venezuela': 'rhetoric:venezuela:latest', 'nicaragua': 'rhetoric:nicaragua:latest',
     'hizballah': 'hizballah_latam:summary',
 }
 
@@ -104,10 +104,11 @@ US, MX, PA, CU, VE, CA, CN, RU, IR = '🇺🇸', '🇲🇽', '🇵🇦', '🇨�
 AR, BO, CL, HN, PY, PE, BR, GB, GY, TW = '🇦🇷', '🇧🇴', '🇨🇱', '🇭🇳', '🇵🇾', '🇵🇪', '🇧🇷', '🇬🇧', '🇬🇾', '🇹🇼'
 HT, SV, DO, UN = '🇭🇹', '🇸🇻', '🇩🇴', '🇺🇳'
 CO, IL = '🇨🇴', '🇮🇱'
+NI, CR = '🇳🇮', '🇨🇷'
 GROUP = '💀'
 
 CARD_IDS = ['argentina', 'bolivia', 'brazil', 'canada', 'chile', 'colombia', 'cuba', 'el_salvador', 'haiti',
-            'honduras', 'mexico', 'panama', 'paraguay', 'peru', 'us', 'venezuela']
+            'honduras', 'mexico', 'nicaragua', 'panama', 'paraguay', 'peru', 'us', 'venezuela']
 CARD_ALIASES = {'usa': 'us', 'united_states': 'us', 'unitedstates': 'us'}
 
 
@@ -123,9 +124,10 @@ def _P(pid, kind, actor, a_flag, target, t_flag, keys, sources, theatre, note=''
 #   ('path', tracker, 'a.b', 'int4nz')    the same, but 0 means "nothing reported" -> not sensed
 
 # The US fronts: the core question counts how many are hot at once.
-US_FRONTS = ['us>venezuela', 'us>mexico', 'us>panama', 'us>cuba', 'us>canada', 'us>brazil']
+US_FRONTS = ['us>venezuela', 'us>mexico', 'us>panama', 'us>cuba', 'us>canada', 'us>brazil', 'us>nicaragua']
 FRONT_LABELS = {'us>venezuela': 'Venezuela', 'us>mexico': 'Mexico', 'us>panama': 'Panama',
-                'us>cuba': 'Cuba', 'us>canada': 'Canada', 'us>brazil': 'Brazil'}
+                'us>cuba': 'Cuba', 'us>canada': 'Canada', 'us>brazil': 'Brazil',
+                'us>nicaragua': 'Nicaragua'}
 OUTSIDE_POWERS = ('china>', 'china<>', 'russia>', 'iran>', 'hizballah>')
 
 PAIRS = [
@@ -259,6 +261,20 @@ PAIRS = [
     # ---------------- WASHINGTON AS PARTNER ----------------
     _P('us>argentina', 'patron', 'United States', US, 'Argentina (Treasury swap · Ushuaia)', AR, ['argentina'],
        [('actor', 'argentina', 'us_argentina', 'pair')], 'argentina'),
+    _P('us>nicaragua', 'pressure', 'United States', US, 'Nicaragua (emergency measures · tariffs · prisoners)', NI, ['nicaragua', 'us'],
+       [('actor', 'nicaragua', 'us_nicaragua', 'pair')], 'nicaragua',
+       note='US words on Nicaragua move in steps: prisoners first, then warnings, then force.'),
+    _P('china>nicaragua', 'patron', 'China', CN, 'Nicaragua (mines · loans · the Punta Huete runway)', NI, ['nicaragua'],
+       [('actor', 'nicaragua', 'china_nicaragua', 'pair')], 'nicaragua'),
+    _P('russia>nicaragua', 'patron', 'Russia', RU, 'Nicaragua (military advisers · police training)', NI, ['nicaragua'],
+       [('actor', 'nicaragua', 'russia_nicaragua', 'pair')], 'nicaragua'),
+    _P('nicaragua<>cuba', 'dyad', 'Nicaragua', NI, 'Cuba (the last close friend)', CU, ['nicaragua', 'cuba'],
+       [('actor', 'nicaragua', 'cuba_nicaragua')], 'nicaragua',
+       note='This pair is an alliance. It lights when people, advisers or migrants move between the two.'),
+    _P('nicaragua<>costa_rica', 'dyad', 'Nicaragua', NI, 'Costa Rica (exiles · gold at Crucitas · the San Juan)', CR, ['nicaragua'],
+       [('actor', 'nicaragua', 'costa_rica')], 'nicaragua'),
+    _P('nicaragua<>colombia', 'dyad', 'Nicaragua', NI, 'Colombia (the sea border off San Andrés)', CO, ['nicaragua', 'colombia'],
+       [('actor', 'nicaragua', 'colombia_nicaragua')], 'nicaragua'),
     _P('us>honduras', 'patron', 'United States', US, 'Honduras (Soto Cano · deportations)', HN, ['honduras'],
        [('actor', 'honduras', 'us_honduras', 'pair')], 'honduras'),
     _P('us>haiti', 'patron', 'United States', US, 'Haiti (supply flights · sanctions · deportations)', HT, ['haiti'],
