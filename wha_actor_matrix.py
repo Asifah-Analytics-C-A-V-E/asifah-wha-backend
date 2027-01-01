@@ -268,7 +268,7 @@ PAIRS = [
        [('actor', 'nicaragua', 'china_nicaragua', 'pair')], 'nicaragua'),
     _P('russia>nicaragua', 'patron', 'Russia', RU, 'Nicaragua (military advisers · police training)', NI, ['nicaragua'],
        [('actor', 'nicaragua', 'russia_nicaragua', 'pair')], 'nicaragua'),
-    _P('nicaragua<>cuba', 'dyad', 'Nicaragua', NI, 'Cuba (the last close friend)', CU, ['nicaragua', 'cuba'],
+    _P('cuba>nicaragua', 'patron', 'Cuba', CU, 'Nicaragua (shared advisers · the last close friend)', NI, ['nicaragua', 'cuba'],
        [('actor', 'nicaragua', 'cuba_nicaragua')], 'nicaragua',
        note='This pair is an alliance. It lights when people, advisers or migrants move between the two.'),
     _P('nicaragua<>costa_rica', 'dyad', 'Nicaragua', NI, 'Costa Rica (exiles · gold at Crucitas · the San Juan)', CR, ['nicaragua'],

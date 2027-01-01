@@ -77,7 +77,8 @@ def _c(p):
 
 
 # ── who and where (the text is folded: lower case, no accents) ─────────
-_NI = r"(?:\bnicaragu\w*|\bmanagua\b|\bdaniel ortega\b|\brosario murillo\b|\bortega(?:[ -]| y | and )murillo\b|\bsandinist\w*|\bregimen (?:de )?ortega\b|\bortega(?:'s)? (?:regime|government)\b)"
+_NI = (r"(?:\bnicaragu\w*|\bmanagua\b|\bdaniel ortega\b|\brosario murillo\b|\bortega(?:[ -]| y | and )murillo\b|\bsandinist\w*|\bregimen (?:de )?ortega\b|\bortega(?:'s)? (?:regime|government)\b"
+       r"|\bortega\b(?=.*\bmurillo\b)|\bmurillo\b(?=.*\bortega\b))")      # both names in one headline mean Nicaragua
 _HERE = _c(_NI)
 _SOIL = (r"(?:\bnicaragua\b(?!'s (?:exports?|gold|coffee|goods|trade|economy|leaders?))|\bnicaraguan (?:soil|territory|ports?|waters|bases?|air ?base|airports?|capital|army|military|coast|city|town|government buildings?)\b|"
          r"\b(?:suelo|territorio|puertos?|aguas|bases?|ejercito) (?:de )?nicaragu\w+|\bmanagua\b|\bcorinto\b|\bpunta huete\b|\bbluefields\b|\bpuerto cabezas\b|\bbilwi\b|\bpuerto sandino\b)")
@@ -139,7 +140,7 @@ _THREAT = (r"(?:threaten\w*|vows?|vowed|weighs?|weighing|considers?|considering|
 _US_THREAT = [
     _c(_OFFICIAL + r".{0,70}?\b" + _THREAT + r"\b.{0,70}?\b" + _FORCE + r"\b" + _GAP % 4 + _NI),
     _c(_OFFICIAL + r".{0,70}?\b" + _THREAT + r"\b" + _GAP % 3 + _NI + r".{0,40}?\b(?:with|con)\b.{0,30}?\b" + _FORCE + r"\b"),
-    _c(r"\b(?:all|every) (?:the )?options?\b.{0,30}\b(?:on the table|open)\b|\btodas las opciones\b.{0,30}\b(?:sobre la mesa|en la mesa|abiertas)\b"),
+    _c(r"\b(?:(?:all|every) (?:of )?(?:the |our )?(?:military )?|military )options?\b.{0,30}\b(?:on (?:the )?table|open)\b|\b(?:todas las opciones(?: militares)?|opciones militares|opcion militar)\b.{0,30}\b(?:sobre la mesa|en la mesa|abiertas?)\b"),
     _c(r"(?:\btrump\b|\bhegseth\b|\brubio\b|\bwhite house\b|\bcasa blanca\b)[^;]{0,60}?" + _NI + r"[^;,]{0,20}?\b(?:is |could be |may be |will be |es |sera |podria ser )?(?:next|el siguiente|la siguiente|el proximo|la proxima)\b"),
     _c(_OFFICIAL + r".{0,60}?\b" + _FORCE + r"\b" + _GAP % 4 + _NI + r".{0,40}\b(?:on the table|an option|possible|sobre la mesa|una opcion|posible)\b"),
     _c(_OFFICIAL + r".{0,60}?\b(?:not|no|refuses? to|se niega a|sin) (?:rul(?:e|es|ing) out|descarta\w*)\b.{0,50}?\b" + _FORCE + r"\b" + _GAP % 4 + _NI)]
@@ -241,7 +242,8 @@ _LEFT = [_c(_ORT + r"(?:,[^,]{2,60},)? (?:" + _OUT + r")\b"), _c(r"\b(?:renuncia
          _c(r"\bmurillo\b.{0,25}?\b(?:takes? over as (?:sole )?president|sworn in as (?:sole )?president|becomes sole president|asume (?:sola )?(?:la presidencia|el poder|como (?:unica )?presidenta)|queda sola en el poder|es juramentada)\b")]
 _NOT_ORTEGA = _c(r"\b(?:humberto|amancio|jose|jesus|juan|luis|carlos|maria|camilo|laureano|rafael|general) ortega\b|\bortega (?:smith|y gasset|cano|lara)\b|\b(?:brother|hermano|hijo|son|daughter|hija|aide|ally|asesor|guard|escolta|nephew|sobrino) (?:of|de|del)\b")
 # A plan for the day that he dies is not a report that he died.
-_WHEN_HE_DIES = _c(r"\b(?:eventual|futur[oa]|future|possible|posible|hypothetical|hipotetic[oa]) (?:muerte|fallecimiento|death|passing)\b|\b(?:en caso de|in case of|in the event of|prepar\w+ (?:for|para)|protocol\w*)\b")
+_WHEN_HE_DIES = _c(r"\b(?:eventual|futur[oa]|future|possible|posible|hypothetical|hipotetic[oa]) (?:muerte|fallecimiento|death|passing)\b|"
+                   r"\b(?:en caso de|in case of|in the event of|prepar\w+ (?:for|para)|protocol\w* (?:for|para|ante|por)|plans? for|planes para) (?:que |la |el |the |a |su |his |ortega's )?(?:\w+ ){0,1}(?:muerte|fallecimiento|death|passing|muera|fallezca)\b")
 _RUMOR = _c(r"\?|\b(?:rumou?r\w*|unconfirmed|sin confirmar|reported(?:ly)?|speculat\w*|especula\w*|if|si|when|cuando|after ortega|tras ortega|post-?ortega|would|could|may|might|podria\w*|habria\w*|supuest\w*|claims?|circulat\w*|circulan?|what|que pasaria|sucesion|succession|near death|al borde|scenario\w*|escenario\w*)\b")
 _OFFICIAL_WORD = _c(r"\b(?:murillo|government|gobierno|official(?:ly)?|oficial(?:mente)?|state (?:media|tv|television)|el 19|vice ?president|army|ejercito)\b.{0,40}\b(?:confirm\w*|announc\w*|anunci\w*|informa\w*|comunica\w*|says?|dice)\b|\b(?:confirm\w*|announc\w*|anunci\w*) (?:by |por |el |la |de )?(?:murillo|gobierno|government)\b")
 AGENCIES = {'reuters': r"\breuters\b", 'ap': r"\bassociated press\b|\bap\b|\bap news\b|apnews", 'afp': r"\bafp\b|agence france", 'efe': r"\befe\b|agencia efe|swissinfo"}
@@ -397,7 +399,7 @@ def force(title):
     if not _HERE.search(t) or _OTHER_SPEAKS.search(t):
         return False
     asked = _NO_THREAT.search(t)
-    if _ALL_OPTIONS.search(t) and re.search(_OFFICIAL, t) and not re.search(r"\?|\b(?:senat\w*|senador\w*|scott|salazar|expert\w*|analist\w*|opposition|oposicion|exile\w*|exiliad\w*|202[0-5])\b", t):
+    if _ALL_OPTIONS.search(t) and re.search(_OFFICIAL, t) and not re.search(r"\b(?:no|not|never|den(?:y|ies|ied)|nieg\w+|nego|desmient\w+|ningun\w*)\b(?! (?:rul|descart))", t) and not re.search(r"\?|\b(?:senat\w*|senador\w*|scott|salazar|expert\w*|analist\w*|opposition|oposicion|exile\w*|exiliad\w*|202[0-5])\b", t):
         return not re.search(_ELSE, t) or bool(re.search(_ALL_OPTIONS.pattern + r".{0,60}?" + _NI + r"|" + _NI + r".{0,40}?(?:" + _ALL_OPTIONS.pattern + r")", t))
     if asked and not (asked.group(0).startswith('rul') and _US_THREAT[5].search(t)):
         return False

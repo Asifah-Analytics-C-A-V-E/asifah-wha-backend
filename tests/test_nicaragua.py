@@ -873,5 +873,18 @@ for t in ('Rosario Murillo habla de Cuba por primera vez tras los bombardeos est
 check('silence is not a word', not W.kinds('Rosario Murillo guard\xf3 silencio ante el ataque de EEUU contra el castrismo') & {'speaks', 'named'})
 check('the scan asks for news on migrants, returns and money sent home', sum('remesas' in q[0] or 'remittances' in q[0] for q in N.CONFIG['google_queries']) == 2)
 
+for t in ('Ortega dies; army protocol puts Murillo in charge', 'Murillo prepares for state funeral after Ortega dies', 'Muere Daniel Ortega; Nicaragua activa protocolo de duelo'):
+    check('a death with a protocol or a funeral still reads: %s' % t, H.handover(t) == 'died', H.handover(t))
+for t in ("Nicaraguan army prepares for Ortega's death", "Regime has protocol for Ortega's death, sources say", 'En caso de la muerte de Ortega, Murillo asumir\xeda'):
+    check('a plan for the day he dies is not a report: %s' % t, H.handover(t) is None or H._RUMOR.search(H._clean(t)), H.handover(t))
+for t, want in (('Hegseth says all military options on table for Nicaragua', True), ('Hegseth: military options on the table for Nicaragua', True), ('Hegseth: todas las opciones militares sobre la mesa para Nicaragua', True),
+                ('Senator says all military options on table for Nicaragua', False), ('Should all military options be on the table for Nicaragua?', False), ('Hegseth says all military options on table for Cuba; Nicaragua watches', False),
+                ('Rubio says no military options on the table for Nicaragua', False), ('White House: military options on the table for Venezuela, not Nicaragua', False), ('Pentagon denies military options on the table for Nicaragua', False)):
+    check('%s: %s' % ('a threat of force' if want else 'no threat of force', t), bool(H.force(H._headline({'title': t}))) is want)
+
+import spoke_wheel_reader as SW
+check('China\'s wheel has Nicaragua, because the tracker writes that line', SW.HUB_REGISTRY['china']['node_classes'].get('nicaragua') == 'resource_client')
+check('Cuba and Nicaragua stand under allies, not under rivals', [p['kind'] for p in M.PAIRS if {'cuba', 'nicaragua'} <= set(p['id'].replace('<>', '>').split('>'))] == ['patron'])
+
 print('ALL PASS' if not bad else '%d FAILED' % bad)
 sys.exit(1 if bad else 0)
