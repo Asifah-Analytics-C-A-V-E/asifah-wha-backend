@@ -492,6 +492,18 @@ def _did_it(slug, who, h, verbs):
         and not re.match(r" (?:in|by)\b", m.group('after'))
 
 
+# "US tariffs threaten jobs", "aranceles de EE.UU. amenazan empleos", "jobs threatened by tariffs": the tariffs do
+# the threatening, so it is not a new threat from Washington. A US name right after the tariffs ends the match,
+# unless it only says whose tariffs they are ("tariffs by Trump", "aranceles de EE.UU.").
+_TARIFF = r"(?:tariffs?|arancel(?:es)?|trade war|guerra comercial)"
+_TARIFFS_THREATEN = re.compile(
+    r"(?<!\w)%(t)s(?: (?:de|del|from|by|of|imposed by|que impone|que impuso) (?:los |the |president\w* |donald )*(?:%(us)s))?"
+    r"(?: (?!(?:and|y|as|while|mientras|after|tras|but|pero|when|cuando|con|%(us)s)(?!\w))[\w%%$.'\u2019-]+){0,7}"
+    r" (?<! to )(?:threaten(?:s|ing)?|threatened(?! (?:by|against|on|for|over|this|last)(?!\w))|amenazan?|amenazaron|amenazando|pose(?:s|d)? (?:\w+ )?threats?)(?!\w)"
+    r"(?! (?:de |by )?(?:%(us)s))"
+    r"|(?<!\w)(?:threatened|amenazad[oa]s?|under threat|bajo amenaza) (?:by|from|por|de) (?:[\w%%.'\u2019-]+ ){0,4}%(t)s(?!\w)" % {'t': _TARIFF, 'us': _US})
+
+
 def _event(rule, slug, h, who, country):
     """One plain sentence with who, what and where, or '' when the headline does not
     give enough. Every slot comes from this headline."""
@@ -590,6 +602,9 @@ def _event(rule, slug, h, who, country):
         # Jan 1 2027: "analysis warns" and "a threat to factories" are not Washington's words. A warning counts
         # only when the US gives it, and a tariff that is called a danger is not a new threat.
         h = re.sub(r"(?<!\w)(?:a|una?|(?:the|la) (?:first|biggest|main|primera|mayor|principal)) (?:threat|amenaza)(?: of \d{4}| de \d{4})? (?:to|for|para)(?!\w)", ' ', h)
+        h = _TARIFFS_THREATEN.sub(' ', h)
+        # "Canada threatens retaliation over US tariffs": the country speaks, not Washington.
+        h = re.sub(r"(?<! on )(?<! a )(?<!against )(?<!\w)%s (?:threatens|threatened to|amenaza)(?!\w)" % re.escape(_fold(country)), ' ', h)
         return ('The US threatened new tariffs on ' + country + ' this week.'
                 if re.search(r"(?<!\w)(?:threat|amenaz)\w*", h) or re.search(r"(?<!\w)(?:%s)(?:'s?)?\W{1,3}(?:\w+ ){0,2}(?:warn\w*|advierte\w*)" % _US, h) else '')
     if rule == 'accusation':

@@ -901,7 +901,22 @@ for t, n, want in (('Arancel del 10% de EE UU: la primera amenaza de 2027 para N
                    ('China, Russia and Iran Deepen Their Foothold in Nicaragua Ahead of New U.S. Tariffs, Analysis Warns', 'nicaragua', False), ('New US tariffs will hurt Nicaragua, economists warn', 'nicaragua', False),
                    ('Trump warns Canada of new tariffs', 'canada', True), ('White House official warns of higher tariffs on Canada', 'canada', True), ('US tariff threats hang over Canada', 'canada', True),
                    ('Trump threatens new tariffs on Nicaragua', 'nicaragua', True), ('Trump amenaza con nuevos aranceles a Nicaragua', 'nicaragua', True), ('Nueva amenaza de aranceles de Trump a Canad\xe1', 'canada', True),
-                   ('Trump threatens new tariffs on Canada', 'canada', True)):
+                   ('Trump threatens new tariffs on Canada', 'canada', True),
+                   ('US tariffs threaten jobs in Nicaragua', 'nicaragua', False),
+                   ('Aranceles de EE.UU. amenazan empleos en Nicaragua', 'nicaragua', False),
+                   ('New U.S. tariffs on Nicaragua threaten factory jobs', 'nicaragua', False),
+                   ('Los nuevos aranceles de Trump amenazan a Nicaragua', 'nicaragua', False),
+                   ('Nicaragua jobs threatened by US tariffs', 'nicaragua', False),
+                   ('Coffee growers warn US tariffs hurt Nicaragua', 'nicaragua', False),
+                   ('Nicaragua threatens to leave trade deal over US tariffs', 'nicaragua', False),
+                   ('EE.UU. amenaza a Nicaragua con nuevos aranceles', 'nicaragua', True),
+                   ('Washington warns of tariffs on Nicaragua over rights', 'nicaragua', True),
+                   ('Trump threatened tariffs, now they threaten jobs in Nicaragua', 'nicaragua', True),
+                   ('US tariffs threatened against Nicaragua over prisoners', 'nicaragua', True),
+                   ('Aranceles: Trump amenaza a Nicaragua', 'nicaragua', True),
+                   ('Aranceles con los que Trump amenaza a Nicaragua', 'nicaragua', True),
+                   ('US raises tariffs and threatens Nicaragua with more', 'nicaragua', True),
+                   ('Trump uses tariffs to threaten Nicaragua', 'nicaragua', True)):
     got = (level_reasons._find(n, {'top_articles': [{'title': t, 'source': 'X', 'url': 'https://x.example/', 'published': rows([(t, 'X')])[0]['published']}]}, 2) or {}).get('say') or ''
     check('%s tariff threat: %s' % ('a' if want else 'no', t), ('threatened new tariffs' in got) is want, got)
 STORE.clear()
