@@ -77,7 +77,8 @@ def _c(p):
 
 
 # ── who and where (the text is folded: lower case, no accents) ─────────
-_NI = r"(?:\bnicaragu\w*|\bmanagua\b|\bdaniel ortega\b|\brosario murillo\b|\bortega(?:[ -]| y | and )murillo\b|\bsandinist\w*|\bregimen (?:de )?ortega\b|\bortega(?:'s)? (?:regime|government)\b)"
+_NI = (r"(?:\bnicaragu\w*|\bmanagua\b|\bdaniel ortega\b|\brosario murillo\b|\bortega(?:[ -]| y | and )murillo\b|\bsandinist\w*|\bregimen (?:de )?ortega\b|\bortega(?:'s)? (?:regime|government)\b"
+       r"|\bortega\b(?=.*\bmurillo\b)|\bmurillo\b(?=.*\bortega\b))")      # both names in one headline mean Nicaragua
 _HERE = _c(_NI)
 _SOIL = (r"(?:\bnicaragua\b(?!'s (?:exports?|gold|coffee|goods|trade|economy|leaders?))|\bnicaraguan (?:soil|territory|ports?|waters|bases?|air ?base|airports?|capital|army|military|coast|city|town|government buildings?)\b|"
          r"\b(?:suelo|territorio|puertos?|aguas|bases?|ejercito) (?:de )?nicaragu\w+|\bmanagua\b|\bcorinto\b|\bpunta huete\b|\bbluefields\b|\bpuerto cabezas\b|\bbilwi\b|\bpuerto sandino\b)")
@@ -106,6 +107,10 @@ _SEIZE = r"(?:seiz(?:e|es|ed)|board(?:s|ed)|impound(?:s|ed)|storm(?:s|ed)|incaut
 _ON = r"(?:on|in|at|against|near|inside|into|en|contra|a|al|sobre|de)"
 _US_HIT = [
     _c(_USA + _GAP % 4 + _HITS + _FAR % 6 + _SOIL),                                     # US warplanes bomb Managua airport / EE.UU. ataca base en Nicaragua
+    _c(_USA + r"[ -](?:\w+ )?(?:war ?planes?|planes?|aircraft|jets?|bombers?|drones?|missiles?|helicopters?|gunships?|warships?|navy|marines|troops|forces|air ?strikes?|aviones|cazas|misiles?|helicopteros|buques|tropas|fuerzas)"
+       r" (?:hits?|pounds?|pounded|targets?|targeted|destroys?|destroyed|strafes?|strafed|golpe\w+|alcanz\w+|impact\w+|destruy\w+)\b" + _FAR % 3 + _SOIL),          # US warplanes hit Nicaraguan base
+    _c(r"\b(?:aviones|cazas|bombarderos|drones|misiles|helicopteros|buques|tropas|fuerzas|marines) (?:\w+ )?(?:de )?(?:los )?" + _USA
+       + r" (?:golpean?|golpearon|alcanzan?|alcanzaron|impactan?|impactaron|destruyen|destruyeron)\b" + _FAR % 3 + _SOIL),      # Aviones de EE.UU. golpean base en Nicaragua
     _c(r"\b" + _HITS + r"\b" + _GAP % 2 + _USA + _GAP % 4 + r"\b" + _ON + r"\b" + _GAP % 3 + _SOIL),      # ataque de EE.UU. en Nicaragua
     _c(_SOIL + _GAP % 3 + r"(?:hit|struck|bombed|attacked|raided|shaken|bombardead[oa]|atacad[oa]|golpead[oa])" + _GAP % 3 + r"(?:by|in|as|por|tras|en)\b" + _GAP % 2 + _USA),
     _c(_USA + _GAP % 4 + _SEIZE + _GAP % 6 + r"\b(?:in|at|en)\b" + _GAP % 3 + r"(?:nicaraguan (?:ports?|waters|soil|territory)|nicaragua|corinto|puerto cabezas|puerto sandino|bluefields|managua|(?:puertos?|aguas) (?:de )?nicaragu\w+)\b")]
@@ -135,7 +140,7 @@ _THREAT = (r"(?:threaten\w*|vows?|vowed|weighs?|weighing|considers?|considering|
 _US_THREAT = [
     _c(_OFFICIAL + r".{0,70}?\b" + _THREAT + r"\b.{0,70}?\b" + _FORCE + r"\b" + _GAP % 4 + _NI),
     _c(_OFFICIAL + r".{0,70}?\b" + _THREAT + r"\b" + _GAP % 3 + _NI + r".{0,40}?\b(?:with|con)\b.{0,30}?\b" + _FORCE + r"\b"),
-    _c(r"\b(?:all|every) (?:the )?options?\b.{0,30}\b(?:on the table|open)\b|\btodas las opciones\b.{0,30}\b(?:sobre la mesa|en la mesa|abiertas)\b"),
+    _c(r"\b(?:(?:all|every) (?:of )?(?:the |our )?(?:military )?|military )options?\b.{0,30}\b(?:on (?:the )?table|open)\b|\b(?:todas las opciones(?: militares)?|opciones militares|opcion militar)\b.{0,30}\b(?:sobre la mesa|en la mesa|abiertas?)\b"),
     _c(r"(?:\btrump\b|\bhegseth\b|\brubio\b|\bwhite house\b|\bcasa blanca\b)[^;]{0,60}?" + _NI + r"[^;,]{0,20}?\b(?:is |could be |may be |will be |es |sera |podria ser )?(?:next|el siguiente|la siguiente|el proximo|la proxima)\b"),
     _c(_OFFICIAL + r".{0,60}?\b" + _FORCE + r"\b" + _GAP % 4 + _NI + r".{0,40}\b(?:on the table|an option|possible|sobre la mesa|una opcion|posible)\b"),
     _c(_OFFICIAL + r".{0,60}?\b(?:not|no|refuses? to|se niega a|sin) (?:rul(?:e|es|ing) out|descarta\w*)\b.{0,50}?\b" + _FORCE + r"\b" + _GAP % 4 + _NI)]
@@ -143,7 +148,7 @@ _YOU_NEXT = _c(_OFFICIAL + r"[^;]{0,40}?\b(?:warns?|warned|tells?|told|says? to|
 _NO_THREAT = _c(
     r"\b(?:senator\w*|senador\w*|sen\.|rep\.|lawmakers?|congress\w*|congresist\w*|legislador\w*|republican\w*|scott|salazar|gimenez|cruz|graham|former|ex ?-?(?:embajador|ambassador|funcionario|presidente)|expert\w*|analyst\w*|analista\w*|expertos?|"
     r"opposition|oposicion|opositor\w*|exile\w*|exiliad\w*|no plans?|no military|no (?:air ?|drone |more )?(?:strikes?|attacks?|invasion|force|ataques?)|sin planes|rul(?:es|ed|ing) out|off the table|tariffs?|arancel\w*|sanctions?|sanciones|visas?|trade|"
-    r"task force|air force one|police force|fuerza laboral|workforce|what|how|why|could trump|que pasaria|por que|como)\b|\?|\b(?:anniversar\w*|1[89]\d\d|20[01]\d|202[0-5])\b")
+    r"task force|air force one|police force|fuerza laboral|workforce|seen as|viewed as|vist[oa]s? como|pressure (?:target|campaign)|blanco de presion|what|how|why|could trump|que pasaria|por que|como)\b|\?|\b(?:anniversar\w*|1[89]\d\d|20[01]\d|202[0-5])\b")
 _ALL_OPTIONS = _US_THREAT[2]
 
 # ── power at home ───────────────────────────────────────────────────────
@@ -236,6 +241,9 @@ _DIED = [_c(_ORT + r"(?:,[^,]{2,60},)? (?:" + _DIES + r")\b(?! (?:man|end|heat|c
 _LEFT = [_c(_ORT + r"(?:,[^,]{2,60},)? (?:" + _OUT + r")\b"), _c(r"\b(?:renuncia|dimite|renuncio) (?:el )?(?:presidente |dictador )?(?:daniel )?ortega\b"),
          _c(r"\bmurillo\b.{0,25}?\b(?:takes? over as (?:sole )?president|sworn in as (?:sole )?president|becomes sole president|asume (?:sola )?(?:la presidencia|el poder|como (?:unica )?presidenta)|queda sola en el poder|es juramentada)\b")]
 _NOT_ORTEGA = _c(r"\b(?:humberto|amancio|jose|jesus|juan|luis|carlos|maria|camilo|laureano|rafael|general) ortega\b|\bortega (?:smith|y gasset|cano|lara)\b|\b(?:brother|hermano|hijo|son|daughter|hija|aide|ally|asesor|guard|escolta|nephew|sobrino) (?:of|de|del)\b")
+# A plan for the day that he dies is not a report that he died.
+_WHEN_HE_DIES = _c(r"\b(?:eventual|futur[oa]|future|possible|posible|hypothetical|hipotetic[oa]) (?:muerte|fallecimiento|death|passing)\b|"
+                   r"\b(?:en caso de|in case of|in the event of|prepar\w+ (?:for|para)|protocol\w* (?:for|para|ante|por)|plans? for|planes para) (?:que |la |el |the |a |su |his |ortega's )?(?:\w+ ){0,1}(?:muerte|fallecimiento|death|passing|muera|fallezca)\b")
 _RUMOR = _c(r"\?|\b(?:rumou?r\w*|unconfirmed|sin confirmar|reported(?:ly)?|speculat\w*|especula\w*|if|si|when|cuando|after ortega|tras ortega|post-?ortega|would|could|may|might|podria\w*|habria\w*|supuest\w*|claims?|circulat\w*|circulan?|what|que pasaria|sucesion|succession|near death|al borde|scenario\w*|escenario\w*)\b")
 _OFFICIAL_WORD = _c(r"\b(?:murillo|government|gobierno|official(?:ly)?|oficial(?:mente)?|state (?:media|tv|television)|el 19|vice ?president|army|ejercito)\b.{0,40}\b(?:confirm\w*|announc\w*|anunci\w*|informa\w*|comunica\w*|says?|dice)\b|\b(?:confirm\w*|announc\w*|anunci\w*) (?:by |por |el |la |de )?(?:murillo|gobierno|government)\b")
 AGENCIES = {'reuters': r"\breuters\b", 'ap': r"\bassociated press\b|\bap\b|\bap news\b|apnews", 'afp': r"\bafp\b|agence france", 'efe': r"\befe\b|agencia efe|swissinfo"}
@@ -244,6 +252,23 @@ AGENCIES = {'reuters': r"\breuters\b", 'ap': r"\bassociated press\b|\bap\b|\bap 
 def _clean(title):
     t = fold(title)
     return re.sub(r"[\"\u201c\u201d\u00ab\u00bb]", '', t)
+
+
+# "Trump strikes two of Nicaragua's allies" is a strike on another country.
+_FRIENDS = r"(?:all(?:y|ies)|friends?|partners?|patrons?|backers?|neighbou?rs?)"
+_ITS_FRIENDS = _c(r"\b(?:nicaragua|managua|ortega|murillo)(?:['\u2019]s|s['\u2019])? (?:(?:two|three|other|last|closest|close|old|key|main|top|only|remaining|biggest|former|regional|leftist|communist|best|northern|southern) ){0,3}" + _FRIENDS + r"\b|"
+                  r"\b" + _FRIENDS + r" of (?:nicaragua|managua|ortega|murillo)\b|"
+                  r"\b(?:aliad[oa]s?|soci[oa]s?|amig[oa]s?|vecin[oa]s?) (?:\w+ )?de (?:nicaragua|managua|ortega|murillo)\b")
+
+
+def _not_friends(t):
+    return _ITS_FRIENDS.sub(' cuba ', t)
+
+
+def _social(a):
+    """Social media, also when Google News lists the post."""
+    import banner_gate
+    return banner_gate.is_social(a) or bool(re.search(r"\b(?:instagram|facebook|tiktok|youtube|threads|x\.com|twitter)\b", fold('%s %s' % (a.get('source') or '', a.get('outlet') or ''))))
 
 
 # ── an act and its reaction in one headline ─────────────────────────────
@@ -355,7 +380,7 @@ def _event(t):
 @_by_clause
 def us_strike(title):
     """A US strike, raid or seizure on Nicaraguan soil or in its ports."""
-    t = _clean(title)
+    t = _not_friends(_clean(title))
     if not re.search(_SOIL, t) or _HEDGE.search(t) or _DENY.search(t) or _NOT_HIT.search(t):
         return False
     if _ITS_TOLL.search(t) or _ITS_ANSWER.search(t):
@@ -368,13 +393,13 @@ def us_strike(title):
 @_by_clause
 def force(title):
     """A US official threatens force in Nicaragua, by name."""
-    t = _clean(title).replace('\u2019', "'")
+    t = _not_friends(_clean(title)).replace('\u2019', "'")
     if _YOU_NEXT.search(t) and not _NO_THREAT.search(t):
         return True
     if not _HERE.search(t) or _OTHER_SPEAKS.search(t):
         return False
     asked = _NO_THREAT.search(t)
-    if _ALL_OPTIONS.search(t) and re.search(_OFFICIAL, t) and not re.search(r"\?|\b(?:senat\w*|senador\w*|scott|salazar|expert\w*|analist\w*|opposition|oposicion|exile\w*|exiliad\w*|202[0-5])\b", t):
+    if _ALL_OPTIONS.search(t) and re.search(_OFFICIAL, t) and not re.search(r"\b(?:no|not|never|den(?:y|ies|ied)|nieg\w+|nego|desmient\w+|ningun\w*)\b(?! (?:rul|descart))", t) and not re.search(r"\?|\b(?:senat\w*|senador\w*|scott|salazar|expert\w*|analist\w*|opposition|oposicion|exile\w*|exiliad\w*|202[0-5])\b", t):
         return not re.search(_ELSE, t) or bool(re.search(_ALL_OPTIONS.pattern + r".{0,60}?" + _NI + r"|" + _NI + r".{0,40}?(?:" + _ALL_OPTIONS.pattern + r")", t))
     if asked and not (asked.group(0).startswith('rul') and _US_THREAT[5].search(t)):
         return False
@@ -416,7 +441,7 @@ def fallen(title):
 
 @_by_clause
 def ground(title):
-    t = _clean(title)
+    t = _not_friends(_clean(title))
     return _event(t) and any(rx.search(t) for rx in _GROUND) and not (_NOT_HIT.search(t) or re.search(r"\bcosta rica\b|\bhonduras\b", t))
 
 
@@ -486,7 +511,7 @@ def trade(title):
 
 @_by_clause
 def bases(title):
-    t = _clean(title)
+    t = _not_friends(_clean(title))
     return _event(t) and all(re.search(rx, t) for rx in (_POWERS, _SENDS, _WARGEAR)) and not _NOT_BASE.search(t)
 
 
@@ -521,7 +546,7 @@ def _act_of_exit(title):
 def handover(title):
     """'died', 'out' or None. What the headline says, before any check of who says it."""
     t = _clean(title)
-    if not _HERE.search(t) or _NOT_ORTEGA.search(t) or _DENY.search(_act_of_exit(title)) or re.search(r"\b(?:202[0-5]|20[01]\d|19\d\d|anniversar\w*|aniversario)\b", t):
+    if not _HERE.search(t) or _NOT_ORTEGA.search(t) or _WHEN_HE_DIES.search(t) or _DENY.search(_act_of_exit(title)) or re.search(r"\b(?:202[0-5]|20[01]\d|19\d\d|anniversar\w*|aniversario)\b", t):
         return None
     return 'died' if any(rx.search(t) for rx in _DIED) else 'out' if any(rx.search(t) for rx in _LEFT) else None
 
@@ -532,7 +557,7 @@ def sure_handover(items, now):
     import banner_gate
     found, official, rooms, rumor = {}, [], {}, []
     for a in items or []:
-        if not isinstance(a, dict) or banner_gate.is_social(a) or not banner_gate.is_fresh(a, WINDOW_HOURS, now):
+        if not isinstance(a, dict) or _social(a) or not banner_gate.is_fresh(a, WINDOW_HOURS, now):
             continue
         t = _headline(a)
         kind = handover(t)
@@ -623,7 +648,7 @@ def read(articles):
     import banner_gate
     out = {k: [] for k in _READERS}
     for a in articles or []:
-        if not isinstance(a, dict) or banner_gate.is_social(a):
+        if not isinstance(a, dict) or _social(a):
             continue
         t = _headline(a)
         for k, fn in _READERS.items():
