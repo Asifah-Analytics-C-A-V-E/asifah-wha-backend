@@ -9,6 +9,5 @@ telethon==1.36.0
 # telegram_public.py (no-login backup reader)
 beautifulsoup4==4.12.3
 feedparser
-curl_cffi>=0.7.0
 # Dec 19 2026 -- Article Reader (full-article lede + dead-feed finder). Pulls lxml.
 trafilatura==2.0.0

@@ -98,17 +98,6 @@ from market_day_change import previous_close as _previous_close
 import us_ripples as _ripples
 import us_casualties as _casualties
 
-# curl_cffi: TLS/JA3 fingerprint impersonation for sites that detect requests-library
-# at the network layer (Cloudflare bot detection). v1.5.0 (May 29 2026).
-# Falls back gracefully if not installed — we capture the import error.
-try:
-    from curl_cffi import requests as curl_requests
-    CURL_CFFI_AVAILABLE = True
-except ImportError:
-    curl_requests = None
-    CURL_CFFI_AVAILABLE = False
-    print("[US Stability] WARNING: curl_cffi not installed — TLS impersonation unavailable")
-
 # ════════════════════════════════════════════════════════════
 # SOCIAL SIGNAL COLLECTORS (v1.1.0 — May 2026)
 # ════════════════════════════════════════════════════════════
@@ -704,9 +693,8 @@ CYBER_INFRA_KEYWORDS = {
 #
 # FIX STRATEGY:
 #   1. Drop Reuters (killed RSS), Univision/Telemundo (URLs dead)
-#   2. Use browser User-Agent in _fetch_rss to bypass bot blocks
-#   3. Replace dead URLs with current working ones
-#   4. Add known-good US news RSS feeds (PBS NewsHour, ProPublica, Atlantic)
+#   2. Replace dead URLs with current working ones
+#   3. Add known-good US news RSS feeds (PBS NewsHour, ProPublica, Atlantic)
 US_STABILITY_RSS = [
     # ── Tier 1: Known working from production logs ──
     ('NPR National',     'https://feeds.npr.org/1003/rss.xml'),
@@ -716,13 +704,13 @@ US_STABILITY_RSS = [
     ('CNN Politics',     'http://rss.cnn.com/rss/cnn_allpolitics.rss'),
 
     # ── Tier 2: Worked in audit when given browser UA (need UA fix in _fetch_rss) ──
-    ('Politico',         'https://www.politico.com/rss/politicopicks.xml'),
+    # Jan 1 2027: Politico, FEMA News and Guardian US refuse this server (HTTP 403), so they
+    # are out. A refusal stands: _fetch_rss no longer asks again under another browser's name.
     ('Just Security',    'https://www.justsecurity.org/feed/'),
     # Lawfare: swapped to Substack mirror May 29 2026 — main site
     # lawfaremedia.org/feed.xml was 403-blocking even with curl_cffi TLS impersonation.
     # Substack feed is publicly designed for syndication and has different network path.
     ('Lawfare',          'https://lawfare.substack.com/feed'),
-    ('FEMA News',        'https://www.fema.gov/about/news-multimedia/rss'),
     ('Axios',            'https://api.axios.com/feed/'),
     # AP US removed May 27 2026 — feeds.apnews.com host no longer resolving.
     # Replacement: ABC News + USA Today politics feeds.
@@ -738,7 +726,6 @@ US_STABILITY_RSS = [
     ('ABC News Politics','https://abcnews.go.com/abcnews/politicsheadlines'),
     ('USA Today Politics','https://rssfeeds.usatoday.com/UsatodaycomWashington-TopStories'),
     ('Reuters Top News (rss.app proxy)','https://rss.app/feeds/V8FCFmJyjQX4FmCx.xml'),
-    ('Guardian US',      'https://www.theguardian.com/us-news/rss'),
     ('BBC US & Canada',  'https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml'),
 
     # ── Tier 5: Substack feeds (May 29 2026) — bot-detection-resistant by design ──
@@ -785,14 +772,8 @@ US_STATES = {
 def _fetch_rss(name, url, max_items=15):
     """Fetch RSS feed and return list of {title, link, published, source}.
 
-    v1.5.0 (May 29 2026): THREE retry tiers for escalating bot detection:
-      1. requests + Chrome 130 + Client Hints (fast, works for most)
-      2. requests + Firefox UA fallback (defeats Chrome-specific rules)
-      3. curl_cffi + TLS/JA3 fingerprint impersonation (defeats Cloudflare
-         at network layer — catches sites that detect requests-library
-         regardless of headers).
-    Tier 3 added because Cloudflare escalated to TLS-fingerprint-based
-    detection ~May 2026, defeating header-only approaches.
+    One request. A site that refuses it is left alone until the next scan: the two
+    retries that posed as other browsers (v1.5.0, May 29 2026) went on Jan 1 2027.
     """
     # Complete Chrome 130 / Windows 11 browser fingerprint with Client Hints.
     # This is what a real Chrome browser sends on every request.
@@ -826,50 +807,6 @@ def _fetch_rss(name, url, max_items=15):
     try:
         resp = requests.get(url, timeout=DEFAULT_TIMEOUT, headers=headers,
                             allow_redirects=True)
-        # ── Tier 2: Firefox UA fallback on 403 ──
-        if resp.status_code == 403:
-            print(f"[US Stability RSS] {name}: HTTP 403 — retrying with Firefox UA")
-            firefox_headers = {
-                'User-Agent': ('Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:130.0) '
-                               'Gecko/20100101 Firefox/130.0'),
-                'Accept': ('text/html,application/xhtml+xml,application/xml;q=0.9,'
-                           'image/avif,image/webp,*/*;q=0.8'),
-                'Accept-Language': 'en-US,en;q=0.5',
-                'Accept-Encoding': 'gzip, deflate, br',
-                'DNT': '1',
-                'Upgrade-Insecure-Requests': '1',
-                'Sec-Fetch-Dest': 'document',
-                'Sec-Fetch-Mode': 'navigate',
-                'Sec-Fetch-Site': 'none',
-                'Sec-Fetch-User': '?1',
-                'Referer': 'https://duckduckgo.com/',
-            }
-            time.sleep(1.2)
-            resp = requests.get(url, timeout=DEFAULT_TIMEOUT, headers=firefox_headers,
-                                allow_redirects=True)
-        # ── Tier 3: curl_cffi with TLS fingerprint impersonation ──
-        # Triggers on persistent 403 (both tiers failed) OR on the "not well-formed"
-        # XML parse failures that mean Cloudflare returned an HTML challenge page.
-        if resp.status_code == 403 and CURL_CFFI_AVAILABLE:
-            print(f"[US Stability RSS] {name}: HTTP 403 — retrying with curl_cffi TLS impersonation")
-            try:
-                time.sleep(0.8)
-                cc_resp = curl_requests.get(url, impersonate='chrome',
-                                            timeout=DEFAULT_TIMEOUT,
-                                            allow_redirects=True)
-                if cc_resp.status_code == 200:
-                    # Repackage curl_cffi response for downstream XML parser
-                    class _CCWrapper:
-                        def __init__(self, cc):
-                            self.status_code = cc.status_code
-                            self.content = cc.content
-                            self.text = cc.text
-                    resp = _CCWrapper(cc_resp)
-                    print(f"[US Stability RSS] {name}: ✅ curl_cffi rescued (TLS impersonation)")
-                else:
-                    print(f"[US Stability RSS] {name}: curl_cffi also got HTTP {cc_resp.status_code}")
-            except Exception as cc_err:
-                print(f"[US Stability RSS] {name}: curl_cffi error {str(cc_err)[:100]}")
         if resp.status_code != 200:
             print(f"[US Stability RSS] {name}: HTTP {resp.status_code}")
             return []
