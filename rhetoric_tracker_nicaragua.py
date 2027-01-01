@@ -577,7 +577,7 @@ CONFIG = {
          'Washington keeps a national emergency, tariffs and sanctions on Nicaragua, and it asks Managua to free its prisoners. It struck Cuba in December 2026 and took Venezuela\'s leader in January 2026.'),
         ('china', 'china_nicaragua', 'strategic_foothold',
          'Chinese firms hold mining land and build the airport at Punta Huete. Beijing gains a friend close to Panama. Managua gains money that comes with no questions about prisoners.'),
-        ('russia', 'russia_nicaragua', 'expeditionary_client',
+        ('russia', 'russia_nicaragua', 'hemispheric_foothold',
          'Moscow admits military advisers in Nicaragua and trains its police. It is Russia\'s foothold closest to Panama, and Washington\'s main argument against Managua.'),
     ],
     'spoke_options': {

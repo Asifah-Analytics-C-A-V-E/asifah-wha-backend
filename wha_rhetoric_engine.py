@@ -1017,7 +1017,8 @@ class CountryRhetoricTracker:
                 rest = level_gate.explain(self.slug, held['floor'], name=self.name, floor_note=held.get('reason', ''))
                 if held.get('act'):
                     says = rest['sentence'].replace(' It stays at L%d or above because ' % held['floor'], " It's at L%d because " % held['floor'])
-                    result['level_explainer'] = dict(result.get('level_explainer') or {}, sentence=says)
+                    item = held['act'].get('item') or {}                # the headline beside the sentence is the act's own
+                    result['level_explainer'] = dict(result.get('level_explainer') or {}, sentence=says, **({'headline': item['title'], 'outlet': item.get('outlet', '')} if item.get('title') else {}))
                 else:
                     result['level_explainer'] = dict(result.get('level_explainer') or {}, sentence=rest['sentence'], headline='', outlet='')
             # Threats aimed at the country (SCORING_NOTES.md): a flag first, and L3 at most from a pattern.

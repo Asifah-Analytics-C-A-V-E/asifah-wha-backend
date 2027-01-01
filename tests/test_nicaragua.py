@@ -223,6 +223,8 @@ print('     ', r['level_explainer']['sentence'], '|', r['extras']['succession'][
 STORE.clear()
 r = scan(rows([('Murillo anuncia la muerte de Daniel Ortega en Nicaragua', 'Infobae'), ('Nicaragua government confirms death of Daniel Ortega', 'BBC')]))
 check('an official word in two outlets counts', bool(r['level_hold']['handover']), r['level_hold'])
+r = scan(spread(WEEK) + rows(PAIRS['contested']))
+check('the headline beside the level is the event, not the loudest story', r['level_explainer']['headline'] in [t for t, _ in PAIRS['contested']], r['level_explainer'])
 r = scan(rows(PAIRS['contested'] + [('Muere Daniel Ortega, presidente de Nicaragua', 'EFE')]))
 check('contested after the handover: L3, step 4', r['theatre_level'] == 3 and r['extras']['succession']['step'] == 4, (r['theatre_level'], r['extras']['succession']['step']))
 r = scan(rows(PAIRS['shooting']))
