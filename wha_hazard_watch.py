@@ -43,6 +43,7 @@ ENDPOINTS
 COPYRIGHT (c) 2025-2026 Asifah Analytics. All rights reserved.
 """
 
+import html
 import os
 import re
 import json
@@ -253,7 +254,7 @@ def _tag(item, name):
         return ''
     v = m.group(1).strip()
     v = re.sub(r'^<!\[CDATA\[(.*)\]\]>$', r'\1', v, flags=re.DOTALL)
-    return re.sub(r'<[^>]+>', ' ', v).strip()
+    return html.unescape(re.sub(r'<[^>]+>', ' ', v)).strip()   # '&amp;' in a link broke the GDACS report page
 
 
 def parse_gdacs(text, aliases):

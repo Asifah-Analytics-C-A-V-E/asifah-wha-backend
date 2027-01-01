@@ -854,7 +854,7 @@ def _held_line(raw, level):
     gate, hold = _safe_dict(raw.get('level_gate')), _safe_dict(raw.get('level_hold'))
     if not hold.get('line') or hold.get('floor') != level:
         return ''
-    return hold['line'] if level >= 4 or gate.get('floor_applied') else ''
+    return hold.get('rest_line') or (hold['line'] if level >= 4 or gate.get('floor_applied') else '')
 
 
 def _level_reason(theatre, data):

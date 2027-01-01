@@ -127,11 +127,6 @@ _YEARS = r"\banniversar\w*|\baniversario\b|\b(?:19\d\d|20[01]\d|202[0-5])\b"
 _US_WORDS = ['estados unidos', 'eeuu', 'ee.uu.', 'ee. uu.', 'ee uu', 'united states', 'u.s.', 'us', 'washington', 'trump', 'rubio', 'pentagon', 'pentagono', 'casa blanca', 'white house', 'estadounidense', 'american',
              'southcom', 'comando sur', 'departamento de estado', 'state department']
 
-_MOVING = ['migracion', 'migraciones', 'migratorio', 'migratoria', 'migratorios', 'migratorias', 'migrante', 'migrantes', 'emigrar', 'emigracion', 'emigrantes', 'inmigracion', 'inmigrante', 'inmigrantes',
-           'migration', 'migrant', 'migrants', 'immigration', 'immigrant', 'immigrants', 'deportado', 'deportada', 'deportados', 'deportadas', 'deportacion', 'deportaciones', 'deportar', 'deporta', 'deportan',
-           'deport', 'deports', 'deported', 'deporting', 'deportation', 'deportations', 'deportee', 'deportees', 'repatriados', 'repatriacion', 'repatriated', 'retornado', 'retornados', 'returnee', 'returnees',
-           'remesa', 'remesas', 'remittance', 'remittances', 'tps', 'estatus de proteccion temporal', 'temporary protected status', 'parole', 'parole humanitario', 'humanitarian parole', 'asilo', 'asylum', 'solicitantes de asilo', 'refugio',
-           'refugiado', 'refugiados', 'refugee', 'refugees', 'caravana', 'caravan', 'frontera', 'border']
 
 ACTORS = {
     'rulers': {
@@ -304,10 +299,7 @@ ACTORS = {
     },
     'migration': dict(migration_actor('nicaragua', 'Nicaragua', flag='🧳', demonyms=['nicaraguenses', 'nicaraguans'],
                                  extra_keywords=['refugiados', 'refugees', 'visa', 'visas', 'parole', 'vuelos charter', 'charter flights', 'diaspora'], baseline=6),
-                      role='People who leave, people who are sent back, people who pass through Managua, and the money that families send home',
-                      # Jan 1 2027: the shared gate lists word stems ('migra', 'deport'), but the engine matches whole words,
-                      # so stories on deportations and remittances never counted. This list spells the words out.
-                      requires_any=_MOVING),
+                      role='People who leave, people who are sent back, people who pass through Managua, and the money that families send home'),
     'economy': {
         'name': 'Gold, Trade & Money', 'flag': '🪙', 'icon': '🏦', 'vector': 'economy',
         'role': 'Gold, coffee, beef and clothing exports, most of them to the United States, and Chinese mining concessions',
@@ -384,9 +376,9 @@ MEANINGS = {
         'not_implied': 'A demand to free prisoners is not a threat of force. Officials who speak of "options" are one step closer.',
     },
     'cuba': {
-        'plain': ('Cuba is Managua\'s last close friend. When the United States struck Cuba on December 28, 2026, Managua said nothing that day. Its text of December 29 blamed "offensive and aggressive powers" and named nobody.'),
-        'global': 'If Cuba\'s government falls, Managua loses its model, its advisers and its company.',
-        'not_implied': 'A message of support is not help. Managua sent words, and it kept them careful.',
+        'plain': ('Cuba is Managua\'s last close friend. When the United States struck Cuba on December 28, 2026, Managua said nothing that day. Its text of December 29 blamed "offensive and aggressive powers" and named nobody. On December 31 US intelligence chiefs wrote to Congress that the two "almost certainly" widened their security ties in 2026, drones included. That is a US claim.'),
+        'global': 'If Cuba\'s government falls, Managua loses its model, its advisers and its company. Washington gave drones in Cuba as a reason for its strike there, so the same claim about Nicaragua matters.',
+        'not_implied': 'A message of support is not help. A US report about drones is not a threat of force.',
     },
     'venezuela': {
         'plain': 'Venezuela paid for much of Ortega\'s rule with cheap oil. That ended, and since January 2026 Caracas works with Washington.',

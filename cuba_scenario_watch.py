@@ -455,7 +455,8 @@ REFERENCE = {
         {'date': 'Dec 21 2026 check', 'text': 'Since the Jan 3 2026 raid Caracas works with Washington and Venezuelan oil to Cuba stopped. No December statement by the Rodríguez government on a Cuba operation found.', 'source': 'Reuters; New York Times (background)'},
     ],
     'nicaragua': [
-        {'date': 'Feb 2026', 'text': 'Nicaragua ended visa-free entry for Cubans. No December statement on a Cuba operation found.', 'source': 'El País'},
+        {'date': 'Dec 29 2026', 'text': 'One day after the US strike, an unsigned text from Managua stood with Cuba. It blamed "offensive and aggressive powers" and did not name the United States.', 'source': 'Infobae'},
+        {'date': 'Feb 2026', 'text': 'Nicaragua ended visa-free entry for Cubans.', 'source': 'El País'},
     ],
     'iran': [
         {'date': 'Dec 21 2026 check', 'text': 'No December statement found. The US case against Havana cites Iranian and Russian attack drones in Cuba (Axios, May 2026); Cuba calls it a pretext.', 'source': 'Axios; BBC'},

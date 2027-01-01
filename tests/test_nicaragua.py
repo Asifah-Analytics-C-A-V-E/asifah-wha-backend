@@ -896,5 +896,50 @@ STORE.clear()
 r = scan(spread([(t + ' (%d)' % i, o) for i in range(6) for t, o in moving]))
 check('a busy week of migration news alone stays at L2', r['theatre_level'] == 2, r['theatre_level'])
 
+print('THE LANDING CARD AND THE ALERT LINK')
+for t, n, want in (('Arancel del 10% de EE UU: la primera amenaza de 2027 para Nicaragua', 'nicaragua', False), ('US tariffs are a threat to Nicaraguan factories', 'nicaragua', False),
+                   ('China, Russia and Iran Deepen Their Foothold in Nicaragua Ahead of New U.S. Tariffs, Analysis Warns', 'nicaragua', False), ('New US tariffs will hurt Nicaragua, economists warn', 'nicaragua', False),
+                   ('Trump warns Canada of new tariffs', 'canada', True), ('White House official warns of higher tariffs on Canada', 'canada', True), ('US tariff threats hang over Canada', 'canada', True),
+                   ('Trump threatens new tariffs on Nicaragua', 'nicaragua', True), ('Trump amenaza con nuevos aranceles a Nicaragua', 'nicaragua', True), ('Nueva amenaza de aranceles de Trump a Canad\xe1', 'canada', True),
+                   ('Trump threatens new tariffs on Canada', 'canada', True),
+                   ('US tariffs threaten jobs in Nicaragua', 'nicaragua', False),
+                   ('Aranceles de EE.UU. amenazan empleos en Nicaragua', 'nicaragua', False),
+                   ('New U.S. tariffs on Nicaragua threaten factory jobs', 'nicaragua', False),
+                   ('Los nuevos aranceles de Trump amenazan a Nicaragua', 'nicaragua', False),
+                   ('Nicaragua jobs threatened by US tariffs', 'nicaragua', False),
+                   ('Coffee growers warn US tariffs hurt Nicaragua', 'nicaragua', False),
+                   ('Nicaragua threatens to leave trade deal over US tariffs', 'nicaragua', False),
+                   ('EE.UU. amenaza a Nicaragua con nuevos aranceles', 'nicaragua', True),
+                   ('Washington warns of tariffs on Nicaragua over rights', 'nicaragua', True),
+                   ('Trump threatened tariffs, now they threaten jobs in Nicaragua', 'nicaragua', True),
+                   ('US tariffs threatened against Nicaragua over prisoners', 'nicaragua', True),
+                   ('Aranceles: Trump amenaza a Nicaragua', 'nicaragua', True),
+                   ('Aranceles con los que Trump amenaza a Nicaragua', 'nicaragua', True),
+                   ('US raises tariffs and threatens Nicaragua with more', 'nicaragua', True),
+                   ('Trump uses tariffs to threaten Nicaragua', 'nicaragua', True)):
+    got = (level_reasons._find(n, {'top_articles': [{'title': t, 'source': 'X', 'url': 'https://x.example/', 'published': rows([(t, 'X')])[0]['published']}]}, 2) or {}).get('say') or ''
+    check('%s tariff threat: %s' % ('a' if want else 'no', t), ('threatened new tariffs' in got) is want, got)
+STORE.clear()
+r = scan(spread(WEEK))
+why = B._level_reason('nicaragua', {'levels': {'threat': 2}, 'raw': r})
+check('the landing card says first why Nicaragua rests at L2', why['reason'].startswith('The level rests at L2, because the US emergency measures and tariffs still stand, and it is not settled who rules after Daniel Ortega.'), why['reason'])
+STORE.clear()
+r = scan(rows(PAIRS['strike']))
+why = B._level_reason('nicaragua', {'levels': {'threat': r['theatre_level']}, 'raw': r})
+check('a strike is the reason at L4, not the resting line', r['theatre_level'] == 4 and 'rests at L2' not in why['reason'], why['reason'])
+import wha_hazard_watch as HZ
+check('the link of a GDACS alert opens its report', HZ._tag('<link>https://www.gdacs.org/report.aspx?eventtype=DR&amp;eventid=1</link>', 'link') == 'https://www.gdacs.org/report.aspx?eventtype=DR&eventid=1')
+
+print('THE US REPORT ABOUT DRONES')
+DRONES = [('Cuba, Nicaragua depending on China for drone systems, US intelligence says', 'Reuters'), ('Cuba y Nicaragua reforzaron su cooperaci\xf3n militar en drones, seg\xfan la inteligencia de EE.UU.', 'CiberCuba'),
+          ('Nicaragua and Cuba widened military ties to defend against a possible US strike, intelligence chiefs say', 'CBS News'), ('Inteligencia de EEUU: Nicaragua y Cuba se preparan ante un posible ataque de Estados Unidos', 'Infobae'),
+          ('Nicaragua desarrolla drones con ayuda de China, alerta inteligencia de EE.UU.', 'La Prensa')]
+STORE.clear()
+r = scan(rows(DRONES))
+check('a US report on drones is news, not a threat of force: L2', r['theatre_level'] == 2, r['theatre_level'])
+check('it lights no red line', [l['label'] for l in r['red_lines'] if l['status'] != 'WATCHING'] == [], [(l['label'], l['status']) for l in r['red_lines'] if l['status'] != 'WATCHING'])
+import cuba_scenario_watch as CS
+check('the Cuba page knows what Managua said on December 29', any(x['date'] == 'Dec 29 2026' for d in vars(CS).values() if isinstance(d, dict) and isinstance(d.get('nicaragua'), list) for x in d['nicaragua']))
+
 print('ALL PASS' if not bad else '%d FAILED' % bad)
 sys.exit(1 if bad else 0)
