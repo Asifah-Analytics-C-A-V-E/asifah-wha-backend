@@ -812,6 +812,8 @@ def state(articles, redis_get, redis_set, now=None):
             if info['handover']:
                 out['reason'] = 'Daniel Ortega no longer rules, Rosario Murillo does, and the US measures still stand'
             info.update(relief=relief_since.isoformat() if relief_since else None, freed=freed_since.isoformat() if freed_since else None)
+            # The regional page and the landing card say this first: the week's news does not explain a resting level.
+            info['rest_line'] = 'The level rests at L2, because %s.' % out['reason']
             info['line'] = 'The level rests at L2. It can fall to L1 when the US lifts its tariffs or its emergency, the political prisoners are free, and 30 quiet days pass.'
         return out
     except Exception as e:

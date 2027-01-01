@@ -587,6 +587,8 @@ def _event(rule, slug, h, who, country):
             return 'The US put sanctions on people or companies tied to ' + country + ' this week.'
         return ''
     if rule == 'us_tariffs':
+        # Jan 1 2027: "the first threat of 2027 for Nicaragua" calls a tariff a danger. Nobody threatened a new one.
+        h = re.sub(r"(?<!\w)(?:a|una?|(?:the|la) (?:first|biggest|main|primera|mayor|principal)) (?:threat|amenaza)(?: of \d{4}| de \d{4})? (?:to|for|para)(?!\w)", ' ', h)
         return 'The US threatened new tariffs on ' + country + ' this week.' if re.search(r"threat\w*|amenaz\w*|warn\w*", h) else ''
     if rule == 'accusation':
         lead = _LEADER.get(slug)

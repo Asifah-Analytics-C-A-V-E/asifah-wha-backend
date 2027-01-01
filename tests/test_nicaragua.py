@@ -896,5 +896,22 @@ STORE.clear()
 r = scan(spread([(t + ' (%d)' % i, o) for i in range(6) for t, o in moving]))
 check('a busy week of migration news alone stays at L2', r['theatre_level'] == 2, r['theatre_level'])
 
+print('THE LANDING CARD AND THE ALERT LINK')
+for t, n, want in (('Arancel del 10% de EE UU: la primera amenaza de 2027 para Nicaragua', 'nicaragua', False), ('US tariffs are a threat to Nicaraguan factories', 'nicaragua', False),
+                   ('Trump threatens new tariffs on Nicaragua', 'nicaragua', True), ('Trump amenaza con nuevos aranceles a Nicaragua', 'nicaragua', True), ('Nueva amenaza de aranceles de Trump a Canad\xe1', 'canada', True),
+                   ('Trump threatens new tariffs on Canada', 'canada', True)):
+    got = (level_reasons._find(n, {'top_articles': [{'title': t, 'source': 'X', 'url': 'https://x.example/', 'published': rows([(t, 'X')])[0]['published']}]}, 2) or {}).get('say') or ''
+    check('%s tariff threat: %s' % ('a' if want else 'no', t), ('threatened new tariffs' in got) is want, got)
+STORE.clear()
+r = scan(spread(WEEK))
+why = B._level_reason('nicaragua', {'levels': {'threat': 2}, 'raw': r})
+check('the landing card says first why Nicaragua rests at L2', why['reason'].startswith('The level rests at L2, because the US emergency measures and tariffs still stand, and it is not settled who rules after Daniel Ortega.'), why['reason'])
+STORE.clear()
+r = scan(rows(PAIRS['strike']))
+why = B._level_reason('nicaragua', {'levels': {'threat': r['theatre_level']}, 'raw': r})
+check('a strike is the reason at L4, not the resting line', r['theatre_level'] == 4 and 'rests at L2' not in why['reason'], why['reason'])
+import wha_hazard_watch as HZ
+check('the link of a GDACS alert opens its report', HZ._tag('<link>https://www.gdacs.org/report.aspx?eventtype=DR&amp;eventid=1</link>', 'link') == 'https://www.gdacs.org/report.aspx?eventtype=DR&eventid=1')
+
 print('ALL PASS' if not bad else '%d FAILED' % bad)
 sys.exit(1 if bad else 0)
