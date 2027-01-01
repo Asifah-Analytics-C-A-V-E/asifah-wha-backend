@@ -538,6 +538,14 @@ check('%d headlines read right' % sum(len(v) for v in CASES.values()), not wrong
 print('AN ACT AND ITS REACTION IN ONE HEADLINE')     # the normal form on the second day; headlines made up
 BOTH = {
     'strike': [
+        'US warplanes hit Nicaraguan base; China demands explanation',
+        'US drones hit Managua airport',
+        'U.S. missiles hit targets in Nicaragua',
+        'US airstrikes pound Nicaraguan military base',
+        'American jets hit Nicaraguan army base, Ortega silent',
+        'Aviones de EEUU golpean base militar en Nicaragua',
+        'Misiles de EE.UU. impactan en Managua',
+        'US Navy destroys fuel depot in Corinto, Nicaragua',
         'US strikes Nicaragua; Ortega vows retaliation',
         'US bombs Managua airport as Mexico urges restraint',
         'EEUU bombardea Nicaragua; Cuba advierte de consecuencias',
@@ -676,6 +684,19 @@ for want, titles in BOTH.items():
         got = [k for k, fn in H._READERS.items() if fn(H._headline({'title': t}))]
         check('%s: %s' % (want, t), want in got, got)
 NO_ACT = [
+    'US hits Nicaragua with new tariffs',
+    "US hits Nicaragua's gold sector with sanctions",
+    'US warplanes could hit Nicaraguan base',
+    'Will US warplanes hit Nicaragua next?',
+    'US warplanes hit Cuba as Nicaragua stays silent',
+    'US forces hit Havana; Nicaragua condemns attack',
+    'Drug boat hit by US drones off Nicaragua coast, officials deny',
+    'US troops hit by flu in Nicaragua drill',
+    'Nicaragua hits back at US',
+    'Nicaragua says US warplanes hit base',
+    'US drones hit Caracas, Managua condemns',
+    'EEUU golpea a Nicaragua con aranceles',
+    'US missiles hit Cuba: what it means for Nicaragua',
     'Coup attempt fails in Nicaragua, government says',
     'US could strike Nicaragua next, analysts warn',
     'Trump could strike Nicaragua next, senator says',
@@ -816,6 +837,41 @@ for name in ('WHA_COUNTRIES', 'COUNTRY_CONFIG', 'TRAVEL_ADVISORY_TARGETS', 'SOCI
     check('app.py %s has Nicaragua' % name, 'nicaragua' in lists.get(name, ()), sorted(lists.get(name, ()))[:5])
 check('app.py starts the tracker', any(isinstance(n, ast.ImportFrom) and n.module == 'rhetoric_tracker_nicaragua' for n in ast.walk(tree)))
 check('the words for the shared readers are there', 'nicaragua' in us_spokes._RX and 'nicaragua' in hub_spokes._COUNTRY)
+
+print('THE FIRST LIVE SCAN, JANUARY 1, 2027')     # its real headlines, and what it read wrong
+ALLIES = "After Trump Strikes Two of Nicaragua's Allies, Nicaragua Seen as Next U.S. Pressure Target"
+for t in (ALLIES, "US bombs Nicaragua's closest ally Cuba", 'EE.UU. bombardea a un aliado de Nicaragua', 'US strikes ally of Nicaragua', "Trump threatens Nicaragua's ally Cuba with military strikes"):
+    got = [k for k, fn in H._READERS.items() if fn(H._headline({'title': t}))]
+    check('a strike on a friend is not a strike on Nicaragua: %s' % t, not got and 'us_force' not in W.kinds(t), got)
+for t in ("US strikes Nicaragua's army as allies watch", 'US strikes Nicaragua, allies condemn attack', "US strikes Nicaragua; Ortega's allies vow revenge"):
+    check('a strike still reads: %s' % t, H.us_strike(H._headline({'title': t})))
+
+
+def fires(rule, title):
+    row = next(r for a in N.ACTORS.values() for r in a.get('tripwires', []) if r[0] == rule)
+    rx, t, out = row[2], H.fold(title), N.CONFIG.get('exclusions', {}).get(rule)
+    hit = lambda p: any(x.search(t) for x in (p if isinstance(p, (list, tuple)) else [p]))
+    return hit(rx) and not (out and hit(out))
+
+
+for rule, title, want in (
+        ('prisoners_freed', 'Washington promete seguir trabajando por la liberaci\xf3n de los presos pol\xedticos en Nicaragua', False),
+        ('prisoners_freed', 'Nicaragua libera a 24 presos pol\xedticos', True),
+        ('prisoners_freed', 'Nicaragua frees 24 political prisoners', True),
+        ('second_vote', 'Asamblea aprueba reforma que subordina al Fomav a la "rector\xeda" del MTI', False),
+        ('second_vote', 'Asamblea Nacional aprueba en segunda legislatura la reforma constitucional', True),
+        ('china_deal', 'El costo humano del oro en Nicaragua: 12 ind\xedgenas asesinados y el 25% de sus tierras concesionadas a China', False),
+        ('china_deal', 'Nicaragua otorga nueva concesi\xf3n minera a empresa china', True)):
+    check('%s %s: %s' % (rule, 'fires' if want else 'stays quiet', title), fires(rule, title) is want)
+check('a plan for the day he dies is no rumor of his death', H.handover('Ante un eventual fallecimiento de Daniel Ortega, Nicaragua activar\xeda un protocolo') is None)
+check('a report that he died still reads', H.handover('Muere Daniel Ortega, dictador de Nicaragua') == 'died')
+check('a social post that Google News lists is a social post', H._social({'title': 'x', 'source': 'Instagram', 'feed_type': 'google_news'}) and not H._social({'title': 'x', 'source': 'Infobae', 'feed_type': 'google_news'}))
+for t in ('Rosario Murillo habla de Cuba por primera vez tras los bombardeos estadounidenses en La Habana', 'Dictadura Ortega Murillo rompe el silencio y emite cauteloso mensaje sobre Cuba',
+          'Dictadura Ortega Murillo se solidariza con Cuba en medio de las tensiones con Estados Unidos', 'Compa\xf1era Rosario Murillo en Multinoticias (29-12-26)',
+          'Nicaragua respalda a Cuba en sesi\xf3n especial de la ONU y exige respeto a la Zona de Paz'):
+    check('Managua speaks, and does not name Washington: %s' % t, W.kinds(t) & {'speaks', 'named', 'hinted'} == {'speaks'}, W.kinds(t))
+check('silence is not a word', not W.kinds('Rosario Murillo guard\xf3 silencio ante el ataque de EEUU contra el castrismo') & {'speaks', 'named'})
+check('the scan asks for news on migrants, returns and money sent home', sum('remesas' in q[0] or 'remittances' in q[0] for q in N.CONFIG['google_queries']) == 2)
 
 print('ALL PASS' if not bad else '%d FAILED' % bad)
 sys.exit(1 if bad else 0)

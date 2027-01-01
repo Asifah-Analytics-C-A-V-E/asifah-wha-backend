@@ -77,8 +77,7 @@ def moves(title):
 
 
 def _news(articles):
-    import banner_gate
-    return [(a, _headline(a)) for a in articles or [] if isinstance(a, dict) and not banner_gate.is_social(a)]
+    return [(a, _headline(a)) for a in articles or [] if isinstance(a, dict) and not H._social(a)]
 
 
 def succession(articles, info, redis_get, redis_set, now=None):
@@ -137,7 +136,10 @@ _NAMED = _c(_VOICE + r".{0,40}?" + _ATTACKS + r".{0,60}?(?:" + H._USA[3:-1] + r"
 _HINT = _c(_VOICE + r".{0,90}?\b(?:imperi\w*|empires?|potencias? (?:agresoras?|ofensivas?)|aggressive powers?|offensive powers?|agresores|aggressors|invasores|invaders|vendepatrias?|neocolon\w*)\b")
 # "Nicaragua avoids naming the US" is a report of silence, and a critic's words are not Managua's.
 _NOT_VOICE = _c(r"\b(?:avoids?|without naming|sin nombrar|sin mencionar|no menciona|evita\w*|silen\w+|bajan? el tono|calla\w*|exile\w*|exiliad\w*|opposition|opositor\w*|oposicion|analyst\w*|analista\w*)\b|\?")
-_SPEAKS = _c(r"\b(?:murillo|ortega|gobierno de nicaragua|regimen|nicaraguan government)\b.{0,40}?\b(?:says?|said|announc\w*|sends?|condemn\w*|accus\w*|dice|dijo|anuncia\w*|asegura\w*|afirma\w*|envia|saluda\w*|agradece\w*|expresa\w*|condena\w*|acusa\w*|denuncia\w*|llama\w*|celebra\w*|inform\w*)\b")
+_SPEAKS = _c(r"\b(?:murillo|ortega|gobierno de nicaragua|regimen|nicaraguan government)\b.{0,40}?\b(?:says?|said|announc\w*|sends?|condemn\w*|accus\w*|dice|dijo|anuncia\w*|asegura\w*|afirma\w*|envia|saluda\w*|agradece\w*|expresa\w*|condena\w*|acusa\w*|denuncia\w*|llama\w*|celebra\w*|inform\w*)\b|"
+             # Murillo's daily address, and the verbs the press uses for it
+             r"\bmurillo en multinoticias\b|\b(?:murillo|ortega|regimen|dictadura|gobierno de nicaragua)\b.{0,40}?\b(?:habla\w* (?:de|sobre)|hablo (?:de|sobre)|se refiri\w+|se refiere|rompe\w* (?:el|su) silencio|rompio (?:el|su) silencio|(?:breaks?|broke) (?:its |her |his |the )?silence|se solidariz\w*|emite\w*|emitio|respald\w*|speaks? (?:about|of)|spoke (?:about|of))\b|"
+             r"^nicaragua (?:respalda|condena|exige|rechaza|expresa|saluda|agradece|denuncia|condemns|rejects|backs|supports|demands)\b")
 _US_TALKS = H._OFFICIAL
 _PRISON = _c(_US_TALKS + r".{0,90}?\b(?:free|release|liberar|liberacion|liberen|excarcel\w*)\b.{0,50}?\b(?:prisoners?|pres[oa]s|detain\w*|detenid\w*)\b|" + _US_TALKS + r".{0,60}?\b(?:sanction\w*|sanciona\w*|sanciones|visas?|accountab\w*|cuentas)\b")
 _OPTIONS = _c(_US_TALKS + r".{0,60}?\b(?:consequences|consecuencias|patience|paciencia|next steps|ultimatum|deadline|plazo)\b")
