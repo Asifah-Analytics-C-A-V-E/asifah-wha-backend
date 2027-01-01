@@ -915,5 +915,16 @@ check('a strike is the reason at L4, not the resting line', r['theatre_level'] =
 import wha_hazard_watch as HZ
 check('the link of a GDACS alert opens its report', HZ._tag('<link>https://www.gdacs.org/report.aspx?eventtype=DR&amp;eventid=1</link>', 'link') == 'https://www.gdacs.org/report.aspx?eventtype=DR&eventid=1')
 
+print('THE US REPORT ABOUT DRONES')
+DRONES = [('Cuba, Nicaragua depending on China for drone systems, US intelligence says', 'Reuters'), ('Cuba y Nicaragua reforzaron su cooperaci\xf3n militar en drones, seg\xfan la inteligencia de EE.UU.', 'CiberCuba'),
+          ('Nicaragua and Cuba widened military ties to defend against a possible US strike, intelligence chiefs say', 'CBS News'), ('Inteligencia de EEUU: Nicaragua y Cuba se preparan ante un posible ataque de Estados Unidos', 'Infobae'),
+          ('Nicaragua desarrolla drones con ayuda de China, alerta inteligencia de EE.UU.', 'La Prensa')]
+STORE.clear()
+r = scan(rows(DRONES))
+check('a US report on drones is news, not a threat of force: L2', r['theatre_level'] == 2, r['theatre_level'])
+check('it lights no red line', [l['label'] for l in r['red_lines'] if l['status'] != 'WATCHING'] == [], [(l['label'], l['status']) for l in r['red_lines'] if l['status'] != 'WATCHING'])
+import cuba_scenario_watch as CS
+check('the Cuba page knows what Managua said on December 29', any(x['date'] == 'Dec 29 2026' for d in vars(CS).values() if isinstance(d, dict) and isinstance(d.get('nicaragua'), list) for x in d['nicaragua']))
+
 print('ALL PASS' if not bad else '%d FAILED' % bad)
 sys.exit(1 if bad else 0)

@@ -384,9 +384,9 @@ MEANINGS = {
         'not_implied': 'A demand to free prisoners is not a threat of force. Officials who speak of "options" are one step closer.',
     },
     'cuba': {
-        'plain': ('Cuba is Managua\'s last close friend. When the United States struck Cuba on December 28, 2026, Managua said nothing that day. Its text of December 29 blamed "offensive and aggressive powers" and named nobody.'),
-        'global': 'If Cuba\'s government falls, Managua loses its model, its advisers and its company.',
-        'not_implied': 'A message of support is not help. Managua sent words, and it kept them careful.',
+        'plain': ('Cuba is Managua\'s last close friend. When the United States struck Cuba on December 28, 2026, Managua said nothing that day. Its text of December 29 blamed "offensive and aggressive powers" and named nobody. On December 31 US intelligence chiefs wrote to Congress that the two "almost certainly" widened their security ties in 2026, drones included. That is a US claim.'),
+        'global': 'If Cuba\'s government falls, Managua loses its model, its advisers and its company. Washington gave drones in Cuba as a reason for its strike there, so the same claim about Nicaragua matters.',
+        'not_implied': 'A message of support is not help. A US report about drones is not a threat of force.',
     },
     'venezuela': {
         'plain': 'Venezuela paid for much of Ortega\'s rule with cheap oil. That ended, and since January 2026 Caracas works with Washington.',
