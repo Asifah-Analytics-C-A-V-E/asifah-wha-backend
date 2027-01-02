@@ -34,8 +34,9 @@ import re
 from datetime import datetime, timedelta, timezone
 
 import lead_story
+import us_lead_story
 
-__version__ = '1.1.0'          # 1.1.0: one of the US page's stories (us_lead_story.py) | 1.0.1: quotes a plain report of the strike, not what a critic calls it
+__version__ = '1.1.1'          # 1.1.1: Cuba's own page and the Americas page cite the same report; days in Washington time | 1.1.0: one of the US page's stories (us_lead_story.py) | 1.0.1: quotes a plain report of the strike, not what a critic calls it
 
 STALE = timedelta(days=3)
 LEAD_DAYS = 7                 # after that, the strike opens the page only while it sets the level
@@ -136,8 +137,16 @@ _WHAT = {'strike': 'US strike on Cuba', 'second_strike': 'Second US strike on Cu
 
 
 def _day(v):
-    t = _time(v)
-    return '%s %d' % (t.strftime('%B'), t.day) if t else ''
+    return us_lead_story.day(v)
+
+
+def cite(act, s, said):
+    """Cuba's level_act with the report that the US page quotes as its source. The first story of a search can be what a
+    mayor thinks of the strike. act: the act behind Cuba's level. said: what the tracker says of US forces. Text only."""
+    n = (s or {}).get('newest') or {}
+    if not act or not n.get('title') or (s or {}).get('state') not in _SAY or not said or not str(act.get('say')).startswith(said):
+        return act
+    return dict(act, item={'title': n['title'], 'outlet': n.get('outlet') or '', 'source': n.get('outlet') or '', 'url': n.get('url') or '', 'published': n.get('when') or ''})
 
 
 def _quote(s):

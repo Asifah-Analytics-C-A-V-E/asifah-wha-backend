@@ -23,7 +23,9 @@ No fetch, no AI call, no date and no quote typed in.
 import re
 from datetime import datetime, timedelta, timezone
 
-__version__ = '1.1.1'
+import us_lead_story
+
+__version__ = '1.1.2'          # the day is the day in Washington
 
 KEY = 'cuba:us_ties'                     # the saved state: it must outlive the headlines
 KEEP_SECONDS = 90 * 24 * 3600
@@ -289,8 +291,8 @@ def words(s, now=None):
     now, first = now or datetime.now(timezone.utc), _time(s['first'])
     cuba = s.get('by') != 'us'
     act = 'Cuba broke off diplomatic ties with the US' if cuba else 'The US broke off diplomatic ties with Cuba'
-    day = '%s %d' % (first.strftime('%B'), first.day)
-    short = '%s on %s, %d.' % (act, day, first.year)
+    day = us_lead_story.day(first)
+    short = '%s on %s.' % (act, us_lead_story.day(first, year=True))
     if (now - first).days > FULL_DAYS:
         return {'phase': 'past', 'fact': short, 'short': short, 'line': 'Diplomatic ties: ' + short + ' No two outlets have reported that the ties are back.', 'page': short, 'effects': []}
     fact = 'Two or more outlets report that %s. The first reports are from %s.' % (act.replace('The US', 'the US', 1), day)

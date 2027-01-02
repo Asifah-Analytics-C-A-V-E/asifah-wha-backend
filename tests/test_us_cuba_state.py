@@ -15,6 +15,7 @@ with contextlib.redirect_stdout(io.StringIO()):
     import level_reasons
     import rhetoric_tracker_cuba as C
     import rhetoric_tracker_us as U
+    import level_reasons
     import us_cuba_state as S
     import wha_regional_bluf as B
 
@@ -118,6 +119,18 @@ check('no line says that no country is a target', not any('No specific country' 
 check('the level line names the strike and a report', 'US strike on Cuba' in p['level_explainer']['sentence'] and 'CNN' in p['level_explainer']['sentence'], p['level_explainer'])
 check('the strike is the first signal, once', [s['category'] for s in p['top_signals']] == ['us_strike_on_cuba', 'us_governance_transition'] and p['top_signals'][0]['level'] == 3)
 check('the regional summary gives the strike as the reason', 'US strike on Cuba' in level_reasons.build('us', p, 3, 'The United States')['text'], level_reasons.build('us', p, 3, 'The United States'))
+pool = [item('Hialeah mayor reacts after US launches airstrikes on Cuba', 'Local 10', 41), A, B2]
+f = C._us_forces_near_cuba(pool, NOW)
+act, s = C._level_act(f, {}), state(*pool)
+check('before: the first story of the search was the source', f['level'] == 4 and 'mayor' in act['item']['title'], act)
+now_ = S.cite(act, s, f['say'])
+check("Cuba's source is the report of the strike, the one that the US page quotes", now_['item']['title'] == s['newest']['title'] and 'mayor' not in now_['item']['title'] and now_['item']['outlet'] == 'CNN', now_)
+check('   the level and the reason stay', {k: v for k, v in now_.items() if k != 'item'} == {k: v for k, v in act.items() if k != 'item'})
+why = level_reasons.build('cuba', {'level_act': now_}, 4, 'Cuba')
+check('   the Americas page shows it', why['source'].startswith('Source: \u201cUS strikes Havana port, Pentagon says\u201d (CNN)') and why['url'].startswith('https://'), why)
+for name, a, st, say in (('no act', None, s, f['say']), ('no state', act, None, f['say']), ('another act behind the level', dict(act, say='Cuba\u2019s government fell.'), s, f['say']), ('no strike', act, dict(s, state='none'), f['say']),
+                         ('a state with no quote', act, dict(s, newest=None), f['say']), ('nothing said', act, s, '')):
+    check('   %s: nothing changes' % name, S.cite(a, st, say) == a)
 p = page(state(A, B2, A2, B3))
 check('a second strike: L4', p['theatre_level'] == 4 and p['tier'] == 'L4' and 'second US strike' in p['tier_description'] and 'goes back to L3' in p['so_what']['description'], p)
 p = page(one, WAR)

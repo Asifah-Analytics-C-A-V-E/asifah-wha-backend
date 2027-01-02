@@ -2466,7 +2466,7 @@ def _iran_war_floor(cross_theater_fps, now=None):
         if now - read_at > timedelta(days=3) or now - when > timedelta(days=14):
             return {}
         return {'floor': 4, 'floor_reason': 'two outlets report that large US or Israeli operations against Iran started again. '
-                                            'The newest report, from %s %d: \u201c%s\u201d (%s)' % (when.strftime('%B'), when.day, e.get('title') or '', e.get('outlet') or '')}
+                                            'The newest report, from %s: \u201c%s\u201d (%s)' % (us_lead_story.day(when), e.get('title') or '', e.get('outlet') or '')}
     except Exception as err:
         print('[US Rhetoric] Iran war check skipped: %s' % str(err)[:80])
         return {}
