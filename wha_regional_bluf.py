@@ -1020,6 +1020,10 @@ def _build_signals(posture, trackers):
     all_signals = []
     for theatre, data in trackers.items():
         for sig in data.get('top_signals', []):
+            # A signal for the country's own page only: another server already sends the same event to
+            # the Global Pressure Index (us_lead_story.py: the strikes on Iran on the US page).
+            if sig.get('page_only'):
+                continue
             # v2.6.0: severity-only signals (US interpreter schema) get a real
             # level/priority instead of the flat default of 5.
             _sev = str(sig.get('severity') or '').lower()

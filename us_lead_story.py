@@ -1,6 +1,7 @@
 """
 us_lead_story.py -- Asifah Analytics -- which event opens the "So What" box on the US page
 v1.0.0 -- 2 January 2027
+v1.1.0 -- 2 January 2027 (the strikes on Iran are one of the page's Top Signals too, and only there)
 
 THE QUESTION
   Two or three large events can be news in the same week. Which one does the page tell first?
@@ -25,7 +26,7 @@ Text only. The level is set before this. No fetch, no AI call, no date and no qu
 import re
 from datetime import datetime, timedelta, timezone
 
-__version__ = '1.0.0'
+__version__ = '1.1.0'
 
 MAX_BULLETS = 7                # Cuba's ties to the US (cuba_us_ties.py) can add one more
 _PLACE = ('The second story is', 'The third story is', 'The fourth story is')
@@ -117,4 +118,18 @@ def reason(result, story):
         result['level_act'] = {'at': level, 'say': story['said'], 'item': story['item']}
         result['signal_text_short'] = '\U0001f1fa\U0001f1f8 US L%d: %s' % (level, story['said'])
         result['signal_text_long'] = '\U0001f1fa\U0001f1f8 The US is at L%d. %s %s' % (level, story['said'], story['step'])
+    return result
+
+
+def signal(result, story, leads):
+    """The strikes on Iran as one of the US page's Top Signals: first while they come first, below the other event when
+    that one does. It is there only as long as the story is, so it goes when the strikes no longer set a level.
+
+    'page_only' keeps it on this page. The Middle East server already sends Iran's own level to the Global Pressure
+    Index, so wha_regional_bluf.py leaves this copy out of the list that the index reads."""
+    if story:
+        mine = {'short_text': story['said'], 'long_text': ' '.join(x for x in [story['said'], story['bullets'][0] if story['item']['title'] else '', story['step'] if story['level'] == int(result.get('theatre_level') or 0) else ''] if x),
+                'severity': 'critical', 'level': story['level'], 'priority': 14 if leads else 12, 'category': 'us_strikes_on_iran', 'pressure_type': 'kinetic', 'theatre': 'us', 'countries': ['us', 'iran'],
+                'icon': '\U0001f534', 'color': '#ef4444', 'actor_key': 'us_defense', 'source_link': story['item']['url'] or '/rhetoric-iran.html', 'page_only': True}
+        result['top_signals'] = sorted([mine] + list(result.get('top_signals') or []), key=lambda x: -int(x.get('priority', 0) or 0))
     return result
