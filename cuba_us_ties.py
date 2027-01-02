@@ -337,8 +337,9 @@ def into_effects(effects, w):
     return (effects or [])[:1] + w['effects'] + (effects or [])[1:] if w and w.get('effects') else effects
 
 
-def on_us_page(result, s, now=None):
-    """The US page's "So What" card: one bullet, first while it is new. Text only."""
+def on_us_page(result, s, now=None, at=0):
+    """The US page's "So What" card: one bullet, first while it is new. Text only.
+    at: how many bullets of a bigger story come before it (us_lead_story.py)."""
     ts = _time((s or {}).get('ts'))
     now = now or datetime.now(timezone.utc)
     if not ts or now - ts > timedelta(days=3) or not isinstance(result, dict):
@@ -346,6 +347,6 @@ def on_us_page(result, s, now=None):
     w = words(s, now)
     so = dict(result.get('so_what') or {})
     bullets = [b for b in so.get('bullet_points') or [] if 'No specific country' not in str(b)]
-    so['bullet_points'] = ([w['page']] + bullets if w['phase'] == 'full' else bullets + [w['page']])[:8]
+    so['bullet_points'] = (bullets[:at] + [w['page']] + bullets[at:] if w['phase'] == 'full' else bullets + [w['page']])[:8]
     result['so_what'], result['us_cuba_ties'] = so, s
     return result

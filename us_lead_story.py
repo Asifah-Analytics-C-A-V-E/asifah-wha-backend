@@ -1,0 +1,120 @@
+"""
+us_lead_story.py -- Asifah Analytics -- which event opens the "So What" box on the US page
+v1.0.0 -- 2 January 2027
+
+THE QUESTION
+  Two or three large events can be news in the same week. Which one does the page tell first?
+
+THE RULE
+  * The event behind the level comes first. At L4 because of Iran, the box opens with Iran.
+  * When two events carry the same level, the one with the newer report comes first.
+  * The others follow as the second and the third story. The election result comes after the events.
+  * The line that explains the level uses the same order, and so does the Americas page, so every page
+    gives one answer.
+
+WHAT AN EVENT IS
+  A reported act that can set the US level by itself: large US or Israeli operations against Iran
+  (us_iran_state.py on the Middle East server) and a US strike on Cuba (us_cuba_state.py). Each one
+  hands over a story: {'key', 'level', 'when', 'new', 'what', 'name', 'said', 'step', 'judge', 'since',
+  'bullets', 'brief', 'item'}. An event that is no longer new, and that does not set the level, gets one
+  sentence at the end.
+
+Text only. The level is set before this. No fetch, no AI call, no date and no quote typed in.
+"""
+
+import re
+from datetime import datetime, timedelta, timezone
+
+__version__ = '1.0.0'
+
+MAX_BULLETS = 7                # Cuba's ties to the US (cuba_us_ties.py) can add one more
+_PLACE = ('The second story is', 'The third story is', 'The fourth story is')
+# The words that us_signal_interpreter.compute_so_what_factor() uses for the tone at home, the longest first.
+_TONE = (('volatile+', 'very sharp'), ('volatile', 'sharp'), ('active+', 'busier than usual'), ('active', 'normal'), ('quiet', 'quiet'), ('crisis', 'at its sharpest'))
+_US = re.compile(r"(?<![\w.])U\.?S\.?(?!\w)|\b(?i:united states|americans?|america|pentagon|centcom|trump)\b")
+_ISRAEL = re.compile(r"\b(?:israelis?|israel|idf)\b", re.I)
+
+
+def _time(v):
+    try:
+        t = v if isinstance(v, datetime) else datetime.fromisoformat(str(v).replace('Z', '+00:00'))
+        return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
+    except Exception:
+        return None
+
+
+_NEVER = datetime.min.replace(tzinfo=timezone.utc)
+
+
+def newer(a, b):
+    """True when a is later than b. A time that cannot be read is the oldest."""
+    return (_time(a) or _NEVER) > (_time(b) or _NEVER)
+
+
+def order(stories):
+    """The highest level first. At one level, the newer report first."""
+    return sorted((s for s in stories or [] if s), key=lambda s: (s['level'], _time(s.get('when')) or _NEVER), reverse=True)
+
+
+def iran(fps, floor, now=None):
+    """The story of large operations against Iran, or None.
+    fps: what the other trackers published. floor: the tracker's own answer on whether they set the US level."""
+    if not floor:
+        return None
+    now = now or datetime.now(timezone.utc)
+    page = (fps or {}).get('iran') or {}
+    n = (page.get('us_iran_state') or {}).get('newest') or {}
+    title, when, level = str(n.get('title') or ''), _time(n.get('when')), int(floor.get('floor') or 0)
+    who = 'US and Israeli' if _US.search(title) and _ISRAEL.search(title) else 'US' if _US.search(title) else 'Israeli' if _ISRAEL.search(title) else 'US or Israeli'
+    # A report of the last two days is this news. An older one needs its date.
+    dated = ', from %s %d' % (when.strftime('%B'), when.day) if when and now - when > timedelta(days=2) else ''
+    newest = 'The newest report%s: \u201c%s\u201d%s.' % (dated, title, ' (%s)' % n['outlet'] if n.get('outlet') else '') if title else ''
+    sea = page.get('hormuz') or {}
+    sea = ' '.join(re.split(r'(?<=\.) (?=[A-Z])', str(sea.get('text') or ''))[:2]) if sea.get('active') else ''
+    watch = 'Watch for: an attack by Iran on US forces, more strikes, or a ceasefire that both sides confirm.'
+    return {'key': 'iran', 'level': level, 'when': n.get('when'), 'new': True, 'what': '%s strikes on Iran' % who, 'name': 'the %s strikes on Iran' % who,
+            'said': 'Two or more outlets report large %s strikes on Iran.' % who,
+            'step': 'This puts the US at L%d. L%d ends after 14 days with no such report, or when a US-Iran ceasefire holds.' % (level, level),
+            'judge': 'We judge that US forces, and the countries that host them, are now more exposed to an attack by Iran.',
+            'since': '', 'bullets': [x for x in (newest, 'In the world, the strikes add pressure on the oil route out of the Gulf. ' + sea if sea else '', watch) if x], 'brief': [watch],
+            'item': {'title': title, 'outlet': n.get('outlet') or '', 'source': n.get('outlet') or '', 'url': n.get('url') or '', 'published': n.get('when') or ''}}
+
+
+def write(result, stories):
+    """The "So What" box of the US page, in place. Changes text only."""
+    stories = order(stories)
+    if not stories or not isinstance(result, dict):
+        return result
+    level = int(result.get('theatre_level') or 0)
+    sets = [s for s in stories if s['level'] == level]
+    told = [s for s in stories if s['new'] or s is (sets or [None])[0]]         # the event behind the level leads, also when it is not new
+    late = [s['said'] + s['since'] for s in stories if s not in told]
+    so = dict(result.get('so_what') or {})
+    old, bullets = str(so.get('description') or ''), [b for b in so.get('bullet_points') or [] if 'No specific country' not in str(b)]
+    if told:
+        first, rest = told[0], told[1:]
+        home = next((w for k, w in _TONE if k in str(so.get('factor') or '').lower()), '')
+        election = re.search(r"This week's story is the election result\. (.*?)(?= Day to day,|$)", old, re.S)
+        then = ['%s.%s' % (s['name'], s['since']) for s in rest] + (['the election result. ' + election.group(1).strip()] if election else [])
+        so['factor'] = first['what']
+        # A level that another reason set is not explained with this event.
+        so['description'] = ' '.join(x for x in [first['said'] + first['since'], first['step'] if first['level'] == level else '', first['judge']] +
+                                     ['%s %s' % p for p in zip(_PLACE, then)] + late +
+                                     ['The tone of the politics at home is a separate reading: %s this week.' % home if home else ''] if x)
+        so['bullet_points'] = (first['bullets'] + [b for s in rest for b in s['brief']] + bullets)[:MAX_BULLETS]
+    else:
+        so['description'] = ' '.join([old] + late).strip()
+        so['bullet_points'] = ([b for s in stories for b in s['bullets'][:2]] + bullets)[:MAX_BULLETS]
+    result['so_what'] = so
+    return result
+
+
+def reason(result, story):
+    """The event as the reason for the level, for the regional page (level_reasons.py) and the short line. Text only.
+    Without it, the Americas page takes its reason from any headline about the US."""
+    level = int(result.get('theatre_level') or 0)
+    if story and story['level'] == level:
+        result['level_act'] = {'at': level, 'say': story['said'], 'item': story['item']}
+        result['signal_text_short'] = '\U0001f1fa\U0001f1f8 US L%d: %s' % (level, story['said'])
+        result['signal_text_long'] = '\U0001f1fa\U0001f1f8 The US is at L%d. %s %s' % (level, story['said'], story['step'])
+    return result
