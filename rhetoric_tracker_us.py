@@ -2489,7 +2489,7 @@ def _standing_floor(cross_theater_fps, cuba_state, now=None):
 
 def _tell_events(result, cross_theater_fps, cuba_state, cuba_now=None, now=None):
     """The events on the US page, after the level is set. Text only: the "So What" box opens with the event behind
-    the level, and the Cuba strike is a signal of its own."""
+    the level, and each event is a signal of its own."""
     cuba_now = cuba_now or {}
     stories = _stories(cross_theater_fps, cuba_state, cuba_now.get('strike_meaning'), now)
     result = us_lead_story.write(result, stories)
@@ -2497,6 +2497,7 @@ def _tell_events(result, cross_theater_fps, cuba_state, cuba_now=None, now=None)
     if iran:
         result = us_lead_story.reason(result, iran)
     result = us_cuba_state.lead(result, cuba_state, sets_level=not iran, now=now)
+    result = us_lead_story.signal(result, next((s for s in stories if s['key'] == 'iran'), None), leads=bool(iran))
     return cuba_us_ties.on_us_page(result, cuba_now.get('us_ties'), now, at=len(iran['bullets']) if iran else 0)
 
 

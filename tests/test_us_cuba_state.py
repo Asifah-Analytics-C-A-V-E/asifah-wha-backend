@@ -125,7 +125,7 @@ check('large operations against Iran keep L4 and the reason', p['theatre_level']
 d = p['so_what']['description']
 check('Iran opens the page then, and the strike on Cuba is the second story', d.startswith('Two or more outlets report large US or Israeli strikes on Iran.') and
       d.find('The second story is the US strike on Cuba. The first reports are from March 8.') < d.find('The third story is the election result.') and 'Iran' in p['level_act']['say'], d)
-check('the strike on Cuba is still a signal then', p['top_signals'][0]['category'] == 'us_strike_on_cuba')
+check('the strike on Cuba is the second signal then', [s['category'] for s in p['top_signals']][:2] == ['us_strikes_on_iran', 'us_strike_on_cuba'], p['top_signals'])
 p = page(one, meaning={'region': 'In the region, Mexico opposes the US strike on Cuba.', 'world': 'In the world, Russia condemns the US strike on Cuba.'})
 check("Cuba's reading of the region and the world is used", p['so_what']['bullet_points'][:2] == ['In the region, Mexico opposes the US strike on Cuba.', 'In the world, Russia condemns the US strike on Cuba.'])
 late = dict(one, ts=(NOW + timedelta(days=8)).isoformat())

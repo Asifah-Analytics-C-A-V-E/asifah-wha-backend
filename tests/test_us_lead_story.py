@@ -17,6 +17,7 @@ with contextlib.redirect_stdout(io.StringIO()):
     import level_reasons
     import rhetoric_tracker_us as U
     import us_lead_story as L
+    import wha_regional_bluf as B
 
 G._redis_get = lambda key: None
 G._redis_set = lambda key, value, ttl: None
@@ -68,6 +69,23 @@ check('the ships in the Strait of Hormuz come with their date', 'In the world' i
 check('Cuba\u2019s ties to the US come after the points on Iran', 'broke off diplomatic ties' in b[3] and b[4].startswith('On Cuba, watch for:'), b)
 check('eight points at most', len(b) <= 8)
 
+
+print('\nTop Signals')
+names = lambda p: [s['category'] for s in p['top_signals']]
+s = p['top_signals'][0]
+print('     %s\n     %s' % (s['short_text'], s['long_text']))
+check('Iran is first and Cuba is second', names(p) == ['us_strikes_on_iran', 'us_strike_on_cuba', 'us_election_certification', 'civil_social'], names(p))
+check('the card has the report, its link, and when L4 ends', 'Axios' in s['long_text'] and s['source_link'].startswith('https://www.axios.com/') and 'L4 ends after 14 days' in s['long_text'], s)
+
+
+def sent(p):
+    """Everything the Americas page hands to the Global Pressure Index for the US."""
+    return B._build_signals({'theatres_at_l3plus': 0}, {'us': {'top_signals': copy.deepcopy(p['top_signals']), 'levels': {'threat': p['theatre_level']}}})
+
+
+without = dict(p, top_signals=p['top_signals'][1:])
+check('the Global Pressure Index gets the same list as before, so Iran counts once', sent(p) == sent(without) and len(sent(p)) == 3 and not any('iran' in x['category'] for x in sent(p)), sent(p))
+
 print('\nOnly Cuba holds the level')
 p = page(iran=False)
 so, live = p['so_what'], SAVED['cuba_only_before_this_rule']
@@ -87,6 +105,7 @@ for hours, first, second in ((3, 'Cuba', 'the US and Israeli strikes on Iran'), 
     p = page(cuba='second_strike', cuba_at=at + timedelta(hours=hours), now=NOW + timedelta(hours=4))
     d = p['so_what']['description']
     check('Cuba %+d hours: %s first' % (hours, first), p['theatre_level'] == 4 and first in p['so_what']['factor'] and 'The second story is %s.' % second in d, d)
+    check('   Top Signals use the same order', names(p)[:2] == (['us_strike_on_cuba', 'us_strikes_on_iran'] if first == 'Cuba' else ['us_strikes_on_iran', 'us_strike_on_cuba']), names(p))
     check('   the level line gives the same reason', first in p['level_explainer']['sentence'].split('\u201c')[0] and first in p['tier_description'] and first in p['level_act']['say'], p['level_explainer'])
 
 print('\nNo event, or another reason for the level')
@@ -94,7 +113,7 @@ p = page(iran=False, cuba=None)
 check('no event: nothing changes', p['so_what'] == SAVED['before']['so_what'] and p['theatre_level'] == 1)
 for what, fps in (('quiet', {'state': 'strikes'}), ('an old answer', {'ts': (NOW - timedelta(days=4)).isoformat()}), ('no news for 15 days', {'newest': {'title': 'x', 'when': (NOW - timedelta(days=15)).isoformat()}}), ('broken', {'newest': 7})):
     p = page(us_iran_state=dict(SAVED['cross_theater_fps']['iran']['us_iran_state'], **fps))
-    check('Iran, %s: Cuba opens at L3' % what, p['theatre_level'] == 3 and p['so_what']['factor'] == 'US strike on Cuba')
+    check('Iran, %s: Cuba opens at L3, and the Iran signal is gone' % what, 'us_strikes_on_iran' not in names(p) and p['theatre_level'] == 3 and p['so_what']['factor'] == 'US strike on Cuba')
 p = page(hormuz={})
 check('no count of ships: no line about it', not any('In the world, the strikes add' in x for x in p['so_what']['bullet_points']))
 p = page(now=NOW + timedelta(days=2, hours=12))
