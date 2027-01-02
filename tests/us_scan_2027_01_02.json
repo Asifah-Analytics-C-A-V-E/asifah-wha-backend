@@ -1,0 +1,126 @@
+{
+ "note": "Parts of the US scan that finished at 2027-01-02T01:20:15Z, as the API showed it. 'before' is the page before the level rule and the event text, rebuilt from it: the code before this rule turns it into the saved box word for word.",
+ "scanned_at": "2027-01-02T01:20:15+00:00",
+ "before": {
+  "composite_score": 31.6,
+  "theatre_level": 1,
+  "theatre_label": "Active",
+  "tier": "L1",
+  "tier_name": "Active",
+  "tier_band": "ACTIVE",
+  "tier_icon": "",
+  "tier_description": "x",
+  "article_count": 1207,
+  "signal_text_short": "🇺🇸 US L1 Active — outbound focus: IRAN, ISRAEL, CUBA",
+  "signal_text_long": "",
+  "so_what": {
+   "factor": "Post-election window · Active / Stable",
+   "description": "This week's story is the election result. Recounts or disputes under way: recounts / contested races. Day to day, the rhetoric reading below is active / stable: U.S. posture is coherent.",
+   "bullet_points": [
+    "Recounts are the system working as designed; they become stress only when paired with certification refusals or threats.",
+    "Until the new Congress is sworn in, Congress puts fewer limits on the president. In the same weeks: No US-Iran ceasefire holds, and large operations started again. The news on the US and Iran: signs point to a wider war. Read the two together.",
+    "Immigration enforcement (DHS/ICE) is the most volatile domestic topic this period.",
+    "Loudest voice this period: immigration enforcement (DHS/ICE)."
+   ]
+  },
+  "top_signals": [
+   {
+    "category": "us_election_certification",
+    "priority": 10,
+    "level": 2,
+    "short_text": "US election: Recounts or disputes under way: recounts / contested races",
+    "theatre": "us"
+   },
+   {
+    "category": "civil_social",
+    "priority": 10,
+    "level": 3,
+    "short_text": "Immigration enforcement (ICE/DHS) in heavy coverage, with escalation language",
+    "theatre": "us"
+   }
+  ]
+ },
+ "cross_theater_fps": {
+  "iran": {
+   "us_iran_state": {
+    "state": "war",
+    "version": "1.3.1",
+    "ts": "2027-01-02T00:51:53+00:00",
+    "headline": "No US-Iran ceasefire holds, and large operations started again.",
+    "holds": false,
+    "newest": {
+     "by": "us",
+     "outlet": "Axios",
+     "title": "U.S. and Israel launch major strikes against Iran",
+     "url": "https://www.axios.com/2027/01/01/us-strikes-iran-major-combat",
+     "when": "2027-01-02T00:26:52+00:00"
+    }
+   },
+   "hormuz": {
+    "active": true,
+    "text": "About 2 ships a day crossed the Strait of Hormuz in the week to Dec 27. The 2025 average was about 86 a day. Ships that hide their position are not counted. 19 outlets this week reported trade ships hit, seized or on fire there."
+   }
+  }
+ },
+ "cuba": {
+  "us_cuba_state": {
+   "state": "strike",
+   "version": "1.0.1",
+   "ts": "2027-01-01T18:38:11+00:00",
+   "first": "2026-12-28T07:17:00+00:00",
+   "outlets": [
+    "abc3340.com",
+    "bbc",
+    "breaking defense",
+    "fox42kptm.com",
+    "pbs"
+   ],
+   "newest": {
+    "outlet": "breaking defense",
+    "title": "US launches military attack on Cuba, in what Trump calls ‘precision strikes’",
+    "url": "https://news.google.com/rss/articles/x",
+    "when": "2026-12-28T19:09:59+00:00"
+   }
+  },
+  "us_ties": {
+   "by": "cuba",
+   "diplomats_out": true,
+   "first": "2026-12-28T08:50:16+00:00",
+   "flights_stop": "2026-12-28T15:27:40+01:00",
+   "ts": "2027-01-01T18:37:43+00:00",
+   "version": "1.1.1"
+  },
+  "strike_meaning": {
+   "region": "In the region, Brazil condemns the US strike. Regional or UN bodies offer to mediate or call a meeting. No mass departure from Cuba by sea is confirmed. If one starts, Florida, Mexico and the Caribbean receive people first.",
+   "world": "In the world, Russia and China take diplomatic steps over the US strike, such as a UN meeting or an offer to mediate. These are words: no military move in Cuba by Russia, China or Iran is confirmed."
+  }
+ },
+ "box_before_this_rule": {
+  "factor": "US strike on Cuba",
+  "description": "Two or more outlets report a US strike on Cuba. The first reports are from December 28. We judge that Washington moved from pressure to force against Cuba. The second story is the election result. Recounts or disputes under way: recounts / contested races. The tone of the politics at home is a separate reading: normal this week.",
+  "bullet_points": [
+   "Two or more outlets report that Cuba broke off diplomatic ties with the US. The first reports are from December 28. Cuba also told US diplomats to leave. We judge that a mistake between the two sides is now harder to correct, because the embassies no longer carry messages. Calls between officials can go on. Two or more outlets report that Cuba stopped the flights that return Cuban migrants from the US. We judge that this gives Cuba a way to press Washington on migration, and Florida feels it first.",
+   "In the region, Brazil condemns the US strike. Regional or UN bodies offer to mediate or call a meeting. No mass departure from Cuba by sea is confirmed. If one starts, Florida, Mexico and the Caribbean receive people first.",
+   "In the world, Russia and China take diplomatic steps over the US strike, such as a UN meeting or an offer to mediate. These are words: no military move in Cuba by Russia, China or Iran is confirmed.",
+   "Watch for: a second strike, US troops on land in Cuba, or a Russian or Iranian military move in Cuba.",
+   "Recounts are the system working as designed; they become stress only when paired with certification refusals or threats.",
+   "Until the new Congress is sworn in, Congress puts fewer limits on the president. In the same weeks: No US-Iran ceasefire holds, and large operations started again. The news on the US and Iran: signs point to a wider war. Read the two together.",
+   "Immigration enforcement (DHS/ICE) is the most volatile domestic topic this period.",
+   "Loudest voice this period: immigration enforcement (DHS/ICE)."
+  ]
+ },
+ "cuba_only_before_this_rule": {
+  "factor": "US strike on Cuba",
+  "description": "Two or more outlets report a US strike on Cuba. The first reports are from December 28. One strike is an act of force, but it is not a campaign, so the US reads L3. A second strike, or US troops on land in Cuba, makes it L4. L3 ends when fewer than two outlets report the strike over eight days. We judge that Washington moved from pressure to force against Cuba. The second story is the election result. Recounts or disputes under way: recounts / contested races. The tone of the politics at home is a separate reading: normal this week.",
+  "bullet_points": [
+   "Two or more outlets report that Cuba broke off diplomatic ties with the US. The first reports are from December 28. Cuba also told US diplomats to leave. We judge that a mistake between the two sides is now harder to correct, because the embassies no longer carry messages. Calls between officials can go on. Two or more outlets report that Cuba stopped the flights that return Cuban migrants from the US. We judge that this gives Cuba a way to press Washington on migration, and Florida feels it first.",
+   "In the region, Brazil condemns the US strike. Regional or UN bodies offer to mediate or call a meeting. No mass departure from Cuba by sea is confirmed. If one starts, Florida, Mexico and the Caribbean receive people first.",
+   "In the world, Russia and China take diplomatic steps over the US strike, such as a UN meeting or an offer to mediate. These are words: no military move in Cuba by Russia, China or Iran is confirmed.",
+   "Watch for: a second strike, US troops on land in Cuba, or a Russian or Iranian military move in Cuba.",
+   "Recounts are the system working as designed; they become stress only when paired with certification refusals or threats.",
+   "Until the new Congress is sworn in, Congress puts fewer limits on the president. In the same weeks: No US-Iran ceasefire holds, and large operations started again. The news on the US and Iran: signs point to a wider war. Read the two together.",
+   "Immigration enforcement (DHS/ICE) is the most volatile domestic topic this period.",
+   "Loudest voice this period: immigration enforcement (DHS/ICE)."
+  ]
+ }
+}

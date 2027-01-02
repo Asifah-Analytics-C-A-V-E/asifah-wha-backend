@@ -91,6 +91,7 @@ import requests
 import urllib.parse
 import cuba_us_ties
 import us_cuba_state
+import us_lead_story
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone, timedelta
 
@@ -2471,12 +2472,32 @@ def _iran_war_floor(cross_theater_fps, now=None):
         return {}
 
 
+def _stories(cross_theater_fps, cuba_state, meaning=None, now=None):
+    """The events that can set the US level, in the order that the page tells them (us_lead_story.py)."""
+    return us_lead_story.order([us_lead_story.iran(cross_theater_fps, _iran_war_floor(cross_theater_fps, now), now),
+                                us_cuba_state.story(cuba_state, meaning, now)])
+
+
 def _standing_floor(cross_theater_fps, cuba_state, now=None):
-    """The one floor that level_gate.apply() gets. Iran and Cuba can both set one: the higher one wins,
-    and Iran is named first when they are equal, because those operations are the larger ones."""
-    iran = _iran_war_floor(cross_theater_fps, now)
-    cuba = us_cuba_state.floor(cuba_state)
-    return cuba if cuba.get('floor', 0) > iran.get('floor', 0) else iran
+    """The one floor that level_gate.apply() gets. Iran and Cuba can both set one: the higher one wins. When they are
+    equal, the one with the newer report is named, so this line and the "So What" box give the same reason."""
+    iran, cuba = _iran_war_floor(cross_theater_fps, now), us_cuba_state.floor(cuba_state)
+    if iran.get('floor', 0) != cuba.get('floor', 0):
+        return max(iran, cuba, key=lambda f: f.get('floor', 0))
+    return cuba if cuba and us_lead_story.newer((cuba_state.get('newest') or {}).get('when'), cross_theater_fps['iran']['us_iran_state']['newest']['when']) else iran
+
+
+def _tell_events(result, cross_theater_fps, cuba_state, cuba_now=None, now=None):
+    """The events on the US page, after the level is set. Text only: the "So What" box opens with the event behind
+    the level, and the Cuba strike is a signal of its own."""
+    cuba_now = cuba_now or {}
+    stories = _stories(cross_theater_fps, cuba_state, cuba_now.get('strike_meaning'), now)
+    result = us_lead_story.write(result, stories)
+    iran = stories[0] if stories and stories[0]['key'] == 'iran' else None
+    if iran:
+        result = us_lead_story.reason(result, iran)
+    result = us_cuba_state.lead(result, cuba_state, sets_level=not iran, now=now)
+    return cuba_us_ties.on_us_page(result, cuba_now.get('us_ties'), now, at=len(iran['bullets']) if iran else 0)
 
 
 def _tier_of_floor(result, cuba_state=None):
@@ -3246,11 +3267,10 @@ def run_us_rhetoric_scan(force=False):
             theatre_level = result.get('theatre_level', theatre_level)
         except Exception as _lg_err:
             print(f"[US Rhetoric] level gate skipped: {str(_lg_err)[:80]}")
-        try:        # Dec 28 2026: a US strike on Cuba leads the page while it is news (us_cuba_state.py). Text only.
-            result = us_cuba_state.lead(result, cuba_state, (cuba_now or {}).get('strike_meaning'))
-            result = cuba_us_ties.on_us_page(result, (cuba_now or {}).get('us_ties'))
+        try:        # The "So What" box opens with the event behind the level (us_lead_story.py). Text only.
+            result = _tell_events(result, cross_theater_fps, cuba_state, cuba_now)
         except Exception as _uc_err:
-            print(f"[US Rhetoric] Cuba strike text skipped: {str(_uc_err)[:80]}")
+            print(f"[US Rhetoric] event text skipped: {str(_uc_err)[:80]}")
 
         # Phase 8: cache write
         _redis_set('rhetoric:us:latest', result)

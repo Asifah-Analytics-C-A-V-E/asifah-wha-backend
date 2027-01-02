@@ -103,7 +103,7 @@ def page(st, fps=None, level=1, meaning=None, now=NOW):
                                                                                  'bullet_points': ['Senate control decides.', 'No specific country is being heavily rhetoric-targeted by US executive this period.']},
          'top_signals': [{'category': 'us_governance_transition', 'level': 1, 'priority': 9, 'short_text': 'US election'}], 'scanned_at': now.isoformat(), 'article_count': 300}
     r = U._tier_of_floor(G.apply(copy.deepcopy(r), 'us', ladder=LADDER, articles=[], **U._standing_floor(fps, st, now)), st)
-    return S.lead(r, st, meaning, now)
+    return U._tell_events(r, fps, st, {'strike_meaning': meaning}, now)
 
 
 p = page(None)
@@ -122,12 +122,19 @@ p = page(state(A, B2, A2, B3))
 check('a second strike: L4', p['theatre_level'] == 4 and p['tier'] == 'L4' and 'second US strike' in p['tier_description'] and 'goes back to L3' in p['so_what']['description'], p)
 p = page(one, WAR)
 check('large operations against Iran keep L4 and the reason', p['theatre_level'] == 4 and 'against Iran' in p['level_explainer']['sentence'] and 'Iran' in p['tier_description'] and 'so the US reads L3' not in p['so_what']['description'], p)
-check('the strike is still on the page then', p['so_what']['description'].startswith('Two or more outlets report a US strike on Cuba.') and 'level_act' not in p)
+d = p['so_what']['description']
+check('Iran opens the page then, and the strike on Cuba is the second story', d.startswith('Two or more outlets report large US or Israeli strikes on Iran.') and
+      d.find('The second story is the US strike on Cuba. The first reports are from March 8.') < d.find('The third story is the election result.') and 'Iran' in p['level_act']['say'], d)
+check('the strike on Cuba is still a signal then', p['top_signals'][0]['category'] == 'us_strike_on_cuba')
 p = page(one, meaning={'region': 'In the region, Mexico opposes the US strike on Cuba.', 'world': 'In the world, Russia condemns the US strike on Cuba.'})
 check("Cuba's reading of the region and the world is used", p['so_what']['bullet_points'][:2] == ['In the region, Mexico opposes the US strike on Cuba.', 'In the world, Russia condemns the US strike on Cuba.'])
 late = dict(one, ts=(NOW + timedelta(days=8)).isoformat())
 p = page(late, now=NOW + timedelta(days=8))
-check('after a week the strike is no longer the opening story, and L3 stays while it is news', p['theatre_level'] == 3 and p['so_what']['factor'].startswith('Post-election') and p['so_what']['description'].endswith('March 8.'), p['so_what'])
+check('after a week the strike still opens the page while it sets the level', p['theatre_level'] == 3 and p['so_what']['description'].startswith('Two or more outlets report a US strike on Cuba. The first reports are from March 8.'), p['so_what'])
+p = page(dict(late, ts=(NOW + timedelta(days=9)).isoformat()), {'iran': {'us_iran_state': dict(WAR['iran']['us_iran_state'], ts=(NOW + timedelta(days=9)).isoformat())}}, now=NOW + timedelta(days=9))
+d = p['so_what']['description']
+check('after a week, with Iran behind the level, the strike is one sentence below the election', p['theatre_level'] == 4 and 'The second story is the election result.' in d and
+      d.find('election result') < d.find('Two or more outlets report a US strike on Cuba. The first reports are from March 8.'), d)
 check('no date or outlet is typed in', not any(w in open(S.__file__).read().split('"""', 2)[2] for w in ('Reuters', 'December', '2026')))
 
 print('\nThe US page does not wait 12 hours')

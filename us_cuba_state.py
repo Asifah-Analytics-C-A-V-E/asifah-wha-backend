@@ -19,8 +19,9 @@ WHEN IT STEPS DOWN, by itself
 
 HOW IT WORKS
   The Cuba tracker reads the headlines (cuba_us_acts.py) and calls read(). The answer is saved with
-  Cuba's own result. The US tracker calls floor() and lead(). It reads the reported ACT, never
-  Cuba's level, because no country's level lifts another country's level.
+  Cuba's own result. The US tracker calls floor(), story() and lead(). It reads the reported ACT, never
+  Cuba's level, because no country's level lifts another country's level. us_lead_story.py decides which
+  event opens the US page.
 
   A second strike counts when the headline says so ("strikes Cuba again", "second wave") and the
   report is at least 12 hours newer than the first one. A new strike that no headline calls a second
@@ -34,10 +35,10 @@ from datetime import datetime, timedelta, timezone
 
 import lead_story
 
-__version__ = '1.0.1'          # 1.0.1: quotes a plain report of the strike, not what a critic calls it
+__version__ = '1.1.0'          # 1.1.0: one of the US page's stories (us_lead_story.py) | 1.0.1: quotes a plain report of the strike, not what a critic calls it
 
 STALE = timedelta(days=3)
-LEAD_DAYS = 7                 # after that, the strike is no longer the opening story
+LEAD_DAYS = 7                 # after that, the strike opens the page only while it sets the level
 SECOND_AFTER = timedelta(hours=12)
 
 _HIT = r"(?:air ?strikes?|strikes?|attacks?|raids?|bombings?|bombardments?|missiles?|waves?|rounds?)"
@@ -134,10 +135,6 @@ _SAY = {'strike': 'Two or more outlets report a US strike on Cuba.',
 _WHAT = {'strike': 'US strike on Cuba', 'second_strike': 'Second US strike on Cuba', 'landing': 'US troops in Cuba'}
 
 
-# The words that us_signal_interpreter.compute_so_what_factor() uses for the tone at home, the longest first.
-_TONE = (('volatile+', 'very sharp'), ('volatile', 'sharp'), ('active+', 'busier than usual'), ('active', 'normal'), ('quiet', 'quiet'), ('crisis', 'at its sharpest'))
-
-
 def _day(v):
     t = _time(v)
     return '%s %d' % (t.strftime('%B'), t.day) if t else ''
@@ -168,40 +165,46 @@ def _next_step(s):
     return ('This is more than one limited strike, so the US reads L4. It goes back to L3 when fewer than two outlets report %s over eight days.' % what)
 
 
-def lead(result, s, meaning=None, now=None):
-    """Put the strike on top of the US page while it is news. Changes text only, in place. The level is set before this.
+def _is_new(s, now):
+    first = _time(s.get('first'))
+    return s['state'] != 'strike' or not first or (now - first).days <= LEAD_DAYS
+
+
+def _since(s):
+    day = _day(s.get('first'))
+    return ' The first reports are from %s.' % day if day and s['state'] == 'strike' else ''
+
+
+def story(s, meaning=None, now=None):
+    """The strike as one story for the US page (us_lead_story.py), or None.
     meaning: Cuba's strike_meaning (cuba_strike_meaning.py) when it is there, for the answers from other countries."""
+    if not s:
+        return None
+    m = meaning if isinstance(meaning, dict) else {}
+    # Who feels it: in the region, in the world, and what to watch.
+    watch = 'Watch for: %s, or a Russian or Iranian military move in Cuba.' % (
+        {'strike': 'a second strike, US troops on land in Cuba', 'second_strike': 'more strikes, US troops on land in Cuba'}.get(s['state'], 'fighting on land'))
+    return {'key': 'cuba', 'level': level_of(s), 'when': (s.get('newest') or {}).get('when'), 'new': _is_new(s, now or datetime.now(timezone.utc)), 'what': _WHAT[s['state']],
+            'name': {'strike': 'the US strike on Cuba', 'second_strike': 'the second US strike on Cuba', 'landing': 'the US troops on land in Cuba'}[s['state']],
+            'said': _SAY[s['state']], 'since': _since(s), 'step': _next_step(s),
+            'judge': ('We judge that Washington moved from pressure to force against Cuba.' if s['state'] == 'strike' else
+                      'We judge that the risk of a wider conflict is now higher.'),
+            'bullets': [m.get('region') or 'Cuba\u2019s page shows what its neighbors say about the strike and whether people leave Cuba by sea.',
+                        m.get('world') or 'Cuba\u2019s page shows what Russia, China and Iran say about the strike.', watch], 'brief': ['On Cuba, w' + watch[1:]]}
+
+
+def lead(result, s, sets_level=True, now=None):
+    """The strike as a signal on the US page, and as the reason for the level when it is the reason.
+    Changes text only, in place. The level is set before this. sets_level: False when another event comes first."""
     if not s or not isinstance(result, dict):
         return result
     now = now or datetime.now(timezone.utc)
-    m = meaning if isinstance(meaning, dict) else {}
     level = int(result.get('theatre_level') or 0)
-    say, day, q = _SAY[s['state']], _day(s.get('first')), _quote(s)
-    first = _time(s.get('first'))
-    new = s['state'] != 'strike' or not first or (now - first).days <= LEAD_DAYS
-    said = say + (' The first reports are from %s.' % day if day and s['state'] == 'strike' else '')
+    sets_level = sets_level and level == level_of(s)
+    say, q, new = _SAY[s['state']], _quote(s), _is_new(s, now)
+    said = say + _since(s)
     # A higher level has its own reason, such as large operations against Iran. Do not explain it with this strike.
-    step = _next_step(s) if level == level_of(s) else ''
-    judge = ('We judge that Washington moved from pressure to force against Cuba.' if s['state'] == 'strike' else
-             'We judge that the risk of a wider conflict is now higher.')
-
-    so = dict(result.get('so_what') or {})
-    old = str(so.get('description') or '')
-    if new:
-        home = next((w for k, w in _TONE if k in str(so.get('factor') or '').lower()), '')
-        election = re.search(r"This week's story is the election result\. (.*?)(?= Day to day,|$)", old, re.S)
-        so['factor'] = _WHAT[s['state']]
-        so['description'] = ' '.join(x for x in (said, step, judge, 'The second story is the election result. ' + election.group(1).strip() if election else '',
-                                                 'The tone of the politics at home is a separate reading: %s this week.' % home if home else '') if x)
-    else:
-        so['description'] = (old + ' ' + said).strip()
-    # Who feels it: in the region, in the world, and what to watch.
-    ripple = [m.get('region') or 'Cuba\u2019s page shows what its neighbors say about the strike and whether people leave Cuba by sea.',
-              m.get('world') or 'Cuba\u2019s page shows what Russia, China and Iran say about the strike.',
-              'Watch for: %s, or a Russian or Iranian military move in Cuba.' % (
-                  {'strike': 'a second strike, US troops on land in Cuba', 'second_strike': 'more strikes, US troops on land in Cuba'}.get(s['state'], 'fighting on land'))]
-    so['bullet_points'] = ((ripple if new else ripple[:2]) + [b for b in so.get('bullet_points') or [] if 'No specific country' not in str(b)])[:7]
-    result['so_what'] = so
+    step = _next_step(s) if sets_level else ''
 
     signal = {'short_text': say, 'long_text': ' '.join(x for x in (said, 'A report: %s.' % q if q else '', step) if x),
               'severity': 'critical' if s['state'] != 'strike' else 'high', 'level': level_of(s), 'priority': (12 if s['state'] == 'strike' else 13) if new else 8,       # below Cuba's own red line in the region
@@ -209,7 +212,7 @@ def lead(result, s, meaning=None, now=None):
               'actor_key': 'us_defense', 'source_link': (s.get('newest') or {}).get('url') or '/rhetoric-cuba.html'}
     result['top_signals'] = sorted([signal] + [x for x in result.get('top_signals') or [] if x.get('category') != 'us_strike_on_cuba'],
                                    key=lambda x: -int(x.get('priority', 0) or 0))
-    if level == level_of(s):
+    if sets_level:
         n = s.get('newest') or {}
         result['level_act'] = {'at': level, 'say': say + (' A second strike, or US troops on land in Cuba, would make it L4.' if s['state'] == 'strike' else ''),
                                'item': {'title': n.get('title') or '', 'outlet': n.get('outlet') or '', 'source': n.get('outlet') or '', 'url': n.get('url') or '', 'published': n.get('when') or ''}}
