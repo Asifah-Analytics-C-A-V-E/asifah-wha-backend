@@ -3372,6 +3372,8 @@ def run_cuba_rhetoric_scan(force=False):
             _last = _redis_get(RHETORIC_CACHE_KEY) or {}
             _was, _ties_new = _last.get('us_cuba_state'), cuba_us_ties.parts(_last.get('us_ties')) != cuba_us_ties.parts(result.get('us_ties'))
             result['us_cuba_state'] = _plain_names(_us_cuba_state(articles + _scn_scored, _was))
+            if _us_forces['level'] == 4:       # Jan 2 2027: the source is the report of the strike, and the same one on every page
+                result['level_act'] = us_cuba_state.cite(result.get('level_act'), result['us_cuba_state'], _us_forces['say'])
         except Exception as e:
             _was, _ties_new = None, False
             print(f"[Cuba Rhetoric] US strike state skipped: {type(e).__name__}: {str(e)[:100]}")

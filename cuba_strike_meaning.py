@@ -34,6 +34,7 @@ import re
 from datetime import datetime, timedelta, timezone
 
 import cuba_scenario_watch as watch
+import us_lead_story
 from evidence_gate import article_date
 
 __version__ = '1.2.0'
@@ -247,7 +248,7 @@ def build(forces, pool, events, strikes, stored=None, now=None, headline=None):
     alert = {s['id']: s['status'] for s in watch._grade_signals([a for a in after if not watch._is_voice(a)], watch.CUBA_ALERT)}
     landed = 'landed' in (forces.get('say') or '')
     what = 'US landing in Cuba' if landed else 'US strike on Cuba'
-    day = '%s %d' % (first.strftime('%B'), first.day)
+    day = us_lead_story.day(first)
 
     partners = [partner_line(p, read[p]['name'], read[p], events.get(p), what.replace(' on Cuba', '').replace(' in Cuba', '')) for p in ('russia', 'china', 'iran')]
     acted = [p for p in partners if p['acted']]

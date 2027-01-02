@@ -117,11 +117,19 @@ for what, fps in (('quiet', {'state': 'strikes'}), ('an old answer', {'ts': (NOW
 p = page(hormuz={})
 check('no count of ships: no line about it', not any('In the world, the strikes add' in x for x in p['so_what']['bullet_points']))
 p = page(now=NOW + timedelta(days=2, hours=12))
-check('a report older than two days gets its date', 'from January 2:' in p['so_what']['bullet_points'][0], p['so_what']['bullet_points'][0])
+check('a report older than two days gets its date', 'from January 1:' in p['so_what']['bullet_points'][0], p['so_what']['bullet_points'][0])
 for title, who in (('US launches massive strikes across Iran', 'US strikes on Iran'), ('Israel strikes Iran in major operation', 'Israeli strikes on Iran'), ('Massive strikes across Iran', 'US or Israeli strikes on Iran'),
                    ('Tell us: how large are the strikes on Iran?', 'US or Israeli strikes on Iran')):
     got = L.iran({'iran': {'us_iran_state': {'newest': {'title': title, 'when': NOW.isoformat()}}}}, {'floor': 4}, NOW)['what']
     check('who struck: ' + title, got == who, got)
+print('\nThe day is the day in Washington')
+p = page()
+check('the line under the header dates the report of 7:26 PM ET, January 1', 'The newest report, from January 1:' in p['level_explainer']['sentence'] and 'January 2' not in json.dumps(p['level_explainer']), p['level_explainer'])
+for when, want in (('2027-01-02T00:26:52+00:00', 'January 1'), ('2027-01-02T05:00:01Z', 'January 2'), ('2026-07-04T03:59:00+00:00', 'July 3'), ('2027-01-02T00:00:00+00:00', 'January 2'),
+                   ('2027-01-02', 'January 2'), ('2027-01-02T01:26:52+01:00', 'January 1'), ('', ''), (None, ''), ('soon', '')):
+    check('%s is %s' % (when, want or 'no day'), L.day(when) == want, L.day(when))
+check('the year follows the day', L.day('2027-01-01T02:00:00Z', year=True) == 'December 31, 2026', L.day('2027-01-01T02:00:00Z', year=True))
+
 check('no date and no outlet is typed in', not any(w in open(L.__file__).read().split('"""', 2)[2] for w in ('Axios', 'January', 'December', '2026', '2027')))
 print('\n%d failed' % len(fails) if fails else '\nall passed')
 sys.exit(1 if fails else 0)

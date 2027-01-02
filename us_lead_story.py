@@ -2,6 +2,7 @@
 us_lead_story.py -- Asifah Analytics -- which event opens the "So What" box on the US page
 v1.0.0 -- 2 January 2027
 v1.1.0 -- 2 January 2027 (the strikes on Iran are one of the page's Top Signals too, and only there)
+v1.1.1 -- 2 January 2027 (a day is the day in Washington, not the day in London)
 
 THE QUESTION
   Two or three large events can be news in the same week. Which one does the page tell first?
@@ -26,7 +27,7 @@ Text only. The level is set before this. No fetch, no AI call, no date and no qu
 import re
 from datetime import datetime, timedelta, timezone
 
-__version__ = '1.1.0'
+__version__ = '1.1.1'
 
 MAX_BULLETS = 7                # Cuba's ties to the US (cuba_us_ties.py) can add one more
 _PLACE = ('The second story is', 'The third story is', 'The fourth story is')
@@ -45,6 +46,22 @@ def _time(v):
 
 
 _NEVER = datetime.min.replace(tzinfo=timezone.utc)
+
+
+def day(v, year=False):
+    """The month and the day in Washington. A report of 7:26 PM there already has the next day as its UTC date.
+    A time of exactly midnight UTC is a date without an hour, so it keeps its day."""
+    t = _time(v)
+    if t is None:
+        return ''
+    t = t.astimezone(timezone.utc)
+    try:
+        if t.hour or t.minute or t.second:
+            from zoneinfo import ZoneInfo
+            t = t.astimezone(ZoneInfo('America/New_York'))
+    except Exception:
+        pass                                      # no time zone data on this machine: the UTC day
+    return '%s %d%s' % (t.strftime('%B'), t.day, ', %d' % t.year if year else '')
 
 
 def newer(a, b):
@@ -68,7 +85,7 @@ def iran(fps, floor, now=None):
     title, when, level = str(n.get('title') or ''), _time(n.get('when')), int(floor.get('floor') or 0)
     who = 'US and Israeli' if _US.search(title) and _ISRAEL.search(title) else 'US' if _US.search(title) else 'Israeli' if _ISRAEL.search(title) else 'US or Israeli'
     # A report of the last two days is this news. An older one needs its date.
-    dated = ', from %s %d' % (when.strftime('%B'), when.day) if when and now - when > timedelta(days=2) else ''
+    dated = ', from %s' % day(when) if when and now - when > timedelta(days=2) else ''
     newest = 'The newest report%s: \u201c%s\u201d%s.' % (dated, title, ' (%s)' % n['outlet'] if n.get('outlet') else '') if title else ''
     sea = page.get('hormuz') or {}
     sea = ' '.join(re.split(r'(?<=\.) (?=[A-Z])', str(sea.get('text') or ''))[:2]) if sea.get('active') else ''
